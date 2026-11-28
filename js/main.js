@@ -20,6 +20,7 @@ import { initAudio } from "./audio.js";
 import { replayStart, replayWin, replayDiscard } from "./replay.js";
 import { stopParkour } from "./parkour.js";
 import { stopSnakeGame } from "./snakegame.js";
+import { updateMorph, morphAbility } from "./morph.js";
 import { showTutorialPause } from "./ui.js";
 import { attachConsole, spawnNextBossRush } from "./console.js";
 import { showErrBox } from "./ui.js";
@@ -75,6 +76,12 @@ function startGame() {
  s.emberBeamTimer = 0; s.emberCooldown = 0; s.emberTick = 0; s.emberBeamAngle = s.player.angle;
  s.healerHealCooldown = 0; s.gunnerAmmo = 5; s.gunnerReload = 0; s.gunnerShotTimer = 0;
  s.message = { text: '', until: Infinity };
+ /* MORPH (Hugo #67): frischer Kampf = keine alte Morph-Form */
+ s.morphKind = null; s.morphPhase = 1; s.morphMode = 'attacking'; s.morphPhaseTimer = 0;
+ s.morphTimer = 0; s.morphFreeTimer = 0; s.morphHunger = 0; s.morphMoveLock = 0;
+ s.morphGrounded = false; s.morphDashArmed = false; s.morphAbilityCd = 0;
+ s.morphSkin = null; s.morphBeam = null; s.morphMinis = []; s.morphAbilityHeld = false;
+ { const mb = $('morphBtn'); if (mb) mb.style.display = 'none' }
 
  $('game').classList.toggle('dragonTheme', s.selectedBoss === 'dragon');
  $('game').classList.toggle('slimeTheme', s.selectedBoss === 'slime');
@@ -174,10 +181,15 @@ function movePlayer(dt) {
   s.player.stuckTimer = Math.max(0, s.player.stuckTimer-dt)
  } else {
   const v = getInput();
-  s.player.x += v.x*s.player.speed*dt; s.player.y += v.y*s.player.speed*dt;
-  /* LAUF-ANIMATION (Hugo #57): moving + walkT speisen Richtungs-Ansicht,
-     Schatten-Mitlauf und Schritte im drawPlayer */
-  s.player.moving = Math.hypot(v.x, v.y) > .1;
+  /* MORPH (Hugo #67): manche Formen bewegen sich nicht — Pflanze: festgewurzelt,
+     Drache/Schatten-Phase-3: am Boden, solange deine Tuerme stehen, Slime:
+     2s Pause nach JEDEM Dash */
+  let ms = 1;
+  if (s.morphKind === 'plant') ms = 0;
+  if (s.morphMoveLock > 0 || s.morphGrounded) ms = 0;
+  s.player.x += v.x*s.player.speed*ms*dt; s.player.y += v.y*s.player.speed*ms*dt;
+  s.player.lastVx = v.x*s.player.speed*ms; s.player.lastVy = v.y*s.player.speed*ms;
+  s.player.moving = Math.hypot(v.x, v.y) > .1 && ms > 0;
   if (s.player.moving) { s.player.walkT = (s.player.walkT || 0) + dt; s.player.angle = Math.atan2(v.y, v.x) }
  }
  /* Dash/Flug/Zunge: Figur bewegt sich zwar, aber nicht aus eigener Kraft —
@@ -221,6 +233,12 @@ function update(dt) {
  if (s.keys.KeyJ || s.keys.Space) attack();
  if (s.selected === 'ember') updateEmber(dt);
  updateCompanions(dt);
+ /* MORPH (Hugo #67): Spezial-Regeln der aktiven Boss-Form; K = Faehigkeit */
+ if (s.morphKind) {
+  updateMorph(dt);
+  if (s.keys.KeyK && !s.morphAbilityHeld) { s.morphAbilityHeld = true; morphAbility() }
+  if (!s.keys.KeyK) s.morphAbilityHeld = false
+ }
 
  for (const b of s.bosses) {
   if (!b.alive) continue;

@@ -1,5 +1,6 @@
 import { state } from "./state.js";
 import { attack, dash } from "./combat.js";
+import { morphAbility } from "./morph.js";
 import { showGameMessage } from "./ui.js";
 import { $ } from "./utils.js";
 
@@ -15,6 +16,7 @@ export function getInput(){
 export function attachInput(){
  $('attackBtn').addEventListener('pointerdown',e=>{e.preventDefault();attack()});
  $('dashBtn').addEventListener('pointerdown',e=>{e.preventDefault();dash()});
+ $('morphBtn').addEventListener('pointerdown',e=>{e.preventDefault();morphAbility()}); /* MORPH (Hugo #67) */
  $('healBtn').addEventListener('pointerdown',e=>{
   e.preventDefault();
   if(state.selected==='healer'&&state.player.hp<state.player.maxHp&&state.healerHealCooldown<=0){

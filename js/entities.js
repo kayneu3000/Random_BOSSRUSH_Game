@@ -88,7 +88,9 @@ export function damageBoss(b,amount,ignoreGuard){
 export function damageTower(t,amount){
  if(t.destroyed)return;t.hp-=amount*(state.dmgMultiplier||1);
  for(let i=0;i<5;i++)particle(t.x,t.y,'#ff4d24',4+Math.random()*4);
- if(t.hp<=0){t.hp=0;t.destroyed=true;t.eyeOn=false;state.screenShake=10;for(let i=0;i<30;i++)particle(t.x,t.y,'#ff632d',Math.random()*8+2);state.effects.push({type:'towerDestroy',x:t.x,y:t.y,life:1});if(state.infernoTowers.every(q=>q.destroyed)){if(state.bosses.some(b=>b.type==='dragon'&&b.alive))exhaustDragon();if(state.bosses.some(b=>b.type==='shadow'&&b.alive))exhaustShadow()}}
+ if(t.hp<=0){t.hp=0;t.destroyed=true;t.eyeOn=false;state.screenShake=10;for(let i=0;i<30;i++)particle(t.x,t.y,'#ff632d',Math.random()*8+2);state.effects.push({type:'towerDestroy',x:t.x,y:t.y,life:1});/* MORPH (Hugo #67): im Morph-Modus sind die Tuerme DEINE — morph.js meldet
+   selbst, wenn der Gegner sie zerstoert hat (kein Exhaust/Verwundbar). */
+if(state.infernoTowers.every(q=>q.destroyed)&&!state.morphKind){if(state.bosses.some(b=>b.type==='dragon'&&b.alive))exhaustDragon();if(state.bosses.some(b=>b.type==='shadow'&&b.alive))exhaustShadow()}}
 }
 
 export function damagePlayer(amount){

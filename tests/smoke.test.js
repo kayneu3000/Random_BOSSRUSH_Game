@@ -1637,3 +1637,227 @@ test('HUD-NAME (Hugo #66): nach dem Klassenwechsel zeigt das HUD die NEUE Klasse
   assert.ok(el.textContent.includes('BOGENSCH'), 'HUD zeigt weiterhin die NEUE Klasse');
   state.gameRunning = false; state.finished = false; state.paused = false;
 });
+
+/* ===== MORPH (Hugo #67): DU bist der Boss ===== */
+const { startMorph, resetMorph, morphAttack, morphAbility, updateMorph, MORPH_STATS } = await import('../js/morph.js');
+const { spawnSmallSnake } = await import('../js/bosses/snake.js');
+const { runCommand } = await import('../js/console.js');
+const { draw } = await import('../js/render.js');
+
+function morphStart() {
+  state.selected = 'faust';
+  state.selectedBoss = 'slime';
+  startGame();
+  state.keys = {};
+  state.paused = false;
+  state.invincible = false;
+  state.peace = false;
+  state.invuln = 0;
+}
+
+test('MORPH: alle 6 Boss-Formen haben Stats', () => {
+  for (const k of ['slime', 'dragon', 'gunball', 'shadow', 'snake', 'plant']) {
+    assert.ok(MORPH_STATS[k], 'MORPH_STATS.' + k);
+    assert.ok(MORPH_STATS[k].hp > 0 && MORPH_STATS[k].ability, k + ' hp/ability');
+  }
+});
+
+test('MORPH: slime gibt Boss-Stats + HUD-Name mit KICK-Sync (#66-Lektion)', () => {
+  morphStart();
+  assert.ok(startMorph('slime'));
+  assert.equal(state.player.maxHp, 1600);
+  assert.equal(state.player.r, 64);
+  assert.ok(state.player.speed > 0);
+  const cn = document.getElementById('className');
+  assert.equal(cn.textContent.startsWith('MORPH · SLIME'), true);
+  assert.equal(cn.getAttribute('data-kick'), cn.textContent, 'data-kick synchron (#66)');
+  resetMorph();
+  assert.equal(state.morphKind, null);
+  assert.ok(!cn.textContent.startsWith('MORPH'));
+});
+
+test('MORPH: slime dash folgt dem Stick und pausiert danach 2s', () => {
+  morphStart();
+  startMorph('slime');
+  state.keys = { KeyD: true };
+  state.player.angle = -Math.PI / 2;
+  morphAttack();
+  assert.ok(state.dashDuration > 0, 'dash aktiv');
+  assert.ok(state.player.dashX > .9, 'dashX in Stick-Richtung (rechts)');
+  state.dashDuration = 0;
+  updateMorph(1 / 60);
+  assert.equal(state.morphMoveLock, 2, '2s Bewegungspause nach dem Dash');
+  const x0 = state.player.x, y0 = state.player.y;
+  update(1 / 60);
+  assert.equal(state.player.x, x0, 'keine Bewegung waehrend der Pause');
+  assert.equal(state.player.y, y0);
+});
+
+test('MORPH: slime dash macht Kontaktschaden am Gegner', () => {
+  morphStart();
+  startMorph('slime');
+  const b = state.bosses.find(x => x.alive);
+  state.player.x = b.x; state.player.y = b.y;
+  state.dashDuration = .4; state.morphDashArmed = true; b.morphDashHit = false;
+  const hp0 = b.hp;
+  updateMorph(1 / 60);
+  assert.ok(b.hp < hp0, 'Dash-Schaden');
+  updateMorph(1 / 60);
+  assert.equal(b.hp, hp0 - 26, 'Schaden nur EINMAL pro Dash');
+});
+
+test('MORPH: dragon — Tuerme entstehen, du bist am Boden, Gegner jagt sie', () => {
+  morphStart();
+  startMorph('dragon');
+  assert.equal(state.infernoTowers.filter(t => !t.destroyed).length, 4);
+  assert.equal(state.morphGrounded, true, 'am Boden solange Tuerme stehen');
+  assert.equal(state.peace, true, 'Gegner kann dich noch nicht angreifen');
+  const b = state.bosses.find(x => x.alive && x.type !== 'snakeSkin');
+  b.x = state.arena.w / 2; b.y = state.arena.h / 2;
+  const nearest = state.infernoTowers.filter(t => !t.destroyed).sort((p, q) => Math.hypot(p.x - b.x, p.y - b.y) - Math.hypot(q.x - b.x, q.y - b.y))[0];
+  const d0 = Math.hypot(nearest.x - b.x, nearest.y - b.y);
+  updateMorph(1);
+  const d1 = Math.hypot(nearest.x - b.x, nearest.y - b.y);
+  assert.ok(d1 < d0, 'Gegner bewegt sich auf deinen Turm zu');
+  for (const t of state.infernoTowers) t.destroyed = true;
+  updateMorph(1 / 60);
+  assert.ok(state.morphFreeTimer > 9.9 && state.morphFreeTimer <= 10, '10s Jagd-Fenster');
+  assert.equal(state.morphGrounded, false, 'jetzt darfst du dich bewegen');
+  assert.equal(state.peace, false, 'jetzt kann dich der Gegner angreifen');
+  state.morphFreeTimer = .01;
+  updateMorph(.02);
+  assert.equal(state.infernoTowers.filter(t => !t.destroyed).length, 4, 'Tuerme erwachen wieder');
+});
+
+test('MORPH: dragon attack feuert einen Feuerball', () => {
+  morphStart();
+  startMorph('dragon');
+  state.attackTimer = 0;
+  const before = state.projectiles.length;
+  attack();
+  assert.equal(state.projectiles.length, before + 1);
+});
+
+test('MORPH: gunball — Bosse weichen aus, nur in deiner Verwundbar-Phase nicht', () => {
+  morphStart();
+  startMorph('gunball');
+  assert.equal(state.morphMode, 'attacking');
+  const b = state.bosses.find(x => x.alive);
+  b.x = state.player.x + 100; b.y = state.player.y;
+  updateMorph(1);
+  const d1 = Math.hypot(b.x - state.player.x, b.y - state.player.y);
+  assert.ok(d1 > 100, 'Bosse weichen im Angriffs-Modus aus');
+  state.morphPhaseTimer = .01;
+  updateMorph(.02);
+  assert.equal(state.morphMode, 'vulnerable');
+  b.x = state.player.x + 100; b.y = state.player.y;
+  updateMorph(1);
+  assert.equal(Math.hypot(b.x - state.player.x, b.y - state.player.y), 100, 'in der Verwundbar-Phase weichen sie NICHT aus');
+});
+
+test('MORPH: gunball — Patronen werden zufaellig bestimmt (alle Typen moeglich)', () => {
+  morphStart();
+  startMorph('gunball');
+  const types = new Set();
+  for (let i = 0; i < 60; i++) {
+    state.attackTimer = 0;
+    const before = state.projectiles.length;
+    attack();
+    const p = state.projectiles[before];
+    if (p && p.morphBullet) types.add(p.morphBullet);
+  }
+  assert.ok(types.size > 5, 'viele verschiedene Patronen-Typen, bekommen: ' + types.size);
+});
+
+test('MORPH: shadow — 3 Phasen nach deinem HP, Phase 3 jagt Tuerme', () => {
+  morphStart();
+  startMorph('shadow');
+  assert.equal(state.morphPhase, 1);
+  state.player.hp = state.player.maxHp / 2;
+  updateMorph(1 / 60);
+  assert.equal(state.morphPhase, 2, 'Phase 2 bei halben HP');
+  state.player.hp = state.player.maxHp / 4;
+  updateMorph(1 / 60);
+  assert.equal(state.morphPhase, 3, 'Phase 3 bei einem Viertel HP');
+  assert.equal(state.infernoTowers.filter(t => !t.destroyed).length, 4, 'Tuerme wie beim Drachen');
+});
+
+test('MORPH: snake — Hunger tickt, Essen stillt ihn, bei 0 nimmst du Schaden', () => {
+  morphStart();
+  startMorph('snake');
+  assert.ok(state.morphSkin, 'Haut-Bodyguard da');
+  const h0 = state.morphHunger;
+  updateMorph(1);
+  assert.ok(state.morphHunger < h0, 'Hunger sinkt');
+  spawnSmallSnake();
+  const a = state.smallSnakes.find(q => !q.destroyed);
+  assert.ok(a, 'kleine Schlange vorhanden');
+  state.player.x = a.x; state.player.y = a.y;
+  state.morphHunger = 10;
+  updateMorph(1 / 60);
+  assert.ok(state.morphHunger > 10, 'Essen stillt Hunger');
+  assert.ok(a.destroyed, 'Schlange gefressen');
+  state.morphHunger = 0; state.morphHungerTick = 0;
+  const hp0 = state.player.hp;
+  updateMorph(1 / 60);
+  assert.ok(state.player.hp < hp0, 'Hunger-Schaden bei 0');
+});
+
+test('MORPH: plant — unbeweglich, aber Saeure aetzt den Gegner', () => {
+  morphStart();
+  startMorph('plant');
+  assert.equal(state.player.speed, 0);
+  const x0 = state.player.x, y0 = state.player.y;
+  state.keys = { KeyD: true };
+  update(1 / 60);
+  assert.equal(state.player.x, x0, 'keine Bewegung als Pflanze');
+  assert.equal(state.player.y, y0);
+  const b = state.bosses.find(x => x.alive);
+  state.acidPools.push({ x: b.x, y: b.y, r: 90, life: 6, tick: 0, dmg: 9, tickRate: .55, morph: true });
+  const hp0 = b.hp;
+  updateMorph(1 / 60);
+  assert.ok(b.hp < hp0, 'Saeure schadet dem Gegner');
+});
+
+test('MORPH: morphAbility — SPLIT spawnt Mini-Slimes, dann Cooldown', () => {
+  morphStart();
+  startMorph('slime');
+  assert.equal(state.morphAbilityCd, 0);
+  morphAbility();
+  assert.equal(state.morphMinis.length, 2, '2 Mini-Slimes');
+  assert.ok(state.morphAbilityCd > 0, 'Cooldown aktiv');
+  const n = state.morphMinis.length;
+  morphAbility();
+  assert.equal(state.morphMinis.length, n, 'kein Spam waehrend Cooldown');
+  updateMorph(1 / 60);
+});
+
+test('MORPH: Konsole kennt "morph" und "morph normal"', () => {
+  morphStart();
+  runCommand('morph gunball', startGame);
+  assert.equal(state.morphKind, 'gunball');
+  runCommand('morph normal', startGame);
+  assert.equal(state.morphKind, null);
+  runCommand('morph bratwurst', startGame);
+  assert.equal(state.morphKind, null);
+});
+
+test('MORPH: draw() laeuft mit Morph-Form ohne Crash (alle Formen)', () => {
+  morphStart();
+  for (const k of ['slime', 'dragon', 'gunball', 'shadow', 'snake', 'plant']) {
+    startMorph(k);
+    draw();
+    if (k === 'slime') { state.morphMinis.push({ x: 100, y: 100, r: 20, wobble: 1 }); state.morphSkin = { x: 120, y: 120, r: 30, wobble: 1 } }
+    draw();
+  }
+  resetMorph();
+});
+
+test('MORPH: Neustart rueckt die Morph-Form zurueck', () => {
+  morphStart();
+  startMorph('dragon');
+  state.selected = 'faust'; state.selectedBoss = 'slime';
+  startGame();
+  assert.equal(state.morphKind, null, 'keine Morph-Form nach startGame');
+  assert.equal(state.player.r, 17, 'normaler Radius');
+});

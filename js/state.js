@@ -64,4 +64,11 @@ export const state = {
  dmgMultiplier: 1,
  arena: { w: 2300, h: 1650 },
  bossRushQueue: [],
+
+ /* MORPH (Hugo #67): du spielst selbst einen Boss ("morph <boss>") */
+ morphKind: null, morphPhase: 1, morphMode: 'attacking', morphPhaseTimer: 0,
+ morphTimer: 0, morphFreeTimer: 0, morphHunger: 0, morphMoveLock: 0,
+ morphGrounded: false, morphDashArmed: false, morphAbilityCd: 0,
+ morphHungerTick: 0, morphRushTimer: 0, morphRushCd: 0, morphLowWarn: false,
+ morphSkin: null, morphBeam: null, morphMinis: [], morphAbilityHeld: false,
 };

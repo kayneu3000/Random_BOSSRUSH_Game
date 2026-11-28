@@ -7,6 +7,7 @@ import { getInput } from "./input.js";
 import { showGameMessage } from "./ui.js";
 import { sfx } from "./audio.js";
 import { pointSegmentDistance, rayMapLength } from "./utils.js";
+import { morphAttack } from "./morph.js";
 
 function pickRangedTarget(){
  let target=null,dist=Infinity,isSnakeFood=false,isMini=false;
@@ -62,6 +63,8 @@ function shootGunner(){
 
 export function attack(){
  if(!state.gameRunning||state.paused||state.finished)return;
+ /* MORPH (Hugo #67): als Boss ist der Attack-Button deine Boss-Grundattacke */
+ if(state.morphKind){morphAttack();return}
  if(state.selected==='ember'){
   if(state.emberBeamTimer>0||state.emberCooldown>0)return;
   state.emberBeamTimer=5;state.emberTick=.3;state.emberBeamAngle=state.player.angle;showGameMessage('EMBER — FEUERSTRAHL!');return
