@@ -111,7 +111,9 @@ function startGame() {
 
  if (s.selected === 'healer') createHealerSlimes();
 
- $('className').textContent = (s.isAdmin && s.selected !== 'admin' ? 'ADMIN · ' : '') + c.name;
+ const clsLabel = (s.isAdmin && s.selected !== 'admin' ? 'ADMIN · ' : '') + c.name;
+ $('className').textContent = clsLabel;
+ $('className').setAttribute('data-kick', clsLabel); /* HUGO-BUG #66: KICK-Basis synchron halten — sonst zeigt das HUD den Namen der VORHERIGEN Klasse */
  $('attackIcon').textContent = s.selected === 'ember' ? '🐲' : s.selected === 'gunner' ? '🔫' : c.icon;
  $('attackLabel').textContent = s.selected === 'ember' ? 'FEUERSTRAHL' : s.selected === 'gunner' ? 'SCHUSS' : 'ANGRIFF';
  $('attackBtn').style.display = s.selected === 'healer' ? 'none' : 'flex';
@@ -299,7 +301,7 @@ function loop(now) {
       Nullbreiten-Zeichen an/aus + Kompositionschicht-Toggle (translateZ). */
    try{
     const hn=document.getElementById('className');
-    if(hn){ const base=hn.getAttribute('data-kick')||hn.textContent;
+    if(hn){ const base=hn.getAttribute('data-kick')||hn.textContent.replace('\u200b','');
      hn.setAttribute('data-kick',base);
      hn.textContent = hn.textContent.length===base.length ? base+'\u200b' : base }
     const st=canvas.style; st.transform = st.transform==='' ? 'translateZ(0)' : '';

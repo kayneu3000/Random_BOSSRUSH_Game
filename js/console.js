@@ -159,6 +159,7 @@ function cmdClass(name){
  s.gunnerAmmo=5;s.gunnerReload=0;s.gunnerShotTimer=0;
  s.attackTimer=0;
  $('className').textContent=c.name;
+ $('className').setAttribute('data-kick',c.name); /* HUGO-BUG #66: KICK-Basis synchron */
  $('attackIcon').textContent=name==='ember'?'\ud83d\udc32':name==='gunner'?'\ud83d\udd2b':c.icon;
  $('attackLabel').textContent=name==='ember'?'FEUERSTRAHL':name==='gunner'?'SCHUSS':'ANGRIFF';
  $('attackBtn').style.display=name==='healer'?'none':'flex';
