@@ -19,6 +19,8 @@ function makeElement(id) {
     clientWidth: 800,
     clientHeight: 600,
     classList: { add() {}, remove() {}, toggle() {} },
+    setAttribute(k, v) { this['attr:' + k] = String(v); },
+    getAttribute(k) { return this['attr:' + k] !== undefined ? this['attr:' + k] : null; },
     addEventListener() {},
     setPointerCapture() {},
     onclick: null,
@@ -1613,4 +1615,25 @@ test('ADMIN: vs 3-Wege + TEAMS + me (Hugo #65)', async () => {
   const next = duelTargetOf(a);
   assert.ok(next && next.alive && next !== targets[0], 'Nach dem Tod waehlt der Boss das naechste Feind-Ziel');
   state.gameRunning = false; state.finished = false; state.paused = false; state.peace = false; state.friendlyFire = false;
+});
+
+test('HUD-NAME (Hugo #66): nach dem Klassenwechsel zeigt das HUD die NEUE Klasse (Kick-Basis synchron)', async () => {
+  state.selected = 'faust'; state.selectedBoss = 'slime';
+  startGame(); state.paused = false; state.finished = false;
+  assert.ok(state.player.name === undefined, 'Sanity');
+  const label1 = document.getElementById('className').textContent;
+  assert.ok(label1.includes('FAUSTK'), 'faust-Name steht im HUD');
+  /* Jetzt KLASSENWECHSEL — der Fehler: data-kick behielt den ALTEN Namen und der
+     DOM-KICK (alle 45 Frames) schrieb ihn zurueck */
+  state.selected = 'archer'; state.selectedBoss = 'slime';
+  startGame(); state.paused = false; state.finished = false;
+  const el = document.getElementById('className');
+  assert.ok(el.textContent.includes('BOGENSCH'), 'neuer Name direkt nach startGame');
+  /* 60 Frames echten Loop fahren -> texNudge-Reset (Kick) feuert spaetestens bei 45 */
+  state.last = performance.now();
+  const { loop } = await import('../js/main.js');
+  for (let i = 0; i < 60 && !state.finished; i++) { state.last = performance.now() - 17; loop(performance.now()) }
+  assert.ok(!el.textContent.includes('FAUSTK'), 'KICK darf den ALTEN Klassennamen nicht zurueckschreiben');
+  assert.ok(el.textContent.includes('BOGENSCH'), 'HUD zeigt weiterhin die NEUE Klasse');
+  state.gameRunning = false; state.finished = false; state.paused = false;
 });
