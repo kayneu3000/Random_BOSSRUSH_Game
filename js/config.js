@@ -23,7 +23,12 @@ export const SLIME_SPEED=[1050,900,760,650,560];
 export const SLIME_DASH=[1.25,1.15,1.05,.95,.85];
 export const SLIME_DMG=[32,26,21,17,13];
 
-export const DRAGON_HP=750;
+export const DRAGON_HP=1200; /* Hugo #69: der Drache hat jetzt 1200 Leben */
+/* EARTH DRAGON (Hugo #70, Level 2 Boss #3) */
+export const EARTH_DRAGON_HP=1200;
+export const EARTH_TOWER_HP=300; /* 4 Tuerme mit je 300 HP machen ihn unsterblich */
+export const EARTH_ROOT_SPEED=205; /* Wurzeln verfolgen DICH — aber du bist ein bisschen schneller */
+export const EARTH_FREEZE_T=5; /* Wurzel/Stomp-Treffer frieren 5s ein (Bewegung+Angriff+Dash) */
 export const SHADOW_HP=500;
 export const GUNBALL_HP=1000;
 export const SNAKE_START_SEGMENTS=8;

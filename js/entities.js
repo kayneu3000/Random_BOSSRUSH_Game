@@ -2,7 +2,7 @@ import { state } from "./state.js";
 import { createSlime } from "./bosses/slime.js";
 import { exhaustDragon } from "./bosses/dragon.js";
 import { exhaustShadow } from "./bosses/shadow.js";
-import { endGame } from "./ui.js";
+import { endGame, showGameMessage } from "./ui.js";
 import { $ } from "./utils.js";
 
 export function createHealerSlimes(){
@@ -19,7 +19,7 @@ export function updateCompanions(dt){
   comp.x+=dx*Math.min(1,dt*5.5);comp.y+=dy*Math.min(1,dt*5.5);
   comp.attackCooldown-=dt;if(comp.attackCooldown>0)continue;
   let target=null,dist=Infinity;
-  for(const b of state.bosses){if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||b.type==='snake')continue;const td=Math.hypot(b.x-comp.x,b.y-comp.y);if(td<dist){dist=td;target=b}}
+  for(const b of state.bosses){if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||(b.type==='earthDragon'&&!b.earthVulnerable)||b.type==='snake')continue;const td=Math.hypot(b.x-comp.x,b.y-comp.y);if(td<dist){dist=td;target=b}}
   for(const t of state.infernoTowers){if(t.destroyed)continue;const td=Math.hypot(t.x-comp.x,t.y-comp.y);if(td<dist){dist=td;target=t}}
   if(target&&dist<650){
    /* HUGO-BUG #64b ("healer kann plant nicht killen, 0 HP aber noch am Leben"):
@@ -64,6 +64,9 @@ import { sfx } from "./audio.js";
 
 export function damageBoss(b,amount,ignoreGuard){
  if(!b.alive)return;
+ /* EARTH DRAGON (Hugo #70): solange seine 4 Tuerme stehen, nimmt er GAR NICHTS —
+   auch nicht durch friendly fire (hartes Guard VOR ignoreGuard). */
+ if(b.type==='earthDragon'&&!b.earthVulnerable)return;
  if(!ignoreGuard){
   if(b.type==='dragon'&&b.mode!=='exhausted')return;
   if(b.type==='gunball'&&b.mode!=='vulnerable')return;
@@ -75,8 +78,16 @@ export function damageBoss(b,amount,ignoreGuard){
   if(b.type==='plant'&&b.burrowed)return; /* Plant IMMER angreifbar (Hugo #55) */
  }
  sfx('bossHit');
+ /* EARTH DRAGON (Hugo #70): gruenes Rankenschild (120 HP) frisst den Schaden —
+   und SOLANGE das Schild steht, heilt er sich 10 HP/s (Heilung in earthDragon.js) */
+ if(b.type==='earthDragon'&&b.shield>0){
+  b.shield-=amount*(state.dmgMultiplier||1);b.flash=.13;
+  for(let i=0;i<4;i++)particle(b.x,b.y,'#7dff3f',3+Math.random()*3);
+  if(b.shield<=0){b.shield=0;showGameMessage('SCHILD ZERBROCHEN \u2014 DER ERDDRACHE BLUTET!',1.4)}
+  return
+ }
  b.hp-=amount*(state.dmgMultiplier||1);b.flash=.13;
- for(let i=0;i<3;i++)particle(b.x,b.y,b.type==='dragon'?'#ffad55':b.type==='gunball'?'#c7a2ff':'#a7f7ff',3+Math.random()*3);
+ for(let i=0;i<3;i++)particle(b.x,b.y,b.type==='dragon'?'#ffad55':b.type==='gunball'?'#c7a2ff':b.type==='earthDragon'?'#b98a4a':'#a7f7ff',3+Math.random()*3);
  if(b.hp<=0){
   b.hp=0;b.alive=false;state.kills++;
   if(b.type==='slime')splitSlime(b);
@@ -90,7 +101,12 @@ export function damageTower(t,amount){
  for(let i=0;i<5;i++)particle(t.x,t.y,'#ff4d24',4+Math.random()*4);
  if(t.hp<=0){t.hp=0;t.destroyed=true;t.eyeOn=false;state.screenShake=10;for(let i=0;i<30;i++)particle(t.x,t.y,'#ff632d',Math.random()*8+2);state.effects.push({type:'towerDestroy',x:t.x,y:t.y,life:1});/* MORPH (Hugo #67): im Morph-Modus sind die Tuerme DEINE — morph.js meldet
    selbst, wenn der Gegner sie zerstoert hat (kein Exhaust/Verwundbar). */
-if(state.infernoTowers.every(q=>q.destroyed)&&!state.morphKind){if(state.bosses.some(b=>b.type==='dragon'&&b.alive))exhaustDragon();if(state.bosses.some(b=>b.type==='shadow'&&b.alive))exhaustShadow()}}
+if(state.infernoTowers.every(q=>q.destroyed)&&!state.morphKind){
+if(state.bosses.some(b=>b.type==='dragon'&&b.alive))exhaustDragon();
+if(state.bosses.some(b=>b.type==='shadow'&&b.alive))exhaustShadow();
+/* EARTH DRAGON (Hugo #70): alle 4 Wurzel-Tuerme zerstoert → er ist VERWUNDBAR */
+const eb=state.bosses.find(b=>b.type==='earthDragon'&&b.alive);
+if(eb&&!eb.earthVulnerable){eb.earthVulnerable=true;showGameMessage('ALLE T\u00dcRME ZERST\u00d6RT \u2014 DER ERDDRACHE IST VERWUNDBAR!',2.4)}}}
 }
 
 export function damagePlayer(amount){

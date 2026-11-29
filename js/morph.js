@@ -37,7 +37,7 @@ import { getInput } from "./input.js";
 
 export const MORPH_STATS = {
  slime:  { hp: 1600, r: 64, speed: 430, cool: .8,  atk: 'SLIME-DASH',        ability: 'SPLIT',           icon: '\u{1F535}', label: 'SLIME' },
- dragon: { hp: 750,  r: 58, speed: 215, cool: 1.1, atk: 'FEUERBALL',        ability: 'INFERNO-STRAHL',  icon: '\u{1F409}', label: 'FEUERDRACHE' },
+ dragon: { hp: 1200, r: 58, speed: 215, cool: 1.1, atk: 'FEUERBALL',        ability: 'INFERNO-STRAHL',  icon: '\u{1F409}', label: 'FEUERDRACHE' },
  gunball:{ hp: 1000, r: 60, speed: 170, cool: .4,  atk: 'WAFFE',            ability: 'SCHUSS-SALVE',    icon: '\u2699',    label: 'GUNBALL' },
  shadow: { hp: 500,  r: 52, speed: 370, cool: .7,  atk: 'WURF',             ability: 'STERNEN-FONT\u00c4NE', icon: '\u{1F311}', label: 'SCHATTEN' },
  snake:  { hp: 800,  r: 32, speed: 310, cool: .6,  atk: 'SCHNAPP',          ability: 'FUTTER-RUF',      icon: '\u{1F40D}', label: 'SNAKE' },

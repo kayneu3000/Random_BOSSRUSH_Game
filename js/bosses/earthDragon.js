@@ -1,0 +1,264 @@
+/* EARTH DRAGON — DER ERDDRACHE (Hugo #70, Level 2 Boss #3)
+   Ein bewucherter, baumartiger Drache: braun, voller Pflanzen-Bewuchs und
+   Steinen, sieht sehr dreckig aus (ganz anders als der Feuer-Drache!).
+   - 1200 HP, aber UNSTERBLICH solange seine 4 Wurzel-Tuerme (je 300 HP,
+     gruene Drachen-Tuerme) stehen — erst wenn ALLE zerstoert sind, nimmt er
+     Schaden (Guard in entities.js damageBoss).
+   - 8 Attacken (alle mit Vorwarnung):
+     1. STEINSCHLAG     — Steine schießen aus dem Boden (rote Warnkreise)
+     2. ERDRISSE        — Risse brechen Richtung Spieler auf
+     3. WURZELN         — Wurzeln wachsen und VERFOLGEN dich (du bist ein
+                          bisschen schneller!) — 15 dmg + 5s EINGEFROREN
+     4. RANKEN-SCHLAG   — nah bei dir schlaegt er mit Ranken zu
+     5. SCHREI          — 4 ROTE Bereiche in einer Reihe, dann kommen grosse
+                          Felsen raus: Beruehrung = Schaden + WEGSCHLEUDERN
+                          (der hinterste Fels ist KLEINER als die vorderen)
+     6. RANKENSCHILD    — gruene Schutzschild aus Ranken/Wurzeln (120 HP),
+                          SOLANGE es steht heilt er sich 10 HP/s
+     7. STAMPFER        — riesiger Bereich als grosser Strahl vorgewarnt, der
+                          sich in 2 Richtungen teilt und wie ein BAUM
+                          ausspriesst (Y-Form) — danach wachsen dort Wurzeln;
+                          Treffer = 15 dmg + 5s eingefroren (kein Angriff,
+                          kein Dash!)
+     8. RIESENWURZEL    — eine riesige fette Wurzel waechst aus dem Boden und
+                          schlaegt nach dir (Einschlag schleudert weg) */
+import { state } from "../state.js";
+import { MAP, EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } from "../config.js";
+import { damagePlayer, duelTargetOf, particle } from "../entities.js";
+import { showGameMessage } from "../ui.js";
+import { sfx } from "../audio.js";
+import { pointSegmentDistance } from "../utils.js";
+
+export function createEarthDragon(x, y) {
+ state.bosses.push({
+  id: ++state.spawnId, type: 'earthDragon', x, y, r: 80,
+  hp: EARTH_DRAGON_HP, maxHp: EARTH_DRAGON_HP, alive: true, flash: 0, wobble: 0, angle: 0,
+  vx: 0, vy: 0, mode: 'hunt',
+  earthVulnerable: false, /* solange die Tuerme stehen: GAR KEIN Schaden */
+  shield: 0, /* gruenes Rankenschild (120 HP) — 10 HP/s Heilung solange aktiv */
+  attackCd: 2.2, whipCd: 2.5, rotIdx: 0,
+  rotation: ['rocks', 'roots', 'cracks', 'roar', 'giantRoot', 'stomp', 'shield']
+ })
+}
+
+/* 4 Wurzel-Tuerme an den Ecken — aussehen wie die Drachen-Tuerme, nur in
+   gruenlichen Toenen (Zeichnung in render.js drawSauronTower, t.earth) */
+export function createEarthTowers() {
+ const positions = [[110, 110], [MAP.w - 110, 110], [110, MAP.h - 110], [MAP.w - 110, MAP.h - 110]];
+ positions.forEach((p, i) => state.infernoTowers.push({ id: i, x: p[0], y: p[1], r: 38, hp: EARTH_TOWER_HP, maxHp: EARTH_TOWER_HP, destroyed: false, earth: true, eyeOn: true, beamTimer: 0, hitCooldown: 0, wobble: Math.random() * 6 }))
+}
+
+function clampMap(o, m) {
+ o.x = Math.max(m, Math.min(MAP.w - m, o.x));
+ o.y = Math.max(m, Math.min(MAP.h - m, o.y))
+}
+
+function freezePlayer(text) {
+ state.frozenT = EARTH_FREEZE_T;
+ sfx('bite');
+ showGameMessage(text || 'EINGEFROREN!', 1.3)
+}
+
+/* WEGSCHLEUDERN (wie beim Sauger): echte Wucht, Reibung in movePlayer */
+function flingPlayer(fromX, fromY, power) {
+ const p = state.player;
+ const a = Math.atan2(p.y - fromY, p.x - fromX);
+ p.flingX = Math.cos(a) * (power || 1150); p.flingY = Math.sin(a) * (power || 1150);
+ p.flingT = .45
+}
+
+/* ---------- Die 8 Attacken (exportiert fuer die Tests) ---------- */
+export function earthAttack(b, kind) {
+ const T = duelTargetOf(b);
+ if (kind === 'rocks') {
+  /* (1) STEINSCHLAG: Steine schießen mit VORWARNUNG aus dem Boden */
+  sfx('burrow'); showGameMessage('STEINSCHLAG!', 1.1);
+  for (let i = 0; i < 4; i++) {
+   const a = Math.random() * Math.PI * 2, d = 70 + Math.random() * 170;
+   const fx = { kind: 'rock', x: T.x + Math.cos(a) * d, y: T.y + Math.sin(a) * d, r: 26 + Math.random() * 14, warn: .9, rise: .35, life: 2.2, t: 0, dmg: 15, fling: false, hitT: 0, ang: Math.random() * 6.28 };
+   clampMap(fx, 60); state.earthFX.push(fx)
+  }
+  return
+ }
+ if (kind === 'cracks') {
+  /* (2) ERDRISSE: eine Kette von Rissen bricht Richtung Ziel auf */
+  sfx('burrow'); showGameMessage('ERDRISSE!', 1.1);
+  const a0 = Math.atan2(T.y - b.y, T.x - b.x);
+  for (let i = 1; i <= 5; i++) {
+   const d = 150 + i * 95, a = a0 + (Math.random() - .5) * .5;
+   state.earthFX.push({ kind: 'crack', x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, a, len: 95, warn: .55, life: 1.6, t: 0, dmg: 12, hitT: 0 })
+  }
+  return
+ }
+ if (kind === 'roots') {
+  /* (3) WURZELN: wachsen und VERFOLGEN dich (du bist ein bisschen schneller);
+     Treffer = 15 dmg + 5s eingefroren */
+  sfx('burrow'); showGameMessage('WURZELN VERFOLGEN DICH — LAUF!', 1.4);
+  for (let i = 0; i < 2; i++) {
+   const pa = b.angle + Math.PI / 2 * (i ? 1 : -1);
+   const rx = b.x + Math.cos(pa) * (b.r * .6), ry = b.y + Math.sin(pa) * (b.r * .6);
+   state.earthFX.push({ kind: 'root', x: rx, y: ry, hx: rx, hy: ry, r: 15, speed: EARTH_ROOT_SPEED, life: 7, t: 0, trail: [], hitT: 0 })
+  }
+  return
+ }
+ if (kind === 'roar') {
+  /* (5) SCHREI: 4 ROTE Bereiche in einer Reihe, dann grosse Felsen —
+     Beruehrung = Schaden + WEGSCHLEUDERN; der hinterste Fels ist KLEINER */
+  sfx('scream'); showGameMessage('SCHREI! FELSEN KOMMEN!', 1.4);
+  const a0 = Math.atan2(T.y - b.y, T.x - b.x);
+  const sizes = [72, 62, 52, 40]; /* vorne (nah) am groessten, hinten kleiner */
+  for (let i = 0; i < 4; i++) {
+   const d = 190 + i * 140;
+   const fx = { kind: 'rock', x: b.x + Math.cos(a0) * d, y: b.y + Math.sin(a0) * d, r: sizes[i], warn: 1.0, rise: .4, life: 2.4, t: 0, dmg: 20, fling: true, hitT: 0, ang: a0 + (Math.random() - .5) * .4 };
+   clampMap(fx, 60); state.earthFX.push(fx)
+  }
+  return
+ }
+ if (kind === 'stomp') {
+  /* (7) STAMPFER: grosser Strahl als Vorwarnung, teilt sich in 2 Richtungen
+     und spriesst wie ein BAUM (Y-Form) — danach Wurzeln dort;
+     Treffer = 15 dmg + 5s eingefroren (kein Angriff/kein Dash) */
+  sfx('hop'); showGameMessage('STAMPFER! WEG VOM BODEN!', 1.4);
+  const a0 = Math.atan2(T.y - b.y, T.x - b.x);
+  state.earthFX.push({ kind: 'stomp', x: b.x, y: b.y, a: a0, L: 560, arms: [a0 - .5, a0 + .5], BL: 380, warn: 1.15, active: 2.2, t: 0, hitT: 0 });
+  return
+ }
+ if (kind === 'giantRoot') {
+  /* (8) RIESENWURZEL: waechst aus dem Boden und SCHLAEGT nach dir */
+  sfx('burrow'); showGameMessage('RIESENWURZEL!', 1.2);
+  state.earthFX.push({ kind: 'giant', x: T.x, y: T.y, r: 46, warn: .95, t: 0, life: 2.3, hit: false, ang: Math.random() * 6.28 });
+  return
+ }
+ if (kind === 'shield') {
+  /* (6) RANKENSCHILD: gruenes Schutzschild aus Ranken/Wurzeln (120 HP),
+     SOLANGE es steht heilt er sich 10 HP/s (Heilung in updateEarthDragon) */
+  b.shield = 120; sfx('seed');
+  showGameMessage('RANKENSCHILD! ER HEILT SICH!', 1.6);
+  for (let i = 0; i < 26; i++)particle(b.x + (Math.random() - .5) * b.r * 2, b.y + (Math.random() - .5) * b.r * 2, '#7dff3f', 3 + Math.random() * 4);
+  return
+ }
+ if (kind === 'nearVine') {
+  /* (4) RANKEN-SCHLAG in der Naehe: kurzer, schneller Ranken-Hieb */
+  sfx('whip');
+  const a0 = Math.atan2(T.y - b.y, T.x - b.x);
+  state.earthFX.push({ kind: 'vineWhip', x: b.x, y: b.y, a: a0, len: 240, warn: .5, life: .9, t: 0, dmg: 18, hit: false });
+ }
+}
+
+/* ---------- Boss-Update ---------- */
+export function updateEarthDragon(b, dt) {
+ b.wobble += dt * 2.6; b.flash = Math.max(0, b.flash - dt);
+ b.attackCd = Math.max(0, b.attackCd - dt); b.whipCd = Math.max(0, b.whipCd - dt);
+ /* RANKENSCHILD-HEILUNG (Hugo #70): 10 HP/s solange das Schild (120 HP) haelt */
+ if (b.shield > 0) {
+  b.hp = Math.min(b.maxHp, b.hp + 10 * dt);
+  if (Math.random() < dt * 7) particle(b.x + (Math.random() - .5) * b.r * 1.6, b.y + (Math.random() - .5) * b.r * 1.6, '#7dff3f', 3)
+ }
+ const T = duelTargetOf(b);
+ const dx = T.x - b.x, dy = T.y - b.y, d = Math.hypot(dx, dy) || 1;
+ b.angle = Math.atan2(dy, dx);
+ /* Er KRABBELT langsam umher (baumartig) — Abstand ~330 */
+ const desired = 330, sp = 88;
+ if (d > desired + 40) { b.x += dx / d * sp * dt; b.y += dy / d * sp * dt }
+ else if (d < desired - 40) { b.x -= dx / d * sp * .7 * dt; b.y -= dy / d * sp * .7 * dt }
+ else { const orbit = Math.sin(state.elapsed * .9) * .5; b.x += Math.cos(b.angle + Math.PI / 2) * sp * .5 * orbit * dt; b.y += Math.sin(b.angle + Math.PI / 2) * sp * .5 * orbit * dt }
+ clampMap(b, 110);
+ const noAttack = state.peace && T === state.player;
+ if (noAttack) return;
+ /* (4) RANKEN-SCHLAG, wenn du zu nah bist */
+ if (d < b.r + T.r + 170 && b.whipCd <= 0) { earthAttack(b, 'nearVine'); b.whipCd = 3.2 }
+ /* Zyklus der grossen Attacken */
+ if (b.attackCd <= 0) {
+  const kind = b.rotation[b.rotIdx % b.rotation.length];
+  b.rotIdx++;
+  earthAttack(b, kind);
+  b.attackCd = 2.6 + Math.random() * 1.2
+ }
+ /* KONTAKT-Schaden (der dreckige Rumpf) */
+ if (d < T.r + b.r * .6 && b.attackCd > 1.8) {
+  if (T === state.player) damagePlayer(16);
+  b.attackCd = 1.6
+ }
+}
+
+/* ---------- FX-Update: Steine, Risse, Wurzeln, Stampfer, Riesenwurzel ---------- */
+export function updateEarthFX(dt) {
+ const p = state.player;
+ for (let i = state.earthFX.length - 1; i >= 0; i--) {
+  const f = state.earthFX[i];
+  f.t += dt; f.hitT = Math.max(0, (f.hitT || 0) - dt);
+  if (f.kind === 'rock') {
+   /* Warnung → Steig raus → Aktiv (Beruehrung = Schaden [+ Schleudern]) */
+   const activeFrom = f.warn + f.rise * .5;
+   if (f.t > activeFrom && f.t < f.warn + f.rise + f.life && f.hitT <= 0 &&
+       Math.hypot(p.x - f.x, p.y - f.y) < f.r + p.r * .6) {
+    damagePlayer(f.dmg);
+    if (f.fling) { flingPlayer(f.x, f.y, 1200); showGameMessage('WEGMITDIR!', .8) }
+    f.hitT = 1.1;
+    for (let q = 0; q < 10; q++)particle(p.x, p.y, '#8a7a5a', 3 + Math.random() * 3)
+   }
+   if (f.t > f.warn + f.rise + f.life) { state.earthFX.splice(i, 1); continue }
+   if (f.t > f.warn && Math.random() < dt * 22) particle(f.x + (Math.random() - .5) * f.r * 2, f.y + f.r * .3, '#6b5335', 3 + Math.random() * 4)
+  } else if (f.kind === 'crack') {
+   if (f.t > f.warn && f.t < f.warn + f.life && f.hitT <= 0 &&
+       pointSegmentDistance(p.x, p.y, f.x, f.y, f.x + Math.cos(f.a) * f.len, f.y + Math.sin(f.a) * f.len) < 26 + p.r) {
+    damagePlayer(f.dmg); f.hitT = .9
+   }
+   if (f.t > f.warn && f.t < f.warn + f.life && Math.random() < dt * 14) particle(f.x + Math.random() * f.len * Math.cos(f.a), f.y + Math.random() * f.len * Math.sin(f.a), '#3d2c16', 3)
+   if (f.t > f.warn + f.life) { state.earthFX.splice(i, 1); continue }
+  } else if (f.kind === 'root') {
+   /* WURZEL verfolgt dich — aber DU bist ein bisschen schneller */
+   f.life -= dt;
+   if (f.life <= 0) { state.earthFX.splice(i, 1); continue }
+   const dx = p.x - f.hx, dy = p.y - f.hy, d = Math.hypot(dx, dy) || 1;
+   f.hx += dx / d * f.speed * dt; f.hy += dy / d * f.speed * dt;
+   f.hx = Math.max(40, Math.min(MAP.w - 40, f.hx)); f.hy = Math.max(40, Math.min(MAP.h - 40, f.hy));
+   f.trail.push({ x: f.hx, y: f.hy });
+   if (f.trail.length > 26) f.trail.shift();
+   if (f.hitT <= 0 && Math.hypot(p.x - f.hx, p.y - f.hy) < f.r + p.r * .5) {
+    damagePlayer(15); freezePlayer('VON DER WURZEL EINGEFROREN!');
+    f.hitT = 1.4;
+    for (let q = 0; q < 12; q++)particle(p.x, p.y, '#9fd8ff', 3)
+   }
+   if (Math.random() < dt * 10) particle(f.hx, f.hy, '#4a7a2a', 3)
+  } else if (f.kind === 'stomp') {
+   /* Y-Form: Hauptstrahl + 2 Aeste — danach wachsen dort WURZELN (Schaden) */
+   if (f.t > f.warn && f.t < f.warn + f.active && f.hitT <= 0) {
+    const ex = f.x + Math.cos(f.a) * f.L, ey = f.y + Math.sin(f.a) * f.L;
+    let hit = pointSegmentDistance(p.x, p.y, f.x, f.y, ex, ey) < 30 + p.r;
+    for (const aa of f.arms) {
+     const bx = f.x + Math.cos(f.a) * f.L * .55, by = f.y + Math.sin(f.a) * f.L * .55;
+     const cx = bx + Math.cos(aa) * f.BL, cy = by + Math.sin(aa) * f.BL;
+     if (pointSegmentDistance(p.x, p.y, bx, by, cx, cy) < 28 + p.r) hit = true
+    }
+    if (hit) {
+     damagePlayer(15); freezePlayer('VOM STAMPFER EINGEFROREN — 5s KEIN ANGRIFF/DASH!');
+     f.hitT = 1.5
+    }
+   }
+   if (f.t > f.warn && f.t < f.warn + f.active && Math.random() < dt * 16) {
+    const u = Math.random(), aa = f.arms[Math.floor(Math.random() * f.arms.length)];
+    const bx = f.x + Math.cos(f.a) * f.L * .55, by = f.y + Math.sin(f.a) * f.L * .55;
+    particle(bx + Math.cos(aa) * f.BL * u, by + Math.sin(aa) * f.BL * u, '#4a7a2a', 3 + Math.random() * 3)
+   }
+   if (f.t > f.warn + f.active + .6) { state.earthFX.splice(i, 1); continue }
+  } else if (f.kind === 'giant') {
+   if (!f.hit && f.t > f.warn + .55) {
+    f.hit = true; sfx('sling'); state.screenShake = 12;
+    if (Math.hypot(p.x - f.x, p.y - f.y) < f.r + 80) {
+     damagePlayer(20); flingPlayer(f.x, f.y, 1250);
+     for (let q = 0; q < 14; q++)particle(p.x, p.y, '#6b5335', 4)
+    }
+    for (let q = 0; q < 24; q++)particle(f.x + (Math.random() - .5) * f.r * 2.4, f.y + (Math.random() - .5) * f.r, '#8a7a5a', 3 + Math.random() * 5)
+   }
+   if (f.t > f.life) { state.earthFX.splice(i, 1); continue }
+  } else if (f.kind === 'vineWhip') {
+   if (!f.hit && f.t > f.warn && f.t < f.warn + .4 &&
+       pointSegmentDistance(p.x, p.y, f.x, f.y, f.x + Math.cos(f.a) * f.len, f.y + Math.sin(f.a) * f.len) < 30 + p.r) {
+    f.hit = true; damagePlayer(f.dmg);
+    for (let q = 0; q < 10; q++)particle(p.x, p.y, '#4a7a2a', 3)
+   }
+   if (f.t > f.warn + f.life) { state.earthFX.splice(i, 1); continue }
+  }
+ }
+}

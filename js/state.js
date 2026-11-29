@@ -15,6 +15,7 @@ export const state = {
  fireTrails: [],
  acidPools: [], miniPlants: [], shockwaves: [], /* PLANT (Hugo #47) */
  vineSweeps: [], craters: [], /* HUGO #49: Ranken-Schwaenge + Schleuder-Krater */
+ earthFX: [], /* EARTH DRAGON (Hugo #70): Steine, Risse, Wurzeln, Felsen, Stampfer, Riesenwurzel */
 
  camera: { x: 0, y: 0 },
  keys: {},
@@ -36,7 +37,7 @@ export const state = {
  dashTimer: 0,
  dashDuration: 0,
  invuln: 0,
- screenShake: 0,
+ frozenT: 0, /* EARTH DRAGON (Hugo #70): 5s eingefroren - keine Bewegung, kein Angriff, kein Dash */
  spawnId: 0,
 
  emberBeamTimer: 0,

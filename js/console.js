@@ -8,6 +8,7 @@ import { createGunball } from "./bosses/gunball.js";
 import { createShadow } from "./bosses/shadow.js";
 import { createSnake } from "./bosses/snake.js";
 import { createPlant } from "./bosses/plant.js";
+import { createEarthDragon, createEarthTowers } from "./bosses/earthDragon.js";
 import { startMorph, resetMorph, MORPH_STATS } from "./morph.js";
 
 const ARENA_MIN_W=600, ARENA_MIN_H=450, ARENA_MAX_W=5000, ARENA_MAX_H=3600;
@@ -137,13 +138,14 @@ export function runCommand(text, startGame){
  if(c==='shadow')return cmdSpawn('shadow');
  if(c==='snake')return cmdSpawn('snake');
  if(c==='plant')return cmdSpawn('plant');
+ if(c==='earth'||c==='erddrache')return cmdSpawn('earthDragon'); /* EARTH DRAGON (Hugo #70) */
  if(c==='bossrush')return cmdBossRush(startGame);
  showGameMessage('UNBEKANNT: "'+cmd+'" \u2014 TIPPE "HELP"',2.2)
 }
 
 function cmdHelp(page){
  const pages=[
-  'KOMMANDOS: slime dragon gunball shadow snake plant  \u00b7  "a vs b vs c" oder TEAMS "slime dragon vs gunball plant", auch mit "me"  \u00b7  MORPH: "morph slime" = DU bist der Boss, "morph normal" zurueck  \u00b7  klassen: faust ember gunner sword archer tank assassin healer  \u00b7  help 2',
+  'KOMMANDOS: slime dragon gunball shadow snake plant earth(erddrache)  \u00b7  "a vs b vs c" oder TEAMS "slime dragon vs gunball plant", auch mit "me"  \u00b7  MORPH: "morph slime" = DU bist der Boss, "morph normal" zurueck  \u00b7  klassen: faust ember gunner sword archer tank assassin healer  \u00b7  help 2',
   'ARENA: arena slime|dragon|gunball|shrink|grow|infinite|reset  \u00b7  hp 500  \u00b7  dmg 2  \u00b7  speed 300  \u00b7  cooldown 0.5  \u00b7  help 3',
   'MODUS: peace  \u00b7  brutal  \u00b7  friendly fire  \u00b7  not me  \u00b7  invincible  \u00b7  time freeze / time normal / time speed 2|-3  \u00b7  bossrush'
  ];
@@ -182,7 +184,7 @@ function cmdMorph(arg){
 
 function cmdArena(arg,startGame){
  const s=state;
- if(arg==='slime'||arg==='dragon'||arg==='gunball'||arg==='snake'||arg==='plant'){s.selectedBoss=arg;startGame();return}
+ if(arg==='slime'||arg==='dragon'||arg==='gunball'||arg==='snake'||arg==='plant'||arg==='earth'){s.selectedBoss=arg==='earth'?'earthDragon':arg;startGame();return}
  if(arg==='reset'||arg==='normal'){s.arena={w:MAP.w,h:MAP.h};s.player.x=Math.min(s.player.x,s.arena.w-30);s.player.y=Math.min(s.player.y,s.arena.h-30);showGameMessage('ARENA ZUR\u00dcCKGESETZT');return}
  if(arg==='shrink'){s.arena={w:Math.max(ARENA_MIN_W,Math.round(s.arena.w*.65)),h:Math.max(ARENA_MIN_H,Math.round(s.arena.h*.65))};s.player.x=Math.min(s.player.x,s.arena.w-30);s.player.y=Math.min(s.player.y,s.arena.h-30);showGameMessage('ARENA SCHRUMPFEN: '+s.arena.w+'\u00d7'+s.arena.h);return}
  if(arg==='grow'){s.arena={w:Math.min(ARENA_MAX_W,Math.round(s.arena.w/.65)),h:Math.min(ARENA_MAX_H,Math.round(s.arena.h/.65))};showGameMessage('ARENA W\u00c4CHST: '+s.arena.w+'\u00d7'+s.arena.h);return}
@@ -207,6 +209,7 @@ function cmdSpawn(kind){
  else if(kind==='shadow')createShadow(spot.x,spot.y);
  else if(kind==='snake')createSnake(spot.x,spot.y);
  else if(kind==='plant')createPlant(spot.x,spot.y);
+ else if(kind==='earthDragon'){createEarthDragon(spot.x,spot.y);createEarthTowers()} /* EARTH DRAGON (Hugo #70): Tuerme machen ihn unsterblich */
  showGameMessage('BOSS BESCHWOREN: '+kind.toUpperCase())
 }
 
@@ -241,12 +244,12 @@ function cmdBossRush(startGame){
    Stirbt das Ziel eines Bosses, greift er das naechste lebende FEIND-Ziel an
    (duelTargetOf waehlt aus duelEnemies) — nie das eigene Team. */
 function cmdDuel(spec,startGame){
- const s=state,kinds=['slime','dragon','gunball','shadow','snake','plant'];
+ const s=state,kinds=['slime','dragon','gunball','shadow','snake','plant','earthdragon'];
  const teams=spec.split(' vs ').map(x=>x.trim().split(/\s+/)).filter(t=>t.length&&t[0]);
  if(teams.length<2){showGameMessage('VS: "slime vs dragon" \u00b7 Teams: "slime dragon vs gunball plant" \u00b7 DU: "me vs slime"',2.8);return}
  let total=0;
  for(const t of teams){
-  if(t.length>4||t.some(m=>m!=='me'&&!kinds.includes(m))){showGameMessage('VS: Bosse = slime/dragon/gunball/shadow/snake/plant + "me" \u00b7 max 4 pro Team',2.8);return}
+  if(t.length>4||t.some(m=>m!=='me'&&!kinds.includes(m))){showGameMessage('VS: Bosse = slime/dragon/gunball/shadow/snake/plant/erddrache + "me" \u00b7 max 4 pro Team',2.8);return}
   total+=t.length
  }
  if(total>8){showGameMessage('VS: maximal 8 Kaempfer!',2.2);return}
@@ -266,8 +269,10 @@ function cmdDuel(spec,startGame){
    else if(m==='gunball')createGunball(px,py);
    else if(m==='shadow')createShadow(px,py);
    else if(m==='snake')createSnake(px,py);
+   else if(m==='earthdragon')createEarthDragon(px,py);
    else createPlant(px,py);
    const b=s.bosses[s.bosses.length-1];b.duelTeam=ti;
+   if(b.type==='earthDragon')b.earthVulnerable=true; /* im VS-Kampf keine Tuerme: direkt verwundbar */
    fighters.push({team:ti,boss:b})
   })
  });

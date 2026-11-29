@@ -40,6 +40,8 @@ export function applyUnlocksToUI() {
   wcard.querySelector('h3').textContent = whipLabels[cls][1]
  }
  if (state.unlocks.whip) $('whipCard').classList.add('whipUnlocked');
+ /* ERDDRACHE (Hugo #70): Lobby-Button gesperrt bis zum PLANT-Sieg */
+ try { $('selectEarth').classList.toggle('snakeLocked', !state.unlocks.sauger) } catch (e) { }
  /* SLIME-PARKOUR + SNAKE-SPIEL (Hugo #60/#61): Lobby-Buttons erst nach den Siegen */
  try { $('pkEnter').style.display = state.unlocks.parkour ? 'block' : 'none' } catch (e) { }
  try { $('sgEnter').style.display = state.unlocks.snakeGame ? 'block' : 'none' } catch (e) { }
@@ -59,6 +61,7 @@ export function showScreen(id) {
   $('classScreen').classList.toggle('dragonTheme', state.selectedBoss === 'dragon');
   $('classScreen').classList.toggle('gunballTheme', state.selectedBoss === 'gunball');
   $('classScreen').classList.toggle('plantTheme', state.selectedBoss === 'plant');
+  $('classScreen').classList.toggle('earthTheme', state.selectedBoss === 'earthDragon');
   document.querySelectorAll('.classCard').forEach(c => c.classList.toggle('selected', c.dataset.class === (state.adminMode ? 'admin' : state.selected)))
  }
 }
@@ -209,6 +212,8 @@ export function endGame(win) {
  } else if (win && state.selectedBoss === 'plant') {
   state.unlocks.sauger = true;
   setMultiline($('overlayText'), 'Die Fresspflanze ist besiegt! SAUGER FREIGESCHALTET: 250 HP, grün mit Stacheln und eine Fresspflanze in der Hand, die Gegner anzieht!');
+ } else if (win && state.selectedBoss === 'earthDragon') {
+  setMultiline($('overlayText'), 'Der ERDDRACHE ist besiegt! Die dreckige Baum-Riesen-Echse mit ihren 4 Wurzel-TÜrmen hat keine Chance mehr gegen dich!');
  } else setMultiline($('overlayText'), win ? 'Der Boss wurde besiegt!' : 'Der Boss hat dich besiegt. Versuche es erneut!');
  applyUnlocksToUI();
  saveUnlocks();
@@ -229,6 +234,8 @@ function setText(el, val) {
 // Cooldown-Zeile des Spieler-HUDs.
 function getCooldownEl(s) { return $('attackCooldownText') }
 function getCooldownText(s) {
+ /* EARTH DRAGON (Hugo #70): EINGEFROREN — keine Bewegung, kein Angriff, kein Dash */
+ if (s.frozenT > 0) return 'EINGEFROREN! ' + Math.ceil(s.frozenT) + 's';
  if (s.selected === 'ember') return s.emberBeamTimer > 0 ? 'FEUERSTRAHL ' + Math.max(0, s.emberBeamTimer).toFixed(1) + 's' : s.emberCooldown > 0 ? 'AUFLADEN ' + s.emberCooldown.toFixed(1) + 's' : 'FEUERSTRAHL BEREIT';
  if (s.selected === 'healer') return s.healerHealCooldown > 0 ? 'HEILUNG IN ' + s.healerHealCooldown.toFixed(1) + 's' : 'HEILUNG BEREIT';
  if (s.selected === 'gunner') return s.gunnerReload > 0 ? 'NACHLADEN ' + s.gunnerReload.toFixed(1) + 's' : 'PATRONEN: ' + s.gunnerAmmo + '/5';
@@ -253,7 +260,7 @@ export function updateHUD() {
  setText(getCooldownEl(s), getCooldownText(s));
 
  const living = s.bosses.filter(b => b.alive);
- const BOSS_NAMES = { slime: 'SLIME', dragon: 'DRACHE', gunball: 'GUNBALL', shadow: 'SCHATTEN', snake: 'Snake', snakeSkin: 'DIE HAUT', plant: 'PFLANZE' };
+ const BOSS_NAMES = { slime: 'SLIME', dragon: 'DRACHE', gunball: 'GUNBALL', shadow: 'SCHATTEN', snake: 'Snake', snakeSkin: 'DIE HAUT', plant: 'PFLANZE', earthDragon: 'ERDDRACHE' };
  const barsArea = $('bossBars');
  // HAUT-HUD (Hugo-Fix 'unsterbliche Haut'): Die Haut bekommt ihre EIGENE Leiste,
  // damit ihr Schaden sichtbar ist — vorher wirkte sie unsterblich, weil ihre 500
@@ -290,13 +297,14 @@ export function updateHUD() {
   setText($('bossCount'), living.length + ' BOSSE AKTIV')
  } else if (bossTypes.length === 1) {
   setText($('bossName'), BOSS_NAMES[bossTypes[0]]);
-  const d = living.find(b => b.type === 'dragon'), g = living.find(q => q.type === 'gunball'), sh = living.find(q => q.type === 'shadow'), sn = living.find(q => q.type === 'snake'), sk = living.find(q => q.type === 'snakeSkin'), pl = living.find(q => q.type === 'plant');
+  const d = living.find(b => b.type === 'dragon'), g = living.find(q => q.type === 'gunball'), sh = living.find(q => q.type === 'shadow'), sn = living.find(q => q.type === 'snake'), sk = living.find(q => q.type === 'snakeSkin'), pl = living.find(q => q.type === 'plant'), eb = living.find(q => q.type === 'earthDragon');
   if (pl) setText($('bossCount'), pl.burrowed ? 'VERGRABEN' : 'ANGRIFF — IMMER ANGREIFBAR!'); /* Schild entfernt (Hugo #55) */
   else if (d) setText($('bossCount'), d.mode === 'exhausted' ? 'ERSCHÖPFT — ' + Math.ceil(d.exhaustedTimer) + 's VERWUNDBAR' : d.mode === 'fireDash' ? 'DRACHEN ATEM!' : d.mode === 'beamCharge' ? 'INFERNO STRAHL — AUFLADEN' : d.mode === 'beamActive' ? 'INFERNO STRAHL!' : 'UNVERWUNDBAR — ' + s.infernoTowers.filter(t => !t.destroyed).length + ' TÜRME AKTIV');
   else if (g) setText($('bossCount'), g.mode === 'vulnerable' ? 'VERWUNDBAR — ' + Math.ceil(g.phaseTimer) + 's' : `ANGRIFF — ${Math.ceil(g.phaseTimer)}s · ${g.attackName || 'WAFFEN BEREIT'}`);
   else if (sh) setText($('bossCount'), sh.mode === 'throwing' ? 'WIRFT — UNVERWUNDBAR · ' + Math.ceil(sh.throwTimer) + 's' : sh.mode === 'guarded' ? 'UNVERWUNDBAR — ' + s.infernoTowers.filter(t => !t.destroyed).length + ' TÜRME AKTIV' : sh.mode === 'vulnerable' ? 'VERWUNDBAR — ' + Math.ceil(sh.vulnerTimer) + 's' : 'PHASE ' + sh.phase);
   else if (sk) setText($('bossCount'), sk.mode === 'sprint' ? 'SPRINT!' : sk.mode === 'circle' ? 'UMKREIST DICH — ' + Math.ceil(sk.hp) + ' HP' : 'JAGT DICH — ' + Math.ceil(sk.hp) + ' HP');
   else if (sn) setText($('bossCount'), sn.segments + (sn.segments === 1 ? ' SEGMENT ÜBRIG' : ' SEGMENTE ÜBRIG'));
+  else if (eb) setText($('bossCount'), eb.shield > 0 ? 'RANKENSCHILD — HEILT SICH!' : eb.earthVulnerable ? 'VERWUNDBAR!' : 'UNVERWUNDBAR — ' + s.infernoTowers.filter(t => !t.destroyed).length + ' TÜRME AKTIV');
  else setText($('bossCount'), living.length + ' Schleim' + (living.length === 1 ? '' : 'e') + ' verbleibend')
  }
 }
@@ -317,6 +325,11 @@ export function attachUI({ startGame }) {
   /* PLANT = Level 2 Boss #2: erst nach dem SNAKE-Sieg (Peitsche) waehlbar */
   if (!state.unlocks.whip) return;
   state.selectedBoss = 'plant'; showScreen('classScreen')
+ };
+ $('selectEarth').onclick = () => {
+  /* EARTH DRAGON (Hugo #70) = Level 2 Boss #3: erst nach dem PLANT-Sieg (Sauger) waehlbar */
+  if (!state.unlocks.sauger) return;
+  state.selectedBoss = 'earthDragon'; showScreen('classScreen')
  };
  $('muteBtn').onclick = () => { $('muteBtn').textContent = toggleMute() ? '\U0001F507' : '\U0001F50A' };
  $('tutStart').onclick = () => { state.selectedBoss = 'shadow'; state.selected = 'faust'; state.adminMode = false; state.isAdmin = false; startGame() };
