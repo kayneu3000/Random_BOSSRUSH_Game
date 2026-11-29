@@ -1,8 +1,8 @@
-import { state } from "../state.js";
-import { MAP, SHADOW_HP } from "../config.js";
-import { damageBoss, damagePlayer, duelTargetOf, particle } from "../entities.js";
-import { showGameMessage, showTutorialPause } from "../ui.js";
-import { createTowers } from "./dragon.js";
+import { state } from "../state.js?v=72";
+import { MAP, SHADOW_HP } from "../config.js?v=72";
+import { damageBoss, damagePlayer, duelTargetOf, particle } from "../entities.js?v=72";
+import { showGameMessage, showTutorialPause } from "../ui.js?v=72";
+import { createTowers } from "./dragon.js?v=72";
 
 export function createShadow(x,y){
  state.bosses.push({id:++state.spawnId,type:'shadow',x,y,r:66,hp:SHADOW_HP,maxHp:SHADOW_HP,alive:true,flash:0,wobble:0,mode:'stalking',phase:1,sprintTimer:0,sprintDx:0,sprintDy:0,fireCooldown:1.2,throwTimer:0,vulnerTimer:0,attackCooldown:0,pauseTimer:0})

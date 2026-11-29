@@ -1,15 +1,15 @@
-import { state } from "./state.js";
-import { MAP, classes } from "./config.js";
-import { $ } from "./utils.js";
-import { showGameMessage } from "./ui.js";
-import { createSlime } from "./bosses/slime.js";
-import { createDragon, createTowers } from "./bosses/dragon.js";
-import { createGunball } from "./bosses/gunball.js";
-import { createShadow } from "./bosses/shadow.js";
-import { createSnake } from "./bosses/snake.js";
-import { createPlant } from "./bosses/plant.js";
-import { createEarthDragon, createEarthTowers } from "./bosses/earthDragon.js";
-import { startMorph, resetMorph, MORPH_STATS } from "./morph.js";
+import { state } from "./state.js?v=72";
+import { MAP, classes } from "./config.js?v=72";
+import { $ } from "./utils.js?v=72";
+import { showGameMessage } from "./ui.js?v=72";
+import { createSlime } from "./bosses/slime.js?v=72";
+import { createDragon, createTowers } from "./bosses/dragon.js?v=72";
+import { createGunball } from "./bosses/gunball.js?v=72";
+import { createShadow } from "./bosses/shadow.js?v=72";
+import { createSnake } from "./bosses/snake.js?v=72";
+import { createPlant } from "./bosses/plant.js?v=72";
+import { createEarthDragon, createEarthTowers } from "./bosses/earthDragon.js?v=72";
+import { startMorph, resetMorph, MORPH_STATS } from "./morph.js?v=72";
 
 const ARENA_MIN_W=600, ARENA_MIN_H=450, ARENA_MAX_W=5000, ARENA_MAX_H=3600;
 

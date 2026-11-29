@@ -1,10 +1,10 @@
-import { $ } from "./utils.js";
-import { ADMIN_UNLOCK_CODE } from "./config.js";
-import { toggleMute, sfx } from "./audio.js";
-import { state } from "./state.js";
-import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js";
+import { $ } from "./utils.js?v=72";
+import { ADMIN_UNLOCK_CODE } from "./config.js?v=72";
+import { toggleMute, sfx } from "./audio.js?v=72";
+import { state } from "./state.js?v=72";
+import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=72";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=72";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=72";
 
 const SAVE_KEY = 'bossrushUnlocks';
 

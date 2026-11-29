@@ -23,17 +23,17 @@
               (Ranken, Saeure, Minis). Der Gegner greift dich und deine
               Beschwoerungen ununterbrochen an.
    "morph normal" macht die Rueckwandlung zur Klasse. */
-import { state } from "./state.js";
-import { BULLET_STATS, classes } from "./config.js";
-import { $ } from "./utils.js";
-import { showGameMessage } from "./ui.js";
-import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js";
-import { createTowers } from "./bosses/dragon.js";
-import { spawnSmallSnake } from "./bosses/snake.js";
-import { createMiniPlant, damageMiniPlant } from "./bosses/plant.js";
-import { sfx } from "./audio.js";
-import { pointSegmentDistance, rayMapLength } from "./utils.js";
-import { getInput } from "./input.js";
+import { state } from "./state.js?v=72";
+import { BULLET_STATS, classes } from "./config.js?v=72";
+import { $ } from "./utils.js?v=72";
+import { showGameMessage } from "./ui.js?v=72";
+import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=72";
+import { createTowers } from "./bosses/dragon.js?v=72";
+import { spawnSmallSnake } from "./bosses/snake.js?v=72";
+import { createMiniPlant, damageMiniPlant } from "./bosses/plant.js?v=72";
+import { sfx } from "./audio.js?v=72";
+import { pointSegmentDistance, rayMapLength } from "./utils.js?v=72";
+import { getInput } from "./input.js?v=72";
 
 export const MORPH_STATS = {
  slime:  { hp: 1600, r: 64, speed: 430, cool: .8,  atk: 'SLIME-DASH',        ability: 'SPLIT',           icon: '\u{1F535}', label: 'SLIME' },
