@@ -22,6 +22,7 @@ export function exhaustDragon(){
 
 function dragonFireball(b){
  const T=duelTargetOf(b);
+ showGameMessage('FEUERB\u00c4LLE!',1.1); /* COMPUTER-FIX (Hugo #73): eigenes Label (stand vorher fälschlich INFERNO STRAHL) */
  const a=Math.atan2(T.y-b.y,T.x-b.x);
  state.enemyProjectiles.push({x:b.x+Math.cos(a)*75,y:b.y+Math.sin(a)*75,vx:Math.cos(a)*620,vy:Math.sin(a)*620,r:46,life:5.5,damage:32,type:'fireball',age:0})
 }
@@ -66,7 +67,10 @@ export function updateDragon(b,dt){
  if(b.mode==='fireDash'){
   b.dashTimer-=dt;b.dashAttackTime-=dt;b.x+=b.dashDirX*470*dt;b.y+=b.dashDirY*470*dt;b.angle=Math.atan2(b.dashDirY,b.dashDirX);
   b.x=Math.max(100,Math.min(MAP.w-100,b.x));b.y=Math.max(100,Math.min(MAP.h-100,b.y));
-  if(b.dashAttackTime<=0){state.fireTrails.push({x:b.x,y:b.y,r:115,life:8,maxLife:8,damage:20,cooldown:0});for(let i=0;i<20;i++)particle(b.x+(Math.random()-.5)*100,b.y+(Math.random()-.5)*100,'#ff5b26',4+Math.random()*9);b.dashAttackTime=.075}
+  /* COMPUTER-FIX (Hugo #73): der Drachen-Atem war ein 8s-Teppich aus riesigen
+   115er-Blobs (Spiel gebuggt/lag) — jetzt nur eine kurze Spur, die hinter IHM
+   erscheint: kleine Blobs, 1.6s Leben, seltener getropft. */
+  if(b.dashAttackTime<=0){state.fireTrails.push({x:b.x,y:b.y,r:60,life:1.6,maxLife:1.6,damage:15,cooldown:0});for(let i=0;i<8;i++)particle(b.x+(Math.random()-.5)*70,b.y+(Math.random()-.5)*70,'#ff5b26',3+Math.random()*6);b.dashAttackTime=.11}
   if(b.dashTimer<=0){b.mode='guarded';b.fireCooldown=1.5}
  }
  const T=duelTargetOf(b);

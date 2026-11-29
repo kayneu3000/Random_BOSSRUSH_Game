@@ -2174,7 +2174,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72)/.test(html), 'Build-Marker 70/71/72');
+  assert.ok(/SNAKE-EDITON (70|71|72|73)/.test(html), 'Build-Marker 70-73');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2209,7 +2209,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 72'), 'Build-Marker 72');
+  assert.ok(html.includes('SNAKE-EDITON 73'), 'Build-Marker 73');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2219,4 +2219,62 @@ test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laess
   const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
   assert.ok(main.includes('state.js?v=72'), 'v=72 bleibt erhalten (kein Doppel-?v)');
   assert.ok(!main.includes('?v=72?v='), 'keine gestackten ?v');
+});
+
+/* ===== HUGO #73: COMPUTER-FIX ===== */
+const { updateDragon } = await import(vv('../js/bosses/dragon.js'));
+
+test('COMPUTER-FIX (Hugo #73): DASH mit E + Maus-Klick = Angriff (Input-Verdrahtung)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/input.js', import.meta.url), 'utf8');
+  const dashLine = src.match(/if\(e\.code===[^)]*KeyE[^)]*\)dash\(\)/);
+  assert.ok(dashLine, 'E-Taste loest dash() aus');
+  assert.ok(src.includes("if(e.code==='Space'||e.code==='KeyJ')attack()"), 'Leertaste (grosse Taste) greift an');
+  assert.match(src, /\$\('canvas'\)\.addEventListener\('pointerdown'[\s\S]{0,140}pointerType==='mouse'[\s\S]{0,80}attack\(\)/, 'Maus-Klick aufs Spielfeld greift an (nur mouse, nicht Touch)');
+});
+
+test('COMPUTER-FIX (Hugo #73): Drachen-Atem ist eine kurze Spur (kein 8s-Blob-Teppich mehr)', async () => {
+  state.selected = 'faust';
+  state.selectedBoss = 'dragon';
+  startGame();
+  state.paused = false;
+  const d = state.bosses.find(b => b.type === 'dragon');
+  d.mode = 'fireDash'; d.dashTimer = 1; d.dashAttackTime = 0;
+  d.dashDirX = 1; d.dashDirY = 0; d.x = 600; d.y = 500;
+  state.fireTrails = [];
+  for (let i = 0; i < 60 && d.mode === 'fireDash'; i++) update(1 / 60);
+  assert.ok(state.fireTrails.length > 0, 'Spur erscheint am Drachen');
+  for (const f of state.fireTrails) {
+    assert.ok(f.r <= 65, 'kleine Blobs (war 115), ist ' + f.r);
+    assert.ok(f.maxLife <= 2, 'kurzes Leben (war 8s), ist ' + f.maxLife);
+  }
+  assert.ok(state.fireTrails.length > 0, 'Spur vorhanden');
+  const { updateFireTrails } = await import(vv('../js/projectiles.js'));
+  updateFireTrails(2); /* 2s spaeter */
+  assert.equal(state.fireTrails.length, 0, 'Spur ist nach ~2s komplett weg (war 8s-Teppich)');
+});
+
+test('COMPUTER-FIX (Hugo #73): Feuerbaelle zeigen FEUERBAELLE-Label, nicht INFERNO STRAHL', () => {
+  state.selected = 'faust';
+  state.selectedBoss = 'dragon';
+  startGame();
+  state.paused = false;
+  const d = state.bosses.find(b => b.type === 'dragon');
+  d.mode = 'guarded'; d.fireCooldown = 0; d.infernoCooldown = 9; d.attackCooldown = 0;
+  state.elapsed = 100;
+  const n0 = state.enemyProjectiles.length;
+  update(1 / 60);
+  assert.ok(state.enemyProjectiles.length > n0, 'Feuerball geschossen');
+  assert.ok(state.message && state.message.text.includes('FEUERB'), 'Label FEUERBAELLE (war faelschlich INFERNO STRAHL)');
+  assert.ok(!state.message.text.includes('INFERNO'), 'kein INFERNO-Label beim Feuerball');
+});
+
+test('COMPUTER-FIX (Hugo #73): Lobby-Scroll \u2014 safe centering statt abschneidendem Flex-Center', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.match(css, /#lobby\.active,#classScreen\.active\{justify-content:flex-start\}/, 'Inhalt startet oben (scrollbar)');
+  assert.match(css, /#lobby\.active>:first-child[^}]*margin-top:auto/, 'kurzer Inhalt bleibt zentriert (auto-Margin oben)');
+  assert.match(css, /#lobby\.active>:last-child[^}]*margin-bottom:auto/, 'auto-Margin unten');
+  /* Steuerung-Buttons + Lobby-Scroll CSS dran */
+  assert.ok(css.includes('#stickBase{position:absolute;inset:10px;border-radius:50%;background:#ffffff1c;border:2px solid #ffffff88}'), 'Joystick jetzt deutlich sichtbar');
 });

@@ -29,7 +29,8 @@ export function attachInput(){
   state.keys[e.code]=true;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.code==='Space'||e.code==='KeyJ')attack();
-  if(e.code==='ShiftLeft'||e.code==='KeyK')dash()
+  /* COMPUTER-FIX (Hugo #73): DASH mit E (neben Shift/K) */
+  if(e.code==='ShiftLeft'||e.code==='KeyE'||e.code==='KeyK')dash()
  });
  window.addEventListener('keyup',e=>state.keys[e.code]=false);
 
@@ -44,4 +45,7 @@ export function attachInput(){
  stickArea.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)updateStick(e)});
  function resetStick(){stickPointer=null;state.stick.x=state.stick.y=0;knob.style.transform='translate(0px,0px)'}
  stickArea.addEventListener('pointerup',resetStick);stickArea.addEventListener('pointercancel',resetStick)
+ /* COMPUTER-FIX (Hugo #73): MAUS-Klick aufs Spielfeld = Angriff (nur echte Maus,
+    Touch hat eigene Buttons). Die grosse Taste (Leertaste) greift schon an. */
+ $('canvas').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){e.preventDefault();attack()}})
 }
