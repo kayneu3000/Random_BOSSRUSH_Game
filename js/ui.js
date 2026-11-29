@@ -36,7 +36,9 @@ export function applyUnlocksToUI() {
   card.classList.remove('locked');
   card.querySelector('h3').textContent = labels[cls][1]
  }
- const whipLabels = { whip: ['whipCard', 'Peitsche ' + String.fromCodePoint(0x1F512)], sauger: ['saugerCard', 'Sauger ' + String.fromCodePoint(0x1F331)] };
+ /* PEITSCHE-LOCK (Hugo #76): das Schloss-Symbol steht nur am GESPERRTEN Card
+    (index.html) — freigeschaltet zeigt die Peitsche KEIN Schloss mehr. */
+ const whipLabels = { whip: ['whipCard', 'Peitsche'], sauger: ['saugerCard', 'Sauger ' + String.fromCodePoint(0x1F331)] };
  for (const cls of Object.keys(whipLabels)) {
   if (!state.unlocks[cls]) continue;
   const wcard = $(whipLabels[cls][0]);

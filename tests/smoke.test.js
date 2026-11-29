@@ -2174,7 +2174,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75)/.test(html), 'Build-Marker 70-75');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76)/.test(html), 'Build-Marker 70-76');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2209,7 +2209,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 75'), 'Build-Marker 75');
+  assert.ok(html.includes('SNAKE-EDITON 76'), 'Build-Marker 76');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2444,5 +2444,18 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 75'), 'Build-Marker 75');
+  assert.ok(html.includes('SNAKE-EDITON 76'), 'Build-Marker 76');
+});
+
+/* ===== HUGO #76: PEITSCHE — Schloss-Symbol nur wenn GESPERRT ===== */
+test('PEITSCHE-LOCK (Hugo #76): gesperrt = Peitsche mit Schloss, freigeschaltet = OHNE Schloss', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const uiSrc = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
+  const lock = String.fromCodePoint(0x1F512);
+  assert.ok(html.includes('<h3>Peitsche ' + lock + '</h3>'), 'index.html: Karte startet gesperrt (mit Schloss)');
+  const m = uiSrc.match(/whip:\s*\['whipCard',\s*'([^']*)'\]/);
+  assert.ok(m, 'whip-Label in ui.js gefunden');
+  assert.ok(!m[1].includes(lock), 'freigeschaltete Peitsche zeigt KEIN Schloss mehr: "' + m[1] + '"');
+  assert.ok(m[1].includes('Peitsche'), 'Name bleibt Peitsche');
 });
