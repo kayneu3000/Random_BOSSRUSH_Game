@@ -8,6 +8,7 @@ import { createGunball } from "./bosses/gunball.js";
 import { createShadow } from "./bosses/shadow.js";
 import { createSnake } from "./bosses/snake.js";
 import { createPlant } from "./bosses/plant.js";
+import { startMorph, resetMorph, MORPH_STATS } from "./morph.js";
 
 const ARENA_MIN_W=600, ARENA_MIN_H=450, ARENA_MAX_W=5000, ARENA_MAX_H=3600;
 
@@ -72,6 +73,7 @@ export function runCommand(text, startGame){
  if(cmd==='not me'){s.notMe=!s.notMe;showGameMessage(s.notMe?'NOT ME \u2014 DIE GEGNER ZIELEN NICHT MEHR AUF DICH':'DICH WIEDER IM VISIER');return}
  const parts=cmd.split(/\s+/), c=parts[0], a1=parts[1];
  if(classes[c])return cmdClass(c);
+ if(c==='morph')return cmdMorph(parts.slice(1).join(' '));
  if(c==='help')return cmdHelp(a1);
  if(c==='hp'){
   const n=Number(a1);
@@ -141,7 +143,7 @@ export function runCommand(text, startGame){
 
 function cmdHelp(page){
  const pages=[
-  'KOMMANDOS: slime dragon gunball shadow snake plant  \u00b7  "a vs b vs c" oder TEAMS "slime dragon vs gunball plant", auch mit "me"  \u00b7  klassen: faust ember gunner sword archer tank assassin healer  \u00b7  help 2',
+  'KOMMANDOS: slime dragon gunball shadow snake plant  \u00b7  "a vs b vs c" oder TEAMS "slime dragon vs gunball plant", auch mit "me"  \u00b7  MORPH: "morph slime" = DU bist der Boss, "morph normal" zurueck  \u00b7  klassen: faust ember gunner sword archer tank assassin healer  \u00b7  help 2',
   'ARENA: arena slime|dragon|gunball|shrink|grow|infinite|reset  \u00b7  hp 500  \u00b7  dmg 2  \u00b7  speed 300  \u00b7  cooldown 0.5  \u00b7  help 3',
   'MODUS: peace  \u00b7  brutal  \u00b7  friendly fire  \u00b7  not me  \u00b7  invincible  \u00b7  time freeze / time normal / time speed 2|-3  \u00b7  bossrush'
  ];
@@ -165,6 +167,17 @@ function cmdClass(name){
  $('attackBtn').style.display=name==='healer'?'none':'flex';
  $('healBtn').style.display=name==='healer'?'flex':'none';
  showGameMessage('KLASSE: '+c.name.toUpperCase())
+}
+
+/* MORPH (Hugo #67): "morph <boss>" — DU wirst der Boss: gleiche Stats,
+   gleiches Aussehen, eigene Faehigkeiten (Attack-Button + Morph-Button).
+   "morph normal" macht die Rueckwandlung zur Klasse. */
+function cmdMorph(arg){
+ const s=state;
+ if(!arg||arg==='help'){showGameMessage('MORPH: "morph slime|dragon|gunball|shadow|snake|plant" \u00b7 "morph normal" = zurueck zur Klasse \u00b7 Spezial-Faehigkeit: MORPH-Button oder K',3.2);return}
+ if(arg==='normal'||arg==='reset'||arg==='zurueck'){resetMorph();return}
+ if(!MORPH_STATS[arg]){showGameMessage('MORPH: unbekannter Boss "'+arg+'" \u2014 slime/dragon/gunball/shadow/snake/plant',2.4);return}
+ startMorph(arg)
 }
 
 function cmdArena(arg,startGame){

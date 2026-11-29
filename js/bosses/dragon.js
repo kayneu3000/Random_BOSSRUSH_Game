@@ -75,6 +75,8 @@ export function updateDragon(b,dt){
 }
 
 export function updateTowerBeams(dt){
+ /* MORPH (Hugo #67): im Morph-Modus sind die Tuerme DEINE — kein Strahl auf dich */
+ if(state.morphKind)return;
  const dragon=state.bosses.find(b=>b.type==='dragon'&&b.alive), shadowB=state.bosses.find(b=>b.type==='shadow'&&b.alive), hero=dragon||shadowB;
  if(!hero)return;
  for(const t of state.infernoTowers){

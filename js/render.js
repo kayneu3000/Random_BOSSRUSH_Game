@@ -46,7 +46,7 @@ function drawBackground(){
  }
 }
 
-function drawSlime(b){
+export function drawSlime(b){
  const x=b.x,y=b.y,r=b.r;ctx.save();ctx.translate(x,y);
  ctx.fillStyle='#06131d99';ctx.beginPath();ctx.ellipse(5,r*.55,r*1.02,r*.27,0,0,Math.PI*2);ctx.fill();
  /* SCHLITTERN & WACKELN (Hugo #60): Rutscht der Slime auf dich zu, hängt sein
@@ -778,6 +778,25 @@ function drawPlayer(){
  /* FIX (Hugo #58, unsichtbarer Spieler): ohne dieses translate wurde die Figur
     am WELTURSPRUNG (0,0) gezeichnet — ausserhalb der Kamera, bewegungslos! */
  ctx.save();ctx.translate(p.x,p.y);
+ /* MORPH (Hugo #67): du siehst aus wie der Boss, den du gewaehlt hast */
+ if(s.morphKind){
+  const flick=s.invuln>0&&Math.floor(s.elapsed*18)%2===0;
+  const fake={type:s.morphKind,x:0,y:0,r:p.r,hp:p.hp,maxHp:p.maxHp,wobble:s.elapsed*5,flash:0,angle:p.angle,vx:p.lastVx||0,vy:p.lastVy||0,dash:0,tier:0,segments:8,trail:[],mode:'guarded',phase:1,rotation:0,weaponIndex:0,fireTimer:0,attackName:'',burrowed:false,beamTimer:0,beamCharge:0,beamAngle:p.angle,hitCooldown:0,arcLift:0,skinRespawn:-1};
+  ctx.save();if(flick)ctx.globalAlpha=.45;
+  if(s.morphKind==='dragon')drawDragon(fake);
+  else if(s.morphKind==='gunball')drawGunball(fake);
+  else if(s.morphKind==='shadow')drawShadow(fake);
+  else if(s.morphKind==='snake')drawSnake(fake);
+  else if(s.morphKind==='plant')drawPlant(fake);
+  else drawSlime(fake);
+  ctx.restore();
+  /* Mini-Slimes (SPLIT) + Haut-Bodyguard leben in WELT-Koordinaten */
+  ctx.save();ctx.translate(-p.x,-p.y);
+  safeDraw('morph-minis',()=>{for(const m of (s.morphMinis||[]))drawSlime({type:'healerCompanion',x:m.x,y:m.y,r:m.r,hp:1,maxHp:1,wobble:m.wobble,vx:0,vy:0,dash:0})});
+  safeDraw('morph-haut',()=>{const sk=s.morphSkin;if(!sk)return;ctx.save();ctx.translate(sk.x,sk.y);ctx.globalAlpha=.85;ctx.fillStyle='#dcd6c4';ctx.shadowColor='#9be15d';ctx.shadowBlur=14;ctx.beginPath();ctx.ellipse(0,0,sk.r,sk.r*.72,Math.sin(sk.wobble)*.2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#0a1c2e';ctx.beginPath();ctx.arc(sk.r*.4,-sk.r*.2,4,0,Math.PI*2);ctx.fill();ctx.restore()});
+  ctx.restore();
+  return
+ }
  /* Schatten aus der entsprechenden Richtung: Ellipse laeuft MIT (gegen die
     Blickrichtung versetzt) und dreht sich mit der Laufrichtung */
  ctx.save();if(flicker)ctx.globalAlpha=.45;

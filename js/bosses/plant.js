@@ -92,7 +92,7 @@ export function updateAcidPools(dt){
   const a=state.acidPools[i];
   a.life-=dt;a.tick=(a.tick||0)-dt;
   if(a.life<=0){state.acidPools.splice(i,1);continue}
-  if(a.tick<=0&&Math.hypot(p.x-a.x,p.y-a.y)<a.r+p.r*.4){
+  if(a.tick<=0&&!a.morph&&Math.hypot(p.x-a.x,p.y-a.y)<a.r+p.r*.4){ /* a.morph = DEINE Pfuetze (Morph-Modus) */
    const pb=livingPlant();if(pb)plantSurviveHit(pb);
    damagePlayer(a.dmg||7);a.tick=a.tickRate||.55 /* Pfuetzen-Tick 9->7 (Hugo #53) */
   }
