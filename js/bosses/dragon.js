@@ -67,10 +67,11 @@ export function updateDragon(b,dt){
  if(b.mode==='fireDash'){
   b.dashTimer-=dt;b.dashAttackTime-=dt;b.x+=b.dashDirX*470*dt;b.y+=b.dashDirY*470*dt;b.angle=Math.atan2(b.dashDirY,b.dashDirX);
   b.x=Math.max(100,Math.min(MAP.w-100,b.x));b.y=Math.max(100,Math.min(MAP.h-100,b.y));
-  /* COMPUTER-FIX (Hugo #73): der Drachen-Atem war ein 8s-Teppich aus riesigen
-   115er-Blobs (Spiel gebuggt/lag) — jetzt nur eine kurze Spur, die hinter IHM
-   erscheint: kleine Blobs, 1.6s Leben, seltener getropft. */
-  if(b.dashAttackTime<=0){state.fireTrails.push({x:b.x,y:b.y,r:60,life:1.6,maxLife:1.6,damage:15,cooldown:0});for(let i=0;i<8;i++)particle(b.x+(Math.random()-.5)*70,b.y+(Math.random()-.5)*70,'#ff5b26',3+Math.random()*6);b.dashAttackTime=.11}
+  /* HUGO #73b: die Feuerspur ist eine GROSSE Flaeche, die sich wie eine Spur
+   verformt — dicht getropfte 95er-Blobs, die in der Zeichnung zu EINER
+   zusammenhaengenden Flaeche verschmelzen (render.js) und 5s bleiben.
+   Kappe 120 Blobs (bei mehreren Drachen im VS). */
+  if(b.dashAttackTime<=0){if(state.fireTrails.length>120)state.fireTrails.shift();state.fireTrails.push({x:b.x,y:b.y,r:95,life:5,maxLife:5,damage:15,cooldown:0});for(let i=0;i<10;i++)particle(b.x+(Math.random()-.5)*90,b.y+(Math.random()-.5)*90,'#ff5b26',3+Math.random()*7);b.dashAttackTime=.085}
   if(b.dashTimer<=0){b.mode='guarded';b.fireCooldown=1.5}
  }
  const T=duelTargetOf(b);
