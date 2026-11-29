@@ -41,7 +41,7 @@ export const state = {
 
  /* ONLINE CO-OP (Hugo #75): 2-Spieler-Modus ueber oeffentlichen MQTT-Broker */
  hardMode: false,
- online: { active: false, phase: 'off', boss: null, role: null, hard: null, myVote: null, peerVote: null, roomId: null, peerId: null, lastPeer: 0, id: null },
+ online: { active: false, phase: 'off', boss: null, role: null, hard: null, myVote: null, peerVote: null, roomId: null, peerId: null, lastPeer: 0, id: null, peer: null },
  spawnId: 0,
 
  emberBeamTimer: 0,

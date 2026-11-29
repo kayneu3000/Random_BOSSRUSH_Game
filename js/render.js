@@ -897,6 +897,27 @@ export function facingViewOf(angle){
  return Math.max(-1,Math.min(1,Math.sin(angle)))
 }
 
+/* ONLINE CO-OP (Hugo #78): der MITSPIELER als durchsichtiger Geist —
+   Position kommt via pp-Paket (netTick, alle 0.12s), 4s Gueltigkeit. */
+function drawPeerPlayer(){
+ const s=state,pr=s.online&&s.online.peer;
+ if(!pr||!s.player)return;
+ if(Date.now()-(pr.t||0)>4000)return;
+ ctx.save();ctx.translate(pr.x,pr.y);
+ ctx.globalAlpha=.82;
+ ctx.shadowColor='#37e0ff';ctx.shadowBlur=14;
+ ctx.fillStyle='#0f4a63';
+ ctx.beginPath();ctx.arc(0,0,17,0,Math.PI*2);ctx.fill();
+ ctx.shadowBlur=0;
+ ctx.strokeStyle='#37e0ff';ctx.lineWidth=3;ctx.stroke();
+ const ang=Number.isFinite(pr.fa)?pr.fa:0; /* Blickrichtung des Mitspielers */
+ ctx.fillStyle='#aef2ff';
+ ctx.beginPath();ctx.arc(Math.cos(ang)*9,Math.sin(ang)*9,5,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#7fe8ff';ctx.font='bold 11px system-ui,sans-serif';ctx.textAlign='center';
+ ctx.fillText('MITSPIELER',0,-26);
+ ctx.restore();
+}
+
 function drawPlayer(){
  const s=state,p=s.player;
  /* BLICKRICHTUNG statt rotate: Figur bleibt rund, Gesicht/Fuesse wandern in
@@ -1288,7 +1309,7 @@ export function draw(){
   s.emberBeamAngle=s.player.angle;const len=rayMapLength(s.player.x,s.player.y,s.emberBeamAngle);ctx.save();ctx.translate(s.player.x,s.player.y);ctx.rotate(s.emberBeamAngle);const pulse=1+Math.sin(s.elapsed*25)*.12;ctx.shadowColor='#ff3c00';ctx.shadowBlur=45;ctx.fillStyle='#8b1604';ctx.fillRect(15,-36*pulse,len,72*pulse);ctx.fillStyle='#ff3a0a';ctx.fillRect(15,-25*pulse,len,50*pulse);ctx.fillStyle='#ff9d20';ctx.fillRect(15,-15*pulse,len,30*pulse);ctx.fillStyle='#fff1a0';ctx.fillRect(15,-6*pulse,len,12*pulse);ctx.restore();
   for(let i=0;i<18;i++){const d=Math.random()*Math.min(len,900),px=s.player.x+Math.cos(s.emberBeamAngle)*d,py=s.player.y+Math.sin(s.emberBeamAngle)*d,side=(Math.random()-.5)*48;ctx.save();ctx.translate(px-Math.sin(s.emberBeamAngle)*side,py+Math.cos(s.emberBeamAngle)*side);ctx.globalAlpha=.55+Math.random()*.4;ctx.fillStyle=Math.random()<.5?'#ffdf45':'#ff4b0a';ctx.beginPath();ctx.ellipse(0,0,4+Math.random()*5,10+Math.random()*12,Math.random()*Math.PI,0,Math.PI*2);ctx.fill();ctx.restore()}
  }
- safeDraw('spieler',()=>{drawPlayer();
+ safeDraw('spieler',()=>{drawPlayer();drawPeerPlayer();
   /* EARTH DRAGON (Hugo #70): EINGEFROREN — Eis-Ring + Eiszapfen um dich */
   if(s.frozenT>0){
    ctx.save();ctx.globalAlpha=.85;
