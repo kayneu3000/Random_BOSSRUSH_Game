@@ -2174,7 +2174,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76)/.test(html), 'Build-Marker 70-76');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77)/.test(html), 'Build-Marker 70-77');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2209,7 +2209,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 76'), 'Build-Marker 76');
+  assert.ok(html.includes('SNAKE-EDITON 77'), 'Build-Marker 77');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2282,7 +2282,7 @@ test('COMPUTER-FIX (Hugo #73): Lobby-Scroll \u2014 safe centering statt abschnei
 /* ===== HUGO #75: ONLINE CO-OP (MQTT-Matchmaking, Vote, Host/Client-Sync, HARD MODE) ===== */
 
 class FakeWS {
-  constructor(url) { this.url = url; this.sent = []; this.binaryType = ''; this.readyState = 1; FakeWS.instances.push(this); }
+  constructor(url, protocols) { this.url = url; this.protocols = protocols; this.sent = []; this.binaryType = ''; this.readyState = 1; FakeWS.instances.push(this); }
   send(bytes) { this.sent.push(bytes); }
   close() { this.readyState = 3; }
   open() { if (this.onopen) this.onopen(); }
@@ -2325,6 +2325,7 @@ test('ONLINE #75: Full-Flow HOST — search, Paarung, Votes gleich (hard) -> sta
   state.online.id = 'aaaaaa'; /* kleinere ID -> HOST */
   N.startOnline('slime');
   const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  assert.equal(ws.protocols, 'mqtt', 'WebSocket-Subprotokoll mqtt (Broker akzeptiert sonst den Handshake nicht)');
   ws.open();
   const mmTopic = N.roomIdFor('aaaaaa', 'zzzzzz').replace('/room/', '/mm/');
   ws.deliver(N.mqttEncodePublish(mmTopic, JSON.stringify({ i: 'zzzzzz', b: 'slime' })));
@@ -2444,7 +2445,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 76'), 'Build-Marker 76');
+  assert.ok(html.includes('SNAKE-EDITON 77'), 'Build-Marker 77');
 });
 
 /* ===== HUGO #76: PEITSCHE — Schloss-Symbol nur wenn GESPERRT ===== */
@@ -2458,4 +2459,15 @@ test('PEITSCHE-LOCK (Hugo #76): gesperrt = Peitsche mit Schloss, freigeschaltet 
   assert.ok(m, 'whip-Label in ui.js gefunden');
   assert.ok(!m[1].includes(lock), 'freigeschaltete Peitsche zeigt KEIN Schloss mehr: "' + m[1] + '"');
   assert.ok(m[1].includes('Peitsche'), 'Name bleibt Peitsche');
+});
+
+/* ===== HUGO #77: ONLINE-CONNECT-FIX ===== */
+test('ONLINE-FIX #77: WebSocket mit mqtt-Subprotokoll + Bye-Race-Fix + JSON-bye', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/net.js', import.meta.url), 'utf8');
+  assert.ok(src.includes("new WebSocket(NET_BROKERS[brokerIdx], 'mqtt')"), "WebSocket bekommt Subprotokoll 'mqtt'");
+  assert.ok(src.includes('if (o.peerId) return;'), 'Re-Pair-Guard: niemals ueberpaaren');
+  assert.ok(src.includes('publishPresence();'), 'sofortige Zusatz-Presence beim Paaren (Bye-Race)');
+  assert.ok(src.includes('3500'), 'bye erst verzögert (3500ms)');
+  assert.ok(!src.includes('bye: 1 }));') || src.includes('JSON.stringify({ i: myId(), bye: 1 })'), 'bye als JSON (kein [object Object])');
 });
