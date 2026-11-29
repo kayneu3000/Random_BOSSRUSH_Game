@@ -1937,10 +1937,10 @@ test('MORPH-FLICKER-FIX (Hugo #68): draw() mit Morph + invuln laeuft ohne Crash'
   assert.equal(cv.getContext('2d').__stackDepth, 0, 'Canvas-Stack nach draw() leer');
 });
 
-/* ===== HUGO #69: DRACHE 1200 HP ===== */
+/* ===== HUGO #71: DRACHE 700 HP (Korrektur — die 1200 HP gehoeren dem ERDDRACHEN) ===== */
 const { createDragon } = await import('../js/bosses/dragon.js');
 
-test('DRACHE 1200 HP (Hugo #69): Boss und Morph-Form haben beide 1200', () => {
+test('DRACHE 700 HP (Hugo #71): Boss und Morph-Form haben beide 700', () => {
   state.selected = 'faust';
   state.selectedBoss = 'slime';
   startGame();
@@ -1949,17 +1949,19 @@ test('DRACHE 1200 HP (Hugo #69): Boss und Morph-Form haben beide 1200', () => {
   createDragon(500, 500);
   const d = state.bosses[state.bosses.length - 1];
   assert.equal(d.type, 'dragon');
-  assert.equal(d.maxHp, 1200, 'Boss-Drache: 1200 HP');
-  assert.equal(d.hp, 1200);
+  assert.equal(d.maxHp, 700, 'Boss-Drache: 700 HP');
+  assert.equal(d.hp, 700);
   state.bosses = [];
   startMorph('dragon');
-  assert.equal(state.player.maxHp, 1200, 'Morph-Drache: gleiche Stats = 1200 HP');
+  assert.equal(state.player.maxHp, 700, 'Morph-Drache: gleiche Stats = 700 HP');
 });
 
-test('DRACHE 1200 HP (Hugo #69): Lobby-Text zeigt 1200 HP', async () => {
+test('DRACHE 700 HP (Hugo #71): Lobby-Text zeigt 700 HP — ERDDRACHE bleibt 1200', async () => {
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('1200 HP'), 'Lobby nennt 1200 HP');
+  assert.ok(html.includes('BOSS · 700 HP'), 'Drachen-Karte nennt 700 HP');
+  assert.ok(html.match(/DRACHE<\/h3><p>700 HP/), 'Drachen-Beschreibung startet mit 700 HP');
+  assert.ok(html.includes('LEVEL 2 · 1200 HP'), 'ERDDRACHE bleibt bei 1200 HP');
   assert.ok(!html.includes('750 HP'), 'keine alten 750 HP mehr im Lobby-Text');
 });
 
@@ -2163,10 +2165,10 @@ test('ERDDRACHE (Hugo #70): draw() laeuft ohne Crash \u2014 Boss (Schild+verwund
   assert.equal(document.getElementById('canvas').getContext('2d').__stackDepth, 0, 'Canvas-Stack leer (verwundbar)');
 });
 
-test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker 70', async () => {
+test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', async () => {
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(html.includes('SNAKE-EDITON 70'), 'Build-Marker 70');
+  assert.ok(/SNAKE-EDITON (70|71)/.test(html), 'Build-Marker 70/71');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
