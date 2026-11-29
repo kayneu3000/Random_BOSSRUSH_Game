@@ -38,6 +38,10 @@ export const state = {
  dashDuration: 0,
  invuln: 0,
  frozenT: 0, /* EARTH DRAGON (Hugo #70): 5s eingefroren - keine Bewegung, kein Angriff, kein Dash */
+
+ /* ONLINE CO-OP (Hugo #75): 2-Spieler-Modus ueber oeffentlichen MQTT-Broker */
+ hardMode: false,
+ online: { active: false, phase: 'off', boss: null, role: null, hard: null, myVote: null, peerVote: null, roomId: null, peerId: null, lastPeer: 0, id: null },
  spawnId: 0,
 
  emberBeamTimer: 0,
@@ -73,3 +77,11 @@ export const state = {
  morphHungerTick: 0, morphRushTimer: 0, morphRushCd: 0, morphLowWarn: false,
  morphSkin: null, morphBeam: null, morphMinis: [], morphAbilityHeld: false,
 };
+
+/* ONLINE CO-OP (Hugo #75): ONLINE-Button gibt es nur bei Bossen, die du
+   schon mindestens einmal geschafft hast. Speicherung in localStorage. */
+state.beaten = {};
+try {
+ const savedBeaten = JSON.parse(localStorage.getItem('bossrushBeaten') || '{}');
+ if (savedBeaten && typeof savedBeaten === 'object') state.beaten = savedBeaten
+} catch (e) { state.beaten = {} }

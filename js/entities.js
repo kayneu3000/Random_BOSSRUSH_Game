@@ -4,6 +4,7 @@ import { exhaustDragon } from "./bosses/dragon.js?v=72";
 import { exhaustShadow } from "./bosses/shadow.js?v=72";
 import { endGame, showGameMessage } from "./ui.js?v=72";
 import { $ } from "./utils.js?v=72";
+import { netClientDamage } from "./net.js?v=72";
 
 export function createHealerSlimes(){
  for(let i=0;i<2;i++)state.companions.push({x:state.player.x+(i===0?-55:55),y:state.player.y+35,r:20,hp:Infinity,maxHp:Infinity,side:i===0?-1:1,attackCooldown:2,wobble:Math.random()*6.28,type:'healerCompanion'})
@@ -64,6 +65,9 @@ import { sfx } from "./audio.js?v=72";
 
 export function damageBoss(b,amount,ignoreGuard){
  if(!b.alive)return;
+ /* ONLINE CO-OP (Hugo #75): als CLIENT schickst du deinen Schaden an den
+   HOST und wendest lokal NICHTS an — der Host ist die Wahrheit. */
+ if(state.online&&state.online.role==='client'&&state.online.phase==='playing'){netClientDamage(amount);return}
  /* EARTH DRAGON (Hugo #70): solange seine 4 Tuerme stehen, nimmt er GAR NICHTS —
    auch nicht durch friendly fire (hartes Guard VOR ignoreGuard). */
  if(b.type==='earthDragon'&&!b.earthVulnerable)return;
@@ -97,7 +101,10 @@ export function damageBoss(b,amount,ignoreGuard){
 }
 
 export function damageTower(t,amount){
- if(t.destroyed)return;t.hp-=amount*(state.dmgMultiplier||1);
+ if(t.destroyed)return;
+ /* ONLINE CO-OP (Hugo #75): Client-Schaden an Tuermen geht auch an den HOST. */
+ if(state.online&&state.online.role==='client'&&state.online.phase==='playing'){netClientDamage(amount,t.id);return}
+ t.hp-=amount*(state.dmgMultiplier||1);
  for(let i=0;i<5;i++)particle(t.x,t.y,'#ff4d24',4+Math.random()*4);
  if(t.hp<=0){t.hp=0;t.destroyed=true;t.eyeOn=false;state.screenShake=10;for(let i=0;i<30;i++)particle(t.x,t.y,'#ff632d',Math.random()*8+2);state.effects.push({type:'towerDestroy',x:t.x,y:t.y,life:1});/* MORPH (Hugo #67): im Morph-Modus sind die Tuerme DEINE — morph.js meldet
    selbst, wenn der Gegner sie zerstoert hat (kein Exhaust/Verwundbar). */
@@ -112,6 +119,8 @@ if(eb&&!eb.earthVulnerable){eb.earthVulnerable=true;showGameMessage('ALLE T\u00d
 export function damagePlayer(amount){
  if(state.invincible||state.peace||state.invuln>0||state.finished)return;
  if(state.brutal)amount*=1.5;
+ /* ONLINE CO-OP (Hugo #75): HARD MODE = 1.5x mehr Schaden am Spieler. */
+ if(state.hardMode)amount*=1.5;
  if(state.selected==='tank')amount*=.5;
  sfx('playerHit');
  state.player.hp-=amount;state.invuln=.65;state.screenShake=9;

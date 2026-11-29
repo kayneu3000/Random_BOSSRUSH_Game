@@ -381,3 +381,12 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 #sgControls{position:absolute;top:10px;right:12px;display:flex;gap:10px;z-index:6}
 #sgSwipeHint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);color:#7dff3f88;font-size:13px;font-weight:bold;pointer-events:none;z-index:5}
 #pkGems{color:#5fe8ff}
+
+/* ONLINE CO-OP (Hugo #75) */
+.onlineButton { border-color: #37e0ff; color: #aef2ff; background: linear-gradient(180deg, #0b3547, #082433); margin-top: 8px }
+.onlineButton:active { background: #0f4a63 }
+#onlineScreen .panel { max-width: 560px }
+#onlineStatus { text-align: center; font-weight: bold; color: #37e0ff; letter-spacing: 1px; margin: 10px 0; min-height: 22px }
+.onlineVoteRow { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap }
+.onlineVoteRow .mainButton { flex: 1 1 150px; max-width: 220px }
+.onlineHardBtn { border-color: #ff7a3d; color: #ffd0b8; background: linear-gradient(180deg, #4a1d08, #33130a) }

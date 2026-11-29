@@ -5,6 +5,7 @@ import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, upda
 import { attachInput, getInput } from "./input.js?v=72";
 import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=72";
 import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=72";
+import { netTick } from "./net.js?v=72"; /* ONLINE CO-OP (Hugo #75) */
 import { createSlime, updateSlime } from "./bosses/slime.js?v=72";
 import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=72";
 import { createGunball, updateGunball } from "./bosses/gunball.js?v=72";
@@ -76,6 +77,8 @@ function startGame() {
  s.elapsed = 0; s.attackTimer = 0; s.dashTimer = 0; s.dashDuration = 0; s.invuln = 0; s.screenShake = 0; s.spawnId = 0;
  s.finished = false; s.paused = false; s.camera = { x: 0, y: 0 };
  s.peace = false; s.brutal = false; s.friendlyFire = false; s.invincible = false; s.timeFreeze = false; s.dmgMultiplier = 1; s.notMe = false; s.cooldownOverride = 0; s.bossRushQueue = []; s.arena = { w: MAP.w, h: MAP.h };
+ /* ONLINE CO-OP (Hugo #75): HARD MODE — nur wenn ONLINE und Hard gewaehlt wurde. */
+ s.hardMode = !!(s.online && s.online.active && s.online.hard);
  s.emberBeamTimer = 0; s.emberCooldown = 0; s.emberTick = 0; s.emberBeamAngle = s.player.angle;
  s.healerHealCooldown = 0; s.gunnerAmmo = 5; s.gunnerReload = 0; s.gunnerShotTimer = 0;
  s.message = { text: '', until: Infinity };
@@ -124,6 +127,9 @@ function startGame() {
   $('bossName').textContent = 'SLIME'; $('huntTitle').textContent = 'SLIME HUNT';
   showGameMessage('DER BLAUE SLIME', 2.2)
  }
+
+ /* ONLINE CO-OP (Hugo #75): HARD MODE = Boss hat DOPPELTES Leben. */
+ if (s.hardMode) { for (const b of s.bosses) { b.hp *= 2; b.maxHp *= 2 } }
 
  if (s.selected === 'healer') createHealerSlimes();
 
@@ -263,14 +269,18 @@ function update(dt) {
    for (const k in b) if (k !== 'stunTimer' && /^(attackCooldown|.*Cooldown|.*Timer)$/.test(k) && typeof b[k] === 'number' && b[k] > 0) b[k] = Math.max(0, b[k] - dt);
    continue
   }
+  /* ONLINE CO-OP (Hugo #75): HARD MODE = ein bisschen kleinere Cooldowns
+    (Boss-Update mit dt*1.15). AUSSER bei PLANT: dessen Angriffe behalten
+    den Cooldown (Hugos Spec). */
+  const bdt = (s.hardMode && b.type !== 'plant') ? dt * 1.15 : dt;
   if (b.type === 'plant') { updatePlant(b, dt); continue }
- if (b.type === 'earthDragon') { updateEarthDragon(b, dt); continue }
-  if (b.type === 'dragon') { updateDragon(b, dt); continue }
-  if (b.type === 'gunball') { updateGunball(b, dt); continue }
-  if (b.type === 'shadow') { updateShadow(b, dt); continue }
-  if (b.type === 'snake') { updateSnake(b, dt); continue }
-  if (b.type === 'snakeSkin') { updateSnakeSkin(b, dt); continue }
-  updateSlime(b, dt)
+ if (b.type === 'earthDragon') { updateEarthDragon(b, bdt); continue }
+  if (b.type === 'dragon') { updateDragon(b, bdt); continue }
+  if (b.type === 'gunball') { updateGunball(b, bdt); continue }
+  if (b.type === 'shadow') { updateShadow(b, bdt); continue }
+  if (b.type === 'snake') { updateSnake(b, bdt); continue }
+  if (b.type === 'snakeSkin') { updateSnakeSkin(b, bdt); continue }
+  updateSlime(b, bdt)
  }
 
  if (s.friendlyFire || s.brutal) {
@@ -298,6 +308,7 @@ function update(dt) {
  updateCraters(dt); /* HUGO #49: Schleuder-Flug + Krater */
  updateEarthFX(dt); /* EARTH DRAGON (Hugo #70): Steine/Risse/Wurzeln/Felsen/Stampfer */
  updateVisualEffects(dt);
+ netTick(dt); /* ONLINE CO-OP (Hugo #75): Heartbeat + Host-Snapshots */
 
  updateCamera();
  s.screenShake = Math.max(0, s.screenShake-dt*25);
