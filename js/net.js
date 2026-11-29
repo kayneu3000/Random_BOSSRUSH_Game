@@ -102,7 +102,9 @@ export function netPublish(topic, obj) { rawSend(mqttEncodePublish(topic, JSON.s
 
 function connect() {
  setStatus('VERBINDE MIT SERVER...');
- try { ws = new WebSocket(NET_BROKERS[brokerIdx]) } catch (e) { setStatus('ONLINE NICHT VERFUEGBAR'); return }
+ /* FIX (Hugo #77): MQTT-over-WebSockets verlangt das Subprotokoll 'mqtt' —
+   ohne ihn akzeptiert der Broker den Handshake NICHT (Verbindung haengt/zu). */
+ try { ws = new WebSocket(NET_BROKERS[brokerIdx], 'mqtt') } catch (e) { setStatus('ONLINE NICHT VERFUEGBAR'); return }
  ws.binaryType = 'arraybuffer';
  ws.onopen = () => {
   wsOpen = true;
@@ -130,7 +132,7 @@ function connect() {
 
 function publishPresence() {
  const o = state.online;
- if (o.active && o.phase === 'search') netPublish(PREFIX + '/mm/' + o.boss, { i: myId(), b: o.boss })
+ if (o.active && (o.phase === 'search' || o.phase === 'vote')) netPublish(PREFIX + '/mm/' + o.boss, { i: myId(), b: o.boss })
 }
 
 /* ---------- Matchmaking-Logik ---------- */
@@ -155,6 +157,7 @@ export function stopOnline() {
 
 function pairWith(peerId) {
  const o = state.online;
+ if (o.peerId) return; /* schon gepaart — niemals ueberpaaren (Hugo #77) */
  if (o.phase !== 'search' && o.phase !== 'vote') return;
  o.peerId = peerId;
  o.roomId = roomIdFor(myId(), peerId);
@@ -162,7 +165,12 @@ function pairWith(peerId) {
  o.phase = 'vote';
  /* Matchmaking-Kanal verlassen, Raum betreten */
  rawSend(mqttEncodeSubscribe(o.roomId));
- rawSend(mqttEncodePublish(PREFIX + '/mm/' + o.boss, { i: myId(), bye: 1 }));
+ /* RACE-FIX (Hugo #77): SOFORT noch einmal Presence senden — der andere
+   hat uns evtl. noch NIE gesehen (er hat uns gefunden, aber wir ihn noch
+   nicht). Erst danach darf das bye den Matchmaking-Kanal verlassen. */
+ publishPresence();
+ if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null }
+ setTimeout(() => { if (o.active && o.phase !== 'off') netPublish(PREFIX + '/mm/' + o.boss, { i: myId(), bye: 1 }) }, 3500);
  voteButtons(true);
  sendVote(o.myVote);
  setStatus('SPIELER GEFUNDEN! WAEHLE: NORMAL oder HARD' + (o.myVote !== null ? ' (deine Wahl: ' + (o.myVote ? 'HARD' : 'NORMAL') + ')' : ''));
