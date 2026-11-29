@@ -1936,3 +1936,29 @@ test('MORPH-FLICKER-FIX (Hugo #68): draw() mit Morph + invuln laeuft ohne Crash'
   const cv = document.getElementById('canvas');
   assert.equal(cv.getContext('2d').__stackDepth, 0, 'Canvas-Stack nach draw() leer');
 });
+
+/* ===== HUGO #69: DRACHE 1200 HP ===== */
+const { createDragon } = await import('../js/bosses/dragon.js');
+
+test('DRACHE 1200 HP (Hugo #69): Boss und Morph-Form haben beide 1200', () => {
+  state.selected = 'faust';
+  state.selectedBoss = 'slime';
+  startGame();
+  state.paused = false;
+  state.bosses = [];
+  createDragon(500, 500);
+  const d = state.bosses[state.bosses.length - 1];
+  assert.equal(d.type, 'dragon');
+  assert.equal(d.maxHp, 1200, 'Boss-Drache: 1200 HP');
+  assert.equal(d.hp, 1200);
+  state.bosses = [];
+  startMorph('dragon');
+  assert.equal(state.player.maxHp, 1200, 'Morph-Drache: gleiche Stats = 1200 HP');
+});
+
+test('DRACHE 1200 HP (Hugo #69): Lobby-Text zeigt 1200 HP', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('1200 HP'), 'Lobby nennt 1200 HP');
+  assert.ok(!html.includes('750 HP'), 'keine alten 750 HP mehr im Lobby-Text');
+});

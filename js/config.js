@@ -23,7 +23,7 @@ export const SLIME_SPEED=[1050,900,760,650,560];
 export const SLIME_DASH=[1.25,1.15,1.05,.95,.85];
 export const SLIME_DMG=[32,26,21,17,13];
 
-export const DRAGON_HP=750;
+export const DRAGON_HP=1200; /* Hugo #69: der Drache hat jetzt 1200 Leben */
 export const SHADOW_HP=500;
 export const GUNBALL_HP=1000;
 export const SNAKE_START_SEGMENTS=8;
