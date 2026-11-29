@@ -139,7 +139,7 @@ function publishPresence() {
 export function startOnline(boss) {
  const o = state.online;
  o.active = true; o.boss = boss; o.phase = 'search'; o.role = null; o.hard = null;
- o.myVote = null; o.peerVote = null; o.roomId = null; o.peerId = null; o.lastPeer = 0;
+ o.myVote = null; o.peerVote = null; o.roomId = null; o.peerId = null; o.lastPeer = 0; o.peer = null;
  brokerIdx = 0;
  voteButtons(false);
  connect()
@@ -218,7 +218,8 @@ function handlePacket(m) {
   if (msg.t === 'vote') { o.peerVote = !!msg.h; checkVotes() }
   else if (msg.t === 'go' && o.role === 'client') { o.hard = !!msg.h; launchOnline() }
   else if (msg.t === 'st' && o.role === 'client') applySnapshot(msg)
-  else if (msg.t === 'dmg' && o.role === 'host') netHostDamage(msg.n, msg.tw, msg.tid)
+  else if (msg.t === 'dmg' && o.role === 'host') netHostDamage(msg.n, msg.tid) /* FIX #78: tid war msg.tw (undefined) -> Turm-Schaden traf den BOSS */
+  else if (msg.t === 'pp') { o.peer = { x: msg.x, y: msg.y, fa: msg.fa, mv: !!msg.mv, t: Date.now() } } /* MITSPIELER-SYNC (Hugo #78) */
   else if (msg.t === 'end') { stopOnlineKeepGame(); try { import("./ui.js?v=72").then(u => u.endGame(!!msg.w)) } catch (e) { } }
  }
 }
@@ -250,10 +251,13 @@ export function netTick(dt) {
  if (!o.active || o.phase !== 'playing') return;
  hbAcc += dt;
  if (hbAcc >= 3) { hbAcc = 0; netPublish(o.roomId, { t: 'hb', i: myId() }) }
- if (o.role !== 'host') return;
  snapAcc += dt;
  if (snapAcc < .12) return;
  snapAcc = 0;
+ /* MITSPIELER-SYNC (Hugo #78): BEIDE senden ihre eigene Position — sonst
+   ist der Partner unsichtbar. Rendering als Geist in render.js. */
+ if (state.player) netPublish(o.roomId, { t: 'pp', i: myId(), x: Math.round(state.player.x), y: Math.round(state.player.y), fa: Math.round((state.player.angle || 0) * 100) / 100, mv: state.player.moving ? 1 : 0 });
+ if (o.role !== 'host') return;
  const b = state.bosses.find(x => x.alive && x.type === o.boss) || state.bosses.find(x => x.type === o.boss);
  if (!b) return;
  const tw = state.infernoTowers.map(t => [t.id, t.hp, t.destroyed ? 1 : 0]);

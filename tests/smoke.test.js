@@ -2174,7 +2174,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77)/.test(html), 'Build-Marker 70-77');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78)/.test(html), 'Build-Marker 70-78');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2209,7 +2209,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 77'), 'Build-Marker 77');
+  assert.ok(html.includes('SNAKE-EDITON 78'), 'Build-Marker 78');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2445,7 +2445,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 77'), 'Build-Marker 77');
+  assert.ok(html.includes('SNAKE-EDITON 78'), 'Build-Marker 78');
 });
 
 /* ===== HUGO #76: PEITSCHE — Schloss-Symbol nur wenn GESPERRT ===== */
@@ -2470,4 +2470,63 @@ test('ONLINE-FIX #77: WebSocket mit mqtt-Subprotokoll + Bye-Race-Fix + JSON-bye'
   assert.ok(src.includes('publishPresence();'), 'sofortige Zusatz-Presence beim Paaren (Bye-Race)');
   assert.ok(src.includes('3500'), 'bye erst verzögert (3500ms)');
   assert.ok(!src.includes('bye: 1 }));') || src.includes('JSON.stringify({ i: myId(), bye: 1 })'), 'bye als JSON (kein [object Object])');
+});
+
+/* ===== HUGO #78: MITSPIELER-SYNC (sichtbar) + Turm-Schaden-Dreher ===== */
+test('MITSPIELER #78: Turm-Schaden des Clients geht an den TURM, nicht an den Boss', async () => {
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.selected = 'faust';
+  state.selectedBoss = 'dragon';
+  startGame();
+  state.online.id = 'aaaaaa';
+  N.startOnline('dragon');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  state.online.role = 'host'; state.online.phase = 'playing';
+  state.online.roomId = N.roomIdFor('aaaaaa', 'zzzzzz');
+  const tower = state.infernoTowers[0];
+  const boss = state.bosses.find(b => b.type === 'dragon');
+  const thp0 = tower.hp, bhp0 = boss.hp;
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'dmg', i: 'zzzzzz', n: 25, tid: tower.id })));
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  assert.equal(tower.hp, thp0 - 25, 'Turm nimmt den Schaden (vorher: Parameter-Dreher -> Boss)');
+  assert.equal(boss.hp, bhp0, 'Boss nimmt NICHT diesen Schaden (trotz intakter Tuerme)');
+  N.stopOnline();
+});
+
+test('MITSPIELER #78: pp-Paket setzt peer-Position (beide Seiten senden)', async () => {
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.selected = 'faust';
+  state.selectedBoss = 'slime';
+  startGame();
+  state.online.id = 'aaaaaa';
+  N.startOnline('slime');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  state.online.role = 'host'; state.online.phase = 'playing';
+  state.online.roomId = N.roomIdFor('aaaaaa', 'zzzzzz');
+  assert.equal(state.online.peer, null);
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'pp', i: 'zzzzzz', x: 500, y: 700, fa: 1.2, mv: 1 })));
+  assert.ok(state.online.peer, 'peer gesetzt');
+  assert.equal(state.online.peer.x, 500);
+  assert.equal(state.online.peer.y, 700);
+  assert.equal(state.online.peer.mv, true);
+  /* netTick sendet die EIGENE Position als pp (beide Rollen) */
+  N.netTick(0.2);
+  const sent = ws.sent.map(b => N.mqttParse(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b)).flat();
+  const pps = sent.map(m => JSON.parse(m.payload)).filter(p => p.t === 'pp');
+  assert.ok(pps.length >= 1, 'eigene Position wird gesendet');
+  N.stopOnline();
+});
+
+test('MITSPIELER #78: render.js zeichnet den Mitspieler-Geist (drawPeerPlayer + Label)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('function drawPeerPlayer()'), 'drawPeerPlayer existiert');
+  assert.ok(src.includes('MITSPIELER'), 'Label MITSPIELER');
+  assert.ok(src.includes('drawPlayer();drawPeerPlayer();'), 'Geist wird mit dem Spieler gezeichnet');
 });
