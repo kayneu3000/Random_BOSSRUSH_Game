@@ -778,23 +778,33 @@ function drawPlayer(){
  /* FIX (Hugo #58, unsichtbarer Spieler): ohne dieses translate wurde die Figur
     am WELTURSPRUNG (0,0) gezeichnet — ausserhalb der Kamera, bewegungslos! */
  ctx.save();ctx.translate(p.x,p.y);
- /* MORPH (Hugo #67): du siehst aus wie der Boss, den du gewaehlt hast */
+ /* MORPH (Hugo #67): du siehst aus wie der Boss, den du gewaehlt hast.
+    MORPH-FLICKER-FIX (Hugo #68): KEIN Alpha-Blinken mehr — als riesige
+    Boss-Form (mit HP-Balken + Glow) wirkte das Unverwundbar-Blinken wie
+    staendiges Flackern. Die Form bleibt SOLID; Unverwundbarkeit zeigt
+    stattdessen ein pulsierendes Schutz-Ring-Overlay. Und: der Fake-Boss
+    bekommt die ECHTE Weltposition (x:p.x,y:p.y), damit Blickrichtung
+    (Maul, Auge, Strahl) beim Drachen/Pflanzen-Klon stimmt. */
  if(s.morphKind){
-  const flick=s.invuln>0&&Math.floor(s.elapsed*18)%2===0;
-  const fake={type:s.morphKind,x:0,y:0,r:p.r,hp:p.hp,maxHp:p.maxHp,wobble:s.elapsed*5,flash:0,angle:p.angle,vx:p.lastVx||0,vy:p.lastVy||0,dash:0,tier:0,segments:8,trail:[],mode:'guarded',phase:1,rotation:0,weaponIndex:0,fireTimer:0,attackName:'',burrowed:false,beamTimer:0,beamCharge:0,beamAngle:p.angle,hitCooldown:0,arcLift:0,skinRespawn:-1};
-  ctx.save();if(flick)ctx.globalAlpha=.45;
-  if(s.morphKind==='dragon')drawDragon(fake);
-  else if(s.morphKind==='gunball')drawGunball(fake);
-  else if(s.morphKind==='shadow')drawShadow(fake);
-  else if(s.morphKind==='snake')drawSnake(fake);
-  else if(s.morphKind==='plant')drawPlant(fake);
-  else drawSlime(fake);
-  ctx.restore();
-  /* Mini-Slimes (SPLIT) + Haut-Bodyguard leben in WELT-Koordinaten */
-  ctx.save();ctx.translate(-p.x,-p.y);
+  ctx.save();ctx.translate(-p.x,-p.y); /* zurueck in WELT-Koordinaten */
+  const fake={type:s.morphKind,x:p.x,y:p.y,r:p.r,hp:p.hp,maxHp:p.maxHp,wobble:s.elapsed*5,flash:0,angle:p.angle,vx:p.lastVx||0,vy:p.lastVy||0,dash:0,tier:0,segments:8,trail:[],mode:'guarded',phase:1,rotation:0,weaponIndex:0,fireTimer:0,attackName:'',burrowed:false,beamTimer:0,beamCharge:0,beamAngle:p.angle,hitCooldown:0,arcLift:0,skinRespawn:-1};
+  safeDraw('morph-form',()=>{
+   if(s.morphKind==='dragon')drawDragon(fake);
+   else if(s.morphKind==='gunball')drawGunball(fake);
+   else if(s.morphKind==='shadow')drawShadow(fake);
+   else if(s.morphKind==='snake')drawSnake(fake);
+   else if(s.morphKind==='plant')drawPlant(fake);
+   else drawSlime(fake)
+  });
+  if(s.invuln>0){ /* Schutz-Ring statt Flackern */
+   ctx.save();ctx.globalAlpha=.35+Math.sin(s.elapsed*14)*.15;
+   ctx.strokeStyle='#9fe8ff';ctx.lineWidth=3;ctx.shadowColor='#5fd8ff';ctx.shadowBlur=16;
+   ctx.beginPath();ctx.arc(p.x,p.y,p.r+14,0,Math.PI*2);ctx.stroke();ctx.restore()
+  }
   safeDraw('morph-minis',()=>{for(const m of (s.morphMinis||[]))drawSlime({type:'healerCompanion',x:m.x,y:m.y,r:m.r,hp:1,maxHp:1,wobble:m.wobble,vx:0,vy:0,dash:0})});
   safeDraw('morph-haut',()=>{const sk=s.morphSkin;if(!sk)return;ctx.save();ctx.translate(sk.x,sk.y);ctx.globalAlpha=.85;ctx.fillStyle='#dcd6c4';ctx.shadowColor='#9be15d';ctx.shadowBlur=14;ctx.beginPath();ctx.ellipse(0,0,sk.r,sk.r*.72,Math.sin(sk.wobble)*.2,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#0a1c2e';ctx.beginPath();ctx.arc(sk.r*.4,-sk.r*.2,4,0,Math.PI*2);ctx.fill();ctx.restore()});
-  ctx.restore();
+  ctx.restore(); /* -p.x,-p.y */
+  ctx.restore(); /* translate(p.x,p.y) — STACK muss ausgeglichen bleiben (#68-Wache) */
   return
  }
  /* Schatten aus der entsprechenden Richtung: Ellipse laeuft MIT (gegen die
@@ -977,7 +987,7 @@ export function draw(){
   ctx.restore()
  }});
  safeDraw('tuerme',()=>{for(const t of s.infernoTowers)drawSauronTower(t)});
- safeDraw('schlangen',()=>{for(const a of s.smallSnakes)if(!a.destroyed)drawSmallSnake(a)});
+ safeDraw('schlangen',()=>{for(const a of s.smallSnakes){if(a.destroyed)continue;ctx.save();if(a.arcLift)ctx.translate(0,-a.arcLift);drawSmallSnake(a);ctx.restore()}});
  safeDraw('begleiter',()=>{for(const comp of s.companions){ctx.save();ctx.translate(comp.x,comp.y+Math.sin(comp.wobble)*3);ctx.globalAlpha=.95;ctx.strokeStyle='#aaffff';ctx.lineWidth=2;ctx.shadowColor='#35eaff';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(0,0,comp.r+4,0,Math.PI*2);ctx.stroke();ctx.restore();drawSlime(comp)}});
  if(dragon&&dragon.mode==='beamCharge'){
   ctx.save();ctx.translate(dragon.x,dragon.y);ctx.rotate(dragon.beamAngle);const len=rayMapLength(dragon.x,dragon.y,dragon.beamAngle);ctx.globalAlpha=.35+Math.sin(s.elapsed*18)*.25;ctx.fillStyle='#ff321b';ctx.fillRect(0,-18,len,36);ctx.fillStyle='#ffb13b';ctx.fillRect(0,-5,len,10);ctx.restore()

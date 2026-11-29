@@ -103,7 +103,14 @@ export function attack(){
   state.effects.push({type:'slash',x:state.player.x,y:state.player.y,angle:state.player.angle,life:.2,r:c.range,weapon:'sauger'});
   if(!pullPick.target)return;
   if(pullPick.isMini){damageMiniPlant(pullPick.target,c.damage);return}
-  if(pullPick.isSnakeFood){damageSmallSnake(pullPick.target,c.damage);return}
+  if(pullPick.isSnakeFood){
+   /* SAUGER-BUG (Hugo #68): kleine Schlangen bekamen nur Schaden und wurden
+      NIE angesaugt/geschleudert ("kann sauger die kleinen schlangen NICHT
+      schleudern"). Jetzt: derselbe Ansaug-Griff wie bei Bossen. */
+   pullPick.target.saugerPull={t:.55};sfx('tongue');
+   showGameMessage('ANGESAUGT!',.9);
+   return
+  }
   if(pullPick.isTower){damageTower(pullPick.target,c.damage);return}
   const b=pullPick.target;
   if(b.type==='plant'||b.saugerPull){damageBoss(b,c.damage);return} /* unbeweglich → nur Schaden */
@@ -158,6 +165,27 @@ export function updatePulls(dt){
    state.effects.push({type:'suckSpiral',x:b.x+Math.cos(wa)*wr,y:b.y+Math.sin(wa)*wr,life:.4,max:.4})
   }
  }
+ /* SAUGER-BUG (Hugo #68): kleine Schlangen — leichtere Version des Griffs:
+   anziehen, BISS (45 Schaden), dann hinter dich schleudern (updateCraters
+   fliegt sie im Bogen; im Flug gegen einen Boss = Einschlags-Schaden). */
+ for(const a of state.smallSnakes){
+  if(a.destroyed||!a.saugerPull)continue;
+  a.saugerPull.t-=dt;
+  const dx=p.x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy)||1;
+  if(d<a.r+p.r+8){
+   delete a.saugerPull;
+   damageSmallSnake(a,45);sfx('bite');
+   state.effects.push({type:'saugerBite',x:a.x,y:a.y,sx:p.x+Math.cos(p.angle)*30,sy:p.y+Math.sin(p.angle)*30,life:.55});
+   const fa=p.angle,FLING=1500;
+   a.kbx=-Math.cos(fa)*FLING;a.kby=-Math.sin(fa)*FLING;a.flinging=true;a.flingV0=FLING;a.arcLift=0;
+   showGameMessage('WEGMITDIR!',1);
+   continue
+  }
+  if(a.saugerPull.t<=0){delete a.saugerPull;continue}
+  const sp=430*dt;
+  a.x+=dx/d*sp;a.y+=dy/d*sp;
+  if(Math.random()<.8)state.effects.push({type:'suckWind',x:a.x+dx*.5,y:a.y+dy*.5,life:.32})
+ }
 }
 
 /* SCHLEUDER-FLUG (Hugo #49): der Boss rutscht mit Reibung weit weg und
@@ -181,6 +209,28 @@ export function updateCraters(dt){
    b.stunTimer=Math.max(b.stunTimer||0,.9);b.flash=.25; /* er liegt kurz betaeubt im Krater */
    for(let q=0;q<26;q++)particle(b.x+(Math.random()-.5)*b.r*2.4,b.y+(Math.random()-.5)*b.r*1.6,'#b9a58a',3+Math.random()*5)
    for(let q=0;q<10;q++)particle(b.x+(Math.random()-.5)*b.r,b.y+(Math.random()-.5)*b.r,'#e8d8b8',2+Math.random()*3)
+  }
+ }
+ /* SAUGER-BUG (Hugo #68): geschleuderte kleine Schlangen fliegen im Bogen,
+    kratern (klein) beim Einschlag — und wer im Flug einen Boss trifft, macht
+    Einschlags-Schaden. */
+ for(const a of state.smallSnakes){
+  if(a.destroyed||!a.flinging)continue;
+  a.x+=a.kbx*dt;a.y+=a.kby*dt;
+  const dec=Math.max(0,1-2.4*dt);a.kbx*=dec;a.kby*=dec;
+  a.x=Math.max(40,Math.min(MAP.w-40,a.x));a.y=Math.max(40,Math.min(MAP.h-40,a.y));
+  const v=Math.hypot(a.kbx,a.kby),k=Math.max(0,Math.min(1,1-v/(a.flingV0||1)));
+  a.arcLift=Math.sin(Math.PI*k)*60;
+  for(const b of state.bosses){
+   if(!b.alive)continue;
+   if(Math.hypot(b.x-a.x,b.y-a.y)<b.r*.8+a.r){damageBoss(b,15);a.destroyed=true;a.flinging=false;for(let q=0;q<14;q++)particle(a.x,a.y,'#9be15d',3+Math.random()*3);break}
+  }
+  if(a.destroyed)continue;
+  if(v<60){
+   a.flinging=false;a.kbx=0;a.kby=0;a.arcLift=0;
+   state.craters.push({x:a.x,y:a.y+a.r*.35,r:a.r*1.2,life:20,max:20});
+   state.effects.push({type:'crashImpact',x:a.x,y:a.y+a.r*.3,r:a.r,life:.55,max:.55});
+   for(let q=0;q<8;q++)particle(a.x,a.y,'#b9a58a',2+Math.random()*3)
   }
  }
  for(let i=state.craters.length-1;i>=0;i--){state.craters[i].life-=dt;if(state.craters[i].life<=0)state.craters.splice(i,1)}
