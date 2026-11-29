@@ -5,8 +5,12 @@ import { state } from "./state.js?v=72";
 import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=72";
 import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=72";
 import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=72";
+import { startOnline, sendVote, stopOnline } from "./net.js?v=72"; /* ONLINE CO-OP (Hugo #75) */
 
 const SAVE_KEY = 'bossrushUnlocks';
+
+/* ONLINE CO-OP (Hugo #75): Lobby-Boss-Button -> Boss-Id */
+const BOSS_OF = { selectBoss: 'slime', selectDragon: 'dragon', selectGunball: 'gunball', selectShadow: 'shadow', selectSnake: 'snake', selectPlant: 'plant', selectEarth: 'earthDragon' };
 
 function saveUnlocks() {
  try {
@@ -45,6 +49,13 @@ export function applyUnlocksToUI() {
  /* SLIME-PARKOUR + SNAKE-SPIEL (Hugo #60/#61): Lobby-Buttons erst nach den Siegen */
  try { $('pkEnter').style.display = state.unlocks.parkour ? 'block' : 'none' } catch (e) { }
  try { $('sgEnter').style.display = state.unlocks.snakeGame ? 'block' : 'none' } catch (e) { }
+ /* ONLINE CO-OP (Hugo #75): ONLINE-Button nur bei Bossen, die du schon geschafft hast */
+ for (const selId of Object.keys(BOSS_OF)) {
+  try {
+   const on = $(selId.replace('select', 'online'));
+   if (on) on.style.display = state.beaten[BOSS_OF[selId]] ? 'block' : 'none'
+  } catch (e) { }
+ }
  if (state.unlocks.healer) $('healerCard').classList.add('healerUnlocked'); /* HEALER BLAU (Hugo #57) */
  if (state.unlocks.ember) $('emberCard').classList.add('emberUnlocked');
  if (state.unlocks.gunner) $('gunnerCard').classList.add('gunnerUnlocked');
@@ -187,6 +198,15 @@ export function splitBossTexts(max = 95) {
 }
 
 export function endGame(win) {
+ /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
+ if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
+  try { import("./net.js?v=72").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+ }
+ /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
+ if (win && state.selectedBoss) {
+  state.beaten[state.selectedBoss] = true;
+  try { localStorage.setItem('bossrushBeaten', JSON.stringify(state.beaten)) } catch (e) { }
+ }
  /* REPLAY (Hugo #57): Niederlage → Aufnahme verwerfen (Sieg wurde schon
     in main.js via replayWin gesichert) */
  if (!win) replayDiscard();
@@ -331,6 +351,15 @@ export function attachUI({ startGame }) {
   if (!state.unlocks.sauger) return;
   state.selectedBoss = 'earthDragon'; showScreen('classScreen')
  };
+ /* ONLINE CO-OP (Hugo #75): ONLINE-Buttons + Vote + Verlassen */
+ const ONLINE_BTN = { onlineShadow: 'shadow', onlineSlime: 'slime', onlineDragon: 'dragon', onlineGunball: 'gunball', onlineSnake: 'snake', onlinePlant: 'plant', onlineEarth: 'earthDragon' };
+ for (const [btnId, boss] of Object.entries(ONLINE_BTN)) {
+  const el = $(btnId);
+  if (el) el.onclick = () => { state.selectedBoss = boss; showScreen('onlineScreen'); startOnline(boss) }
+ }
+ try { $('voteNormal').onclick = () => sendVote(false) } catch (e) { }
+ try { $('voteHard').onclick = () => sendVote(true) } catch (e) { }
+ try { $('onlineLeave').onclick = () => { stopOnline(); showScreen('lobby') } } catch (e) { }
  $('muteBtn').onclick = () => { $('muteBtn').textContent = toggleMute() ? '\U0001F507' : '\U0001F50A' };
  $('tutStart').onclick = () => { state.selectedBoss = 'shadow'; state.selected = 'faust'; state.adminMode = false; state.isAdmin = false; startGame() };
  $('tutSkip').onclick = () => { try { localStorage.setItem('bossrushTutorial', 'done') } catch (e) { } showScreen('lobby') };

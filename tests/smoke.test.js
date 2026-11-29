@@ -2174,7 +2174,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b)/.test(html), 'Build-Marker 70-73b');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75)/.test(html), 'Build-Marker 70-75');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2209,7 +2209,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 73b'), 'Build-Marker 73b');
+  assert.ok(html.includes('SNAKE-EDITON 75'), 'Build-Marker 75');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2277,4 +2277,172 @@ test('COMPUTER-FIX (Hugo #73): Lobby-Scroll \u2014 safe centering statt abschnei
   assert.match(css, /#lobby\.active>:last-child[^}]*margin-bottom:auto/, 'auto-Margin unten');
   /* Steuerung-Buttons + Lobby-Scroll CSS dran */
   assert.ok(css.includes('#stickBase{position:absolute;inset:10px;border-radius:50%;background:#ffffff1c;border:2px solid #ffffff88}'), 'Joystick jetzt deutlich sichtbar');
+});
+
+/* ===== HUGO #75: ONLINE CO-OP (MQTT-Matchmaking, Vote, Host/Client-Sync, HARD MODE) ===== */
+
+class FakeWS {
+  constructor(url) { this.url = url; this.sent = []; this.binaryType = ''; this.readyState = 1; FakeWS.instances.push(this); }
+  send(bytes) { this.sent.push(bytes); }
+  close() { this.readyState = 3; }
+  open() { if (this.onopen) this.onopen(); }
+  deliver(bytes) { if (this.onmessage) this.onmessage({ data: bytes }); }
+}
+FakeWS.instances = [];
+
+test('ONLINE #75: MQTT encode/parse Roundtrip (CONNECT enthaelt MQTT, PUBLISH topic+payload)', async () => {
+  const N = await import(vv('../js/net.js'));
+  const conn = N.mqttEncodeConnect('pABC123');
+  const s2 = Array.from(conn).filter(c => c >= 32 && c < 127).map(c => String.fromCharCode(c)).join('');
+  assert.ok(s2.includes('MQTT'), 'CONNECT enthaelt MQTT-Protokollnamen');
+  const bytes = N.mqttEncodePublish('bossrush75/mm/slime', JSON.stringify({ i: 'pX', b: 'slime' }));
+  const msgs = N.mqttParse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  assert.equal(msgs.length, 1);
+  assert.equal(msgs[0].type, 'publish');
+  assert.equal(msgs[0].topic, 'bossrush75/mm/slime');
+  assert.deepEqual(JSON.parse(msgs[0].payload), { i: 'pX', b: 'slime' });
+  assert.deepEqual(Array.from(N.mqttEncodePing()), [192, 0]);
+});
+
+test('ONLINE #75: decideHost + roomIdFor symmetrisch, resolveVotes mit Zufall', async () => {
+  const N = await import(vv('../js/net.js'));
+  assert.equal(N.decideHost('aaaaaa', 'zzzzzz'), true);
+  assert.equal(N.decideHost('zzzzzz', 'aaaaaa'), false);
+  assert.equal(N.roomIdFor('a2', 'b9'), N.roomIdFor('b9', 'a2'));
+  assert.ok(N.roomIdFor('a2', 'b9').includes('/room/'));
+  assert.equal(N.resolveVotes(true, true), true);
+  assert.equal(N.resolveVotes(false, false), false);
+  assert.equal(N.resolveVotes(true, false, () => 0.2), true, 'ungleich: rnd<.5 = hard');
+  assert.equal(N.resolveVotes(true, false, () => 0.9), false, 'ungleich: rnd>=.5 = normal');
+});
+
+test('ONLINE #75: Full-Flow HOST — search, Paarung, Votes gleich (hard) -> startGame mit Boss x2 HP', async () => {
+  const N = await import(vv('../js/net.js'));
+  const { SLIME_HP } = await import(vv('../js/config.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.selected = 'faust';
+  state.online.id = 'aaaaaa'; /* kleinere ID -> HOST */
+  N.startOnline('slime');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  const mmTopic = N.roomIdFor('aaaaaa', 'zzzzzz').replace('/room/', '/mm/');
+  ws.deliver(N.mqttEncodePublish(mmTopic, JSON.stringify({ i: 'zzzzzz', b: 'slime' })));
+  assert.equal(state.online.role, 'host');
+  assert.equal(state.online.phase, 'vote');
+  N.sendVote(true);
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'vote', i: 'zzzzzz', h: true })));
+  assert.equal(state.online.phase, 'playing');
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  assert.equal(state.gameRunning, true, 'startGame lief');
+  assert.equal(state.selectedBoss, 'slime');
+  const boss = state.bosses[0];
+  assert.equal(boss.type, 'slime');
+  assert.equal(boss.maxHp, SLIME_HP[0] * 2, 'HARD MODE: Boss doppelte HP');
+  assert.equal(state.hardMode, true);
+  N.stopOnline();
+});
+
+test('ONLINE #75: CLIENT — go-Nachricht setzt hard, Snapshot setzt hp/Position/Tuerme absolut', async () => {
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.selected = 'faust';
+  state.online.id = 'zzzzzz'; /* groessere ID -> CLIENT */
+  N.startOnline('snake');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  const mmTopic = N.roomIdFor('aaaaaa', 'zzzzzz').replace('/room/', '/mm/');
+  ws.deliver(N.mqttEncodePublish(mmTopic, JSON.stringify({ i: 'aaaaaa', b: 'snake' })));
+  assert.equal(state.online.role, 'client');
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'go', i: 'aaaaaa', h: true })));
+  assert.equal(state.online.phase, 'playing');
+  assert.equal(state.online.hard, true, 'hard von go-Nachricht uebernommen');
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  assert.equal(state.gameRunning, true);
+  const boss = state.bosses.find(b => b.type === 'snake');
+  assert.ok(boss, 'snake-Boss gespawnt');
+  const px = boss.x, py = boss.y;
+  boss.hp = 400;
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'st', i: 'aaaaaa', hp: 123, mhp: 500, x: px + 40, y: py + 20, a: 1.5, m: 'hungrig', tw: [] })));
+  assert.equal(boss.hp, 123, 'hp absolut vom Snapshot');
+  assert.equal(Math.round(boss.x - px), 20, 'Position mit Lerp .5');
+  assert.equal(boss.mode, 'hungrig');
+  assert.equal(boss.angle, 1.5);
+  N.stopOnline();
+});
+
+test('ONLINE #75: Client-Interception — damageBoss/damageTower senden dmg statt lokal anzuwenden', async () => {
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.selected = 'faust';
+  state.selectedBoss = 'slime';
+  state.online.id = 'zzzzzz';
+  N.startOnline('slime');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  /* startOnline resettet role/phase — erst JETZT auf Client+playing setzen */
+  state.online.active = true; state.online.role = 'client'; state.online.phase = 'playing';
+  state.online.roomId = N.roomIdFor('zzzzzz', 'aaaaaa');
+  const boss = state.bosses[0];
+  const hp0 = boss.hp;
+  damageBoss(boss, 50);
+  assert.equal(boss.hp, hp0, 'lokal NICHTS angewendet');
+  const all = ws.sent.map(b => N.mqttParse(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b)).flat();
+  const dmg = all.map(m => JSON.parse(m.payload)).filter(p => p.t === 'dmg');
+  assert.ok(dmg.some(p => p.n === 50), 'dmg-Paket an Host gesendet');
+  const tower = { id: 'tw9', destroyed: false, hp: 300, x: 0, y: 0 };
+  damageTower(tower, 25);
+  assert.equal(tower.hp, 300, 'Turm lokal NICHTS angewendet');
+  const all2 = ws.sent.map(b => N.mqttParse(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b)).flat();
+  const dmg2 = all2.map(m => JSON.parse(m.payload)).filter(p => p.t === 'dmg');
+  assert.ok(dmg2.some(p => p.n === 25 && p.tid === 'tw9'), 'Turm-dmg mit tid gesendet');
+  N.stopOnline();
+  state.online.role = null; state.online.phase = 'off'; state.online.active = false;
+});
+
+test('ONLINE #75: HARD MODE — damagePlayer x1.5', async () => {
+  state.selected = 'faust';
+  state.selectedBoss = 'slime';
+  startGame();
+  state.hardMode = true;
+  const hp0 = state.player.hp;
+  damagePlayer(10);
+  assert.equal(hp0 - state.player.hp, 15, '10 Schaden werden im Hard Mode zu 15');
+  state.hardMode = false;
+});
+
+test('ONLINE #75: HARD MODE — Plant behält Cooldowns (b.type !== plant, dt*1.15 in main.js)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.ok(src.includes("b.type !== 'plant'"), 'Plant-Ausnahme im bdt-Dispatch');
+  assert.ok(src.includes('dt * 1.15'), 'Boss-Update mit 1.15x dt');
+  assert.ok(src.includes('b.hp *= 2'), 'Boss-HP verdoppelt');
+});
+
+test('ONLINE #75: endGame(true) merkt geschafften Boss + ONLINE-Button sichtbar', async () => {
+  state.selected = 'faust';
+  state.selectedBoss = 'earthDragon';
+  state.finished = false;
+  state.online = { active: false, phase: 'off', boss: null, role: null, hard: null, myVote: null, peerVote: null, roomId: null, peerId: null, lastPeer: 0, id: null };
+  endGame(true);
+  assert.equal(state.beaten.earthDragon, true, 'beaten gesetzt');
+  const saved = JSON.parse(localStorage.getItem('bossrushBeaten') || '{}');
+  assert.equal(saved.earthDragon, true, 'in localStorage gespeichert');
+  assert.equal(document.getElementById('onlineEarth').style.display, 'block', 'ONLINE-Button jetzt sichtbar');
+  state.finished = false; state.paused = false;
+});
+
+test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, Marker 75', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const id of ['onlineScreen', 'onlineStatus', 'voteNormal', 'voteHard', 'onlineLeave']) {
+    assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id);
+  }
+  for (const id of ['onlineShadow', 'onlineSlime', 'onlineDragon', 'onlineGunball', 'onlineSnake', 'onlinePlant', 'onlineEarth']) {
+    assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
+  }
+  assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
+  assert.ok(html.includes('SNAKE-EDITON 75'), 'Build-Marker 75');
 });
