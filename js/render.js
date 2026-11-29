@@ -1016,15 +1016,25 @@ export function draw(){
  if(s.arena.w<MAP.w||s.arena.h<MAP.h){ctx.fillStyle='#000000c6';if(s.arena.w<MAP.w)ctx.fillRect(s.arena.w,0,MAP.w-s.arena.w,MAP.h);if(s.arena.h<MAP.h)ctx.fillRect(0,s.arena.h,MAP.w,MAP.h-s.arena.h)}
  const dragon=s.bosses.find(b=>b.type==='dragon'&&b.alive), shadowB=s.bosses.find(b=>b.type==='shadow'&&b.alive), hero=dragon||shadowB;
  if(hero)for(const t of s.infernoTowers)if(!t.destroyed){const beamColor=hero.type==='shadow'?'#8f5cff':'#ff3219',beamGlow=hero.type==='shadow'?'#b79aff':'#ff3517',beamCore=hero.type==='shadow'?'#e2d6ff':'#ffbd58';ctx.save();ctx.strokeStyle=beamColor;ctx.shadowColor=beamGlow;ctx.shadowBlur=18;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(t.x,t.y-9);ctx.lineTo(hero.x,hero.y);ctx.stroke();ctx.strokeStyle=beamCore;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(t.x,t.y-9);ctx.lineTo(hero.x,hero.y);ctx.stroke();ctx.restore()}
- safeDraw('feuerspuren',()=>{for(const f of s.fireTrails){
-  ctx.save();ctx.globalAlpha=Math.max(0,f.life/(f.maxLife||8));ctx.shadowColor='#ff3d13';ctx.shadowBlur=55;
-  ctx.fillStyle='#8f1008';ctx.beginPath();ctx.ellipse(f.x,f.y,f.r*1.45,f.r*1.05,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#e92712';ctx.beginPath();ctx.ellipse(f.x,f.y,f.r*1.2,f.r*.85,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#ff4a1b';ctx.beginPath();ctx.ellipse(f.x,f.y,f.r*.85,f.r*.65,0,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#ffce51';ctx.beginPath();ctx.ellipse(f.x,f.y,f.r*.5,f.r*.4,0,0,Math.PI*2);ctx.fill();
-  for(let flame=0;flame<15;flame++){const a=flame*Math.PI*2/15+s.elapsed*1.5,fx=f.x+Math.cos(a)*f.r*.8,fy=f.y+Math.sin(a)*f.r*.65;ctx.fillStyle=flame%3===0?'#ffe65a':'#ff7822';ctx.beginPath();ctx.ellipse(fx,fy,f.r*.13,f.r*.27,a,0,Math.PI*2);ctx.fill()}
+ /* HUGO #73b: FEUER-FLAECHE — alle Blobs verschmelzen zu EINER Flaeche, die
+    sich beliebig in eine Spur verformt: Union-Fill in einem Pfad (keine
+    dunklen Ueberschneidungen), EIN Schatten-Pass statt pro Blob (schnell),
+    organische Wobble-Verformung + Blobs schrumpfen zum Ende. */
+ safeDraw('feuerspuren',()=>{if(!s.fireTrails.length)return;
+  const shrink=f=>.35+.65*Math.min(1,f.life/(f.maxLife||8));
+  const wob=(f,a)=>1+Math.sin(s.elapsed*6+f.x*.11+f.y*.07+a*2.1)*.14;
+  const layer=(fill,rx,ry)=>{ctx.fillStyle=fill;ctx.beginPath();for(const f of s.fireTrails){const sh=shrink(f),R=f.r*sh;for(let q=0;q<5;q++){const a=q*Math.PI*2/5+s.elapsed*.7+f.x;const w=wob(f,a);ctx.moveTo(f.x+Math.cos(a)*R*rx*w,f.y+Math.sin(a)*R*ry*w);ctx.ellipse(f.x,f.y,R*rx*w,R*ry*w,0,0,Math.PI*2)}}ctx.fill()};
+  ctx.save();ctx.shadowColor='#ff3d13';ctx.shadowBlur=42;
+  layer('#8f1008',1.5,1.08);
+  layer('#e92712',1.22,.86);
+  layer('#ff4a1b',.85,.64);
+  ctx.shadowBlur=0;
+  layer('#ffce51',.42,.33);
+  /* Flammenzipfel nur am jüngsten Rand (Perf) */
+  for(const f of s.fireTrails){if(f.maxLife-f.life>1.2)continue;const sh=shrink(f);
+   for(let flame=0;flame<6;flame++){const a=flame*Math.PI*2/6+s.elapsed*1.5,fx=f.x+Math.cos(a)*f.r*sh*.85,fy=f.y+Math.sin(a)*f.r*sh*.65;ctx.fillStyle=flame%3===0?'#ffe65a':'#ff7822';ctx.beginPath();ctx.ellipse(fx,fy,f.r*.12,f.r*.26,a,0,Math.PI*2);ctx.fill()}}
   ctx.restore()
- }});
+ });
  safeDraw('krater',()=>{for(const c of s.craters){
   /* SCHLEUDER-KRATER (Hugo #49): Aufprall-Delle mit Rissen */
   ctx.save();ctx.globalAlpha=Math.min(.85,c.life/c.max+.25);

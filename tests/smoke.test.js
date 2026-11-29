@@ -2174,7 +2174,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73)/.test(html), 'Build-Marker 70-73');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b)/.test(html), 'Build-Marker 70-73b');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2209,7 +2209,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 73'), 'Build-Marker 73');
+  assert.ok(html.includes('SNAKE-EDITON 73b'), 'Build-Marker 73b');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2233,7 +2233,7 @@ test('COMPUTER-FIX (Hugo #73): DASH mit E + Maus-Klick = Angriff (Input-Verdraht
   assert.match(src, /\$\('canvas'\)\.addEventListener\('pointerdown'[\s\S]{0,140}pointerType==='mouse'[\s\S]{0,80}attack\(\)/, 'Maus-Klick aufs Spielfeld greift an (nur mouse, nicht Touch)');
 });
 
-test('COMPUTER-FIX (Hugo #73): Drachen-Atem ist eine kurze Spur (kein 8s-Blob-Teppich mehr)', async () => {
+test('FEUER-FLAECHE (Hugo #73b): Spur = grosse Flaeche (r 95), die 5s bleibt', async () => {
   state.selected = 'faust';
   state.selectedBoss = 'dragon';
   startGame();
@@ -2245,13 +2245,13 @@ test('COMPUTER-FIX (Hugo #73): Drachen-Atem ist eine kurze Spur (kein 8s-Blob-Te
   for (let i = 0; i < 60 && d.mode === 'fireDash'; i++) update(1 / 60);
   assert.ok(state.fireTrails.length > 0, 'Spur erscheint am Drachen');
   for (const f of state.fireTrails) {
-    assert.ok(f.r <= 65, 'kleine Blobs (war 115), ist ' + f.r);
-    assert.ok(f.maxLife <= 2, 'kurzes Leben (war 8s), ist ' + f.maxLife);
+    assert.ok(f.r >= 90 && f.r <= 100, 'grosse Flaeche (r 95), ist ' + f.r);
+    assert.equal(f.maxLife, 5, '5s bleiben');
   }
   assert.ok(state.fireTrails.length > 0, 'Spur vorhanden');
   const { updateFireTrails } = await import(vv('../js/projectiles.js'));
-  updateFireTrails(2); /* 2s spaeter */
-  assert.equal(state.fireTrails.length, 0, 'Spur ist nach ~2s komplett weg (war 8s-Teppich)');
+  updateFireTrails(5.2); /* 5s spaeter */
+  assert.equal(state.fireTrails.length, 0, 'Spur ist nach ~5s komplett weg');
 });
 
 test('COMPUTER-FIX (Hugo #73): Feuerbaelle zeigen FEUERBAELLE-Label, nicht INFERNO STRAHL', () => {
