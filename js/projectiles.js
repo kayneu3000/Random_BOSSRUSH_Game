@@ -14,7 +14,7 @@ export function updatePlayerProjectiles(dt){
   if(p.life<=0)continue;
   for(const a of state.miniPlants){if(Math.hypot(p.x-a.x,p.y-a.y)<p.r+a.r){damageMiniPlant(a,p.damage);p.life=0;break}} /* Minis toetbar (Hugo #49) */
   if(p.life<=0)continue;
-  for(const b of state.bosses){if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||b.type==='snake')continue;if(Math.hypot(p.x-b.x,p.y-b.y)<p.r+b.r){damageBoss(b,p.damage);p.life=0;break}}
+  for(const b of state.bosses){if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||(b.type==='earthDragon'&&!b.earthVulnerable)||b.type==='snake')continue;if(Math.hypot(p.x-b.x,p.y-b.y)<p.r+b.r){damageBoss(b,p.damage);p.life=0;break}}
  }
  state.projectiles=state.projectiles.filter(p=>p.life>0)
 }

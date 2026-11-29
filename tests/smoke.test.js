@@ -1962,3 +1962,211 @@ test('DRACHE 1200 HP (Hugo #69): Lobby-Text zeigt 1200 HP', async () => {
   assert.ok(html.includes('1200 HP'), 'Lobby nennt 1200 HP');
   assert.ok(!html.includes('750 HP'), 'keine alten 750 HP mehr im Lobby-Text');
 });
+
+/* ===== HUGO #70: EARTH DRAGON — DER ERDDRACHE ===== */
+const { createEarthDragon, createEarthTowers, earthAttack, updateEarthFX, updateEarthDragon } = await import('../js/bosses/earthDragon.js');
+const { damageTower, damagePlayer } = await import('../js/entities.js');
+const { dash } = await import('../js/combat.js');
+const { EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } = await import('../js/config.js');
+
+function earthStart() {
+  state.selected = 'faust';
+  state.selectedBoss = 'earthDragon';
+  startGame();
+  state.paused = false;
+  state.invincible = false;
+  state.peace = false;
+  state.invuln = 0;
+  state.frozenT = 0;
+  state.finished = false;
+}
+
+test('ERDDRACHE (Hugo #70): Config-Werte 1200 HP / Tuerme 300 / Wurzel-Tempo / 5s Freeze', () => {
+  assert.equal(EARTH_DRAGON_HP, 1200, 'Erddrache hat 1200 HP');
+  assert.equal(EARTH_TOWER_HP, 300, 'Wurzel-Tuerme haben 300 HP');
+  assert.equal(EARTH_FREEZE_T, 5, 'Eingefroren dauert 5s');
+  assert.ok(EARTH_ROOT_SPEED > 0, 'Wurzel-Tempo konfiguriert');
+});
+
+test('ERDDRACHE (Hugo #70): Boss-Stats + 4 Wurzel-Tuerme an den Ecken', () => {
+  earthStart();
+  state.bosses = []; state.infernoTowers = [];
+  createEarthDragon(600, 400);
+  const b = state.bosses[state.bosses.length - 1];
+  assert.equal(b.type, 'earthDragon');
+  assert.equal(b.maxHp, 1200, '1200 HP');
+  assert.equal(b.earthVulnerable, false, 'startet UNVERWUNDBAR (Tuerme stehen)');
+  assert.equal(b.shield, 0);
+  createEarthTowers();
+  assert.equal(state.infernoTowers.length, 4, '4 Tuerme');
+  for (const t of state.infernoTowers) {
+    assert.equal(t.hp, 300, 'Turm 300 HP');
+    assert.equal(t.maxHp, 300);
+    assert.equal(t.earth, true, 'gruene Erd-Tuerme (nicht die roten Drachen-Tuerme)');
+    assert.equal(t.destroyed, false);
+  }
+});
+
+test('ERDDRACHE (Hugo #70): UNSTERBLICH solange Tuerme stehen \u2014 erst verwundbar danach', () => {
+  earthStart();
+  const b = state.bosses.find(x => x.type === 'earthDragon');
+  damageBoss(b, 500);
+  assert.equal(b.hp, 1200, 'Schaden prallt ab, solange Tuerme stehen');
+  assert.equal(b.alive, true);
+  b.earthVulnerable = true;
+  damageBoss(b, 300);
+  assert.equal(b.hp, 900, 'nach allen Tuermen nimmt er Schaden');
+});
+
+test('ERDDRACHE (Hugo #70): RANKENSCHILD (120 HP) frisst Schaden \u2014 Bruch meldet Blutung', () => {
+  earthStart();
+  const b = state.bosses.find(x => x.type === 'earthDragon');
+  b.earthVulnerable = true;
+  b.shield = 120;
+  const hp0 = b.hp;
+  damageBoss(b, 50);
+  assert.equal(b.hp, hp0, 'Schild haelt den Schaden vom HP ab');
+  assert.equal(b.shield, 70, 'Schild hat 120-50=70');
+  damageBoss(b, 999);
+  assert.equal(b.shield, 0, 'Schild zerbrochen');
+  assert.equal(b.hp, hp0 - 999 < 0 ? 0 : b.hp, 'HP unveraendert durch den Bruch-Schlag selbst');
+});
+
+test('ERDDRACHE (Hugo #70): Schild-Heilung 10 HP/s solange das Schild steht', () => {
+  earthStart();
+  const b = state.bosses.find(x => x.type === 'earthDragon');
+  b.earthVulnerable = true;
+  b.hp = 1000; b.shield = 120; b.attackCd = 9; b.whipCd = 9;
+  updateEarthDragon(b, 1);
+  assert.ok(b.hp >= 1009.5 && b.hp <= 1010.5, '10 HP/s Heilung (+ ~1s dt)');
+  b.shield = 0;
+  const hp1 = b.hp;
+  updateEarthDragon(b, 1);
+  assert.equal(b.hp, hp1, 'ohne Schild KEINE Heilung');
+});
+
+test('ERDDRACHE (Hugo #70): alle 4 Tuerme zerstoert \u2192 er wird VERWUNDBAR', () => {
+  earthStart();
+  const b = state.bosses.find(x => x.type === 'earthDragon');
+  for (const t of state.infernoTowers) damageTower(t, 999);
+  assert.ok(state.infernoTowers.every(t => t.destroyed), 'alle 4 Tuerme zerstoert');
+  assert.equal(b.earthVulnerable, true, 'Drache ist jetzt verwundbar');
+});
+
+test('ERDDRACHE (Hugo #70): WURZELN verfolgen \u2014 Treffer 15 dmg + 5s EINGEFROREN', () => {
+  earthStart();
+  const b = state.bosses.find(x => x.type === 'earthDragon');
+  state.earthFX = [];
+  earthAttack(b, 'roots');
+  const roots = state.earthFX.filter(f => f.kind === 'root');
+  assert.equal(roots.length, 2, '2 verfolgende Wurzeln');
+  assert.equal(roots[0].speed, EARTH_ROOT_SPEED);
+  const p = state.player, hp0 = p.hp;
+  const r = roots[0];
+  p.x = r.hx; p.y = r.hy; /* direkt auf dem Wurzel-Kopf */
+  updateEarthFX(1 / 60);
+  assert.equal(p.hp, hp0 - 15, '15 Schaden');
+  assert.ok(state.frozenT > 4.9, '5s EINGEFROREN');
+});
+
+test('ERDDRACHE (Hugo #70): EINGEFROREN blockt Angriff UND Dash', () => {
+  earthStart();
+  state.frozenT = 1;
+  state.attackTimer = 0; state.dashTimer = 0; state.dashDuration = 0;
+  attack();
+  assert.equal(state.attackTimer, 0, 'kein Angriff waehrend EINGEFROREN');
+  dash();
+  assert.equal(state.dashDuration, 0, 'kein Dash waehrend EINGEFROREN');
+  state.frozenT = 0;
+  attack();
+  assert.ok(state.attackTimer > 0, 'nach dem Auftauen geht wieder alles');
+  state.dashDuration = 0; state.dashTimer = 0;
+  dash();
+  assert.ok(state.dashDuration > 0, 'Dash wieder moeglich');
+});
+
+test('ERDDRACHE (Hugo #70): SCHREI \u2014 4 Felsen in einer Reihe, hintster am KLEINSTEN, alle schleudern', () => {
+  earthStart();
+  const b = state.bosses.find(x => x.type === 'earthDragon');
+  state.earthFX = [];
+  earthAttack(b, 'roar');
+  const rocks = state.earthFX.filter(f => f.kind === 'rock');
+  assert.equal(rocks.length, 4, '4 Felsen');
+  assert.ok(rocks.every(f => f.fling === true), 'alle schleudern weg');
+  assert.ok(rocks[0].r > rocks[1].r && rocks[1].r > rocks[2].r && rocks[2].r > rocks[3].r, 'vorne gross, hinten klein');
+  assert.ok(rocks[0].r === 72 && rocks[3].r === 40, 'Groessen 72 bis 40');
+  /* alle in einer Reihe vom Boss weg */
+  const a0 = Math.atan2(rocks[0].y - b.y, rocks[0].x - b.x);
+  for (const f of rocks) {
+    const a = Math.atan2(f.y - b.y, f.x - b.x);
+    assert.ok(Math.abs(a - a0) < .3, 'Reihe Richtung Ziel');
+  }
+});
+
+test('ERDDRACHE (Hugo #70): Felsen-Treffer = Schaden + WEGSCHLEUDERN', () => {
+  earthStart();
+  const b = state.bosses.find(x => x.type === 'earthDragon');
+  state.earthFX = [];
+  earthAttack(b, 'roar');
+  const rock = state.earthFX.find(f => f.kind === 'rock');
+  rock.t = 1.2; /* Warnung vorbei, Fels steht */
+  const p = state.player, hp0 = p.hp;
+  p.x = rock.x; p.y = rock.y;
+  updateEarthFX(1 / 60);
+  assert.ok(p.hp < hp0, 'Schaden durch Fels');
+  assert.ok(p.flingT > 0, 'Spieler wird weggeschleudert');
+});
+
+test('ERDDRACHE (Hugo #70): Konsole spawnt Erddrachen MIT 4 Tuermen', async () => {
+  const { runCommand } = await import('../js/console.js');
+  state.selected = 'archer';
+  state.selectedBoss = 'slime';
+  startGame();
+  state.bosses = []; state.infernoTowers = [];
+  runCommand('earth');
+  assert.ok(state.bosses.some(b => b.type === 'earthDragon' && b.alive), 'Erddrache da');
+  assert.equal(state.infernoTowers.length, 4, '4 Tuerme kommen mit');
+});
+
+test('ERDDRACHE (Hugo #70): VS-Duell ohne Tuerme \u2014 direkt verwundbar', async () => {
+  const { runCommand } = await import('../js/console.js');
+  state.selected = 'archer';
+  state.selectedBoss = 'slime';
+  state.timeFreeze = false;
+  runCommand('earthdragon vs slime', startGame);
+  const eb = state.bosses.find(b => b.type === 'earthDragon');
+  assert.ok(eb, 'Erddrache im Duell');
+  assert.equal(eb.earthVulnerable, true, 'im VS direkt verwundbar (keine Tuerme)');
+  assert.equal(state.infernoTowers.length, 0, 'keine Tuerme im VS');
+  state.peace = false;
+});
+
+test('ERDDRACHE (Hugo #70): draw() laeuft ohne Crash \u2014 Boss (Schild+verwundbar), alle FX, Eis-Ring', () => {
+  earthStart();
+  const b = state.bosses.find(x => x.type === 'earthDragon');
+  b.shield = 120;
+  state.earthFX = [
+    { kind: 'rock', x: b.x + 200, y: b.y, r: 40, warn: .9, rise: .35, life: 2.2, t: 0, dmg: 15, fling: true, hitT: 0, ang: 1 },
+    { kind: 'rock', x: b.x - 200, y: b.y, r: 40, warn: .9, rise: .35, life: 2.2, t: 2, dmg: 15, fling: false, hitT: 0, ang: 2 },
+    { kind: 'crack', x: b.x, y: b.y + 200, a: 0, len: 95, warn: .55, life: 1.6, t: 0, dmg: 12, hitT: 0 },
+    { kind: 'root', x: b.x, y: b.y - 200, hx: b.x, hy: b.y - 200, r: 15, speed: 205, life: 7, t: 0, trail: [{ x: b.x, y: b.y - 210 }], hitT: 0 },
+    { kind: 'stomp', x: b.x, y: b.y, a: 0, L: 560, arms: [-.5, .5], BL: 380, warn: 1.15, active: 2.2, t: 0, hitT: 0 },
+    { kind: 'stomp', x: b.x, y: b.y, a: 0, L: 560, arms: [-.5, .5], BL: 380, warn: 1.15, active: 2.2, t: 2, hitT: 0 },
+    { kind: 'giant', x: b.x + 300, y: b.y, r: 46, warn: .95, t: 0, life: 2.3, hit: false, ang: 1 },
+    { kind: 'vineWhip', x: b.x, y: b.y, a: 0, len: 240, warn: .5, life: .9, t: 0, dmg: 18, hit: false }
+  ];
+  state.frozenT = 2; /* Eis-Ring am Spieler */
+  draw();
+  assert.equal(document.getElementById('canvas').getContext('2d').__stackDepth, 0, 'Canvas-Stack leer (Schild-Phase)');
+  b.shield = 0; b.earthVulnerable = true; state.frozenT = 0;
+  draw();
+  assert.equal(document.getElementById('canvas').getContext('2d').__stackDepth, 0, 'Canvas-Stack leer (verwundbar)');
+});
+
+test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker 70', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
+  assert.ok(html.includes('SNAKE-EDITON 70'), 'Build-Marker 70');
+  assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
+});

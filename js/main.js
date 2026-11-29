@@ -12,6 +12,7 @@ import { createShadow, updateShadow } from "./bosses/shadow.js";
 import { createSnake, updateSnake } from "./bosses/snake.js";
 import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js";
 import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js";
+import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js";
 import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js";
 import { resizeCanvas, canvas } from "./canvas.js";
 import { draw } from "./render.js";
@@ -69,6 +70,8 @@ function startGame() {
  s.bosses = []; s.projectiles = []; s.enemyProjectiles = []; s.particles = []; s.effects = []; s.companions = []; s.infernoTowers = []; s.fireTrails = []; s.smallSnakes = [];
  s.acidPools = []; s.miniPlants = []; s.shockwaves = []; /* PLANT (Hugo #47) */
  s.vineSweeps = []; s.craters = []; /* HUGO #49: Ranken-Schwaenge + Krater */
+ s.earthFX = []; /* EARTH DRAGON (Hugo #70) */
+ s.frozenT = 0; /* EARTH DRAGON: Einfrieren zuruecksetzen */
  s.kills = 0; $('kills').textContent = '0 besiegt';
  s.elapsed = 0; s.attackTimer = 0; s.dashTimer = 0; s.dashDuration = 0; s.invuln = 0; s.screenShake = 0; s.spawnId = 0;
  s.finished = false; s.paused = false; s.camera = { x: 0, y: 0 };
@@ -89,6 +92,7 @@ function startGame() {
  $('game').classList.toggle('shadowTheme', s.selectedBoss === 'shadow');
  $('game').classList.toggle('snakeTheme', s.selectedBoss === 'snake');
  $('game').classList.toggle('plantTheme', s.selectedBoss === 'plant');
+ $('game').classList.toggle('earthTheme', s.selectedBoss === 'earthDragon');
  $('game').classList.toggle('emberTheme', s.selected === 'ember');
 
  if (s.selectedBoss === 'dragon') {
@@ -110,6 +114,11 @@ function startGame() {
   createPlant(MAP.w/2, MAP.h/2-200);
   $('bossName').textContent = 'PFLANZE'; $('huntTitle').textContent = 'LEVEL 2 \u2014 PLANT';
   showGameMessage('DIE FRESSPFLANZE! IMMER ANGREIFBAR — 1300 HP!', 2.4) /* Schild entfernt (Hugo #55) */
+ } else if (s.selectedBoss === 'earthDragon') {
+  /* EARTH DRAGON (Hugo #70): 4 Wurzel-Tuerme mit je 300 HP machen ihn UNSTERBLICH */
+  createEarthDragon(MAP.w/2, MAP.h/2-200); createEarthTowers();
+  $('bossName').textContent = 'ERDDRACHE'; $('huntTitle').textContent = 'LEVEL 2 — ERDDRACHE';
+  showGameMessage('DER ERDDRACHE! ZERST\u00d6RE DIE 4 T\u00dcRME (300 HP)!', 2.6)
  } else {
   createSlime(MAP.w/2, MAP.h/2-200, 0);
   $('bossName').textContent = 'SLIME'; $('huntTitle').textContent = 'SLIME HUNT';
@@ -187,6 +196,7 @@ function movePlayer(dt) {
   let ms = 1;
   if (s.morphKind === 'plant') ms = 0;
   if (s.morphMoveLock > 0 || s.morphGrounded) ms = 0;
+  if (s.frozenT > 0) ms = 0; /* EARTH DRAGON (Hugo #70): eingefroren - keine Bewegung */
   s.player.x += v.x*s.player.speed*ms*dt; s.player.y += v.y*s.player.speed*ms*dt;
   s.player.lastVx = v.x*s.player.speed*ms; s.player.lastVy = v.y*s.player.speed*ms;
   s.player.moving = Math.hypot(v.x, v.y) > .1 && ms > 0;
@@ -210,6 +220,7 @@ function update(dt) {
  const s = state;
  if (s.paused || s.finished) return;
  if (s.timeFreeze) {
+  s.frozenT = Math.max(0, s.frozenT-dt);
   movePlayer(dt);
   if (s.keys.KeyJ || s.keys.Space) attack();
   s.attackTimer = Math.max(0, s.attackTimer-dt);
@@ -222,6 +233,7 @@ function update(dt) {
   return
  }
  s.elapsed += dt;
+ s.frozenT = Math.max(0, s.frozenT-dt); /* EARTH DRAGON: Einfrieren tickt runter */
  s.attackTimer = Math.max(0, s.attackTimer-dt); s.dashTimer = Math.max(0, s.dashTimer-dt);
  if(!Number.isFinite(s.dashDuration))s.dashDuration=0; if(!Number.isFinite(s.dashTimer))s.dashTimer=0; if(!Number.isFinite(s.invuln))s.invuln=0;
  s.dashDuration = Math.max(0, s.dashDuration-dt); s.invuln = Math.max(0, s.invuln-dt);
@@ -252,6 +264,7 @@ function update(dt) {
    continue
   }
   if (b.type === 'plant') { updatePlant(b, dt); continue }
+ if (b.type === 'earthDragon') { updateEarthDragon(b, dt); continue }
   if (b.type === 'dragon') { updateDragon(b, dt); continue }
   if (b.type === 'gunball') { updateGunball(b, dt); continue }
   if (b.type === 'shadow') { updateShadow(b, dt); continue }
@@ -283,6 +296,7 @@ function update(dt) {
  updateVineSweeps(dt); /* HUGO #49: Ranken schwingen bis zum Maprand */
  updatePulls(dt);
  updateCraters(dt); /* HUGO #49: Schleuder-Flug + Krater */
+ updateEarthFX(dt); /* EARTH DRAGON (Hugo #70): Steine/Risse/Wurzeln/Felsen/Stampfer */
  updateVisualEffects(dt);
 
  updateCamera();

@@ -14,7 +14,7 @@ function pickRangedTarget(){
  for(const a of state.smallSnakes){if(a.destroyed)continue;const d=Math.hypot(a.x-state.player.x,a.y-state.player.y);if(d<dist){dist=d;target=a;isSnakeFood=true;isMini=false}}
  for(const a of state.miniPlants){const d=Math.hypot(a.x-state.player.x,a.y-state.player.y);if(d<dist){dist=d;target=a;isSnakeFood=false;isMini=true}} /* Minis sind toetbar (Hugo #49) */
  for(const t of state.infernoTowers){if(t.destroyed)continue;const d=Math.hypot(t.x-state.player.x,t.y-state.player.y);if(d<dist){dist=d;target=t;isSnakeFood=false;isMini=false}}
- for(const b of state.bosses){if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||b.type==='snake')continue;const d=Math.hypot(b.x-state.player.x,b.y-state.player.y);if(d<dist){dist=d;target=b;isSnakeFood=false;isMini=false}}
+ for(const b of state.bosses){if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||(b.type==='earthDragon'&&!b.earthVulnerable)||b.type==='snake')continue;const d=Math.hypot(b.x-state.player.x,b.y-state.player.y);if(d<dist){dist=d;target=b;isSnakeFood=false;isMini=false}}
  return { target, isSnakeFood, isMini }
 }
 
@@ -44,7 +44,7 @@ function pickMeleeTarget(c){
   if(Math.abs(diff)>.85||d>c.range+t.r)continue;if(d<dist){dist=d;target=t;isTower=true;isSnakeFood=false;isMini=false}
  }
  for(const b of state.bosses){
-  if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||b.type==='snake')continue;
+  if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||(b.type==='earthDragon'&&!b.earthVulnerable)||b.type==='snake')continue;
   const dx=b.x-state.player.x,dy=b.y-state.player.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),diff=Math.atan2(Math.sin(a-state.player.angle),Math.cos(a-state.player.angle));
   if(Math.abs(diff)>.85||d>c.range+b.r)continue;if(d<dist){dist=d;target=b;isTower=false;isSnakeFood=false;isMini=false}
  }
@@ -63,6 +63,8 @@ function shootGunner(){
 
 export function attack(){
  if(!state.gameRunning||state.paused||state.finished)return;
+ /* EARTH DRAGON (Hugo #70): eingefroren (Wurzel/Stomp) → KEIN Angriff moeglich */
+ if(state.frozenT>0)return;
  /* MORPH (Hugo #67): als Boss ist der Attack-Button deine Boss-Grundattacke */
  if(state.morphKind){morphAttack();return}
  if(state.selected==='ember'){
@@ -89,7 +91,7 @@ export function attack(){
   for(const a of state.smallSnakes){if(!a.destroyed&&inWhipLine(a.x,a.y,c.range+a.r))hits.push({t:a,k:'food'})}
   for(const a of state.miniPlants){if(inWhipLine(a.x,a.y,c.range+a.r))hits.push({t:a,k:'mini'})}
   for(const t of state.infernoTowers){if(!t.destroyed&&inWhipLine(t.x,t.y,c.range+t.r))hits.push({t,k:'tower'})}
-  for(const b of state.bosses){if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||b.type==='snake')continue;if(inWhipLine(b.x,b.y,c.range+b.r))hits.push({t:b,k:'boss'})}
+  for(const b of state.bosses){if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||(b.type==='earthDragon'&&!b.earthVulnerable)||b.type==='snake')continue;if(inWhipLine(b.x,b.y,c.range+b.r))hits.push({t:b,k:'boss'})}
   for(const h of hits){if(h.k==='food')damageSmallSnake(h.t,c.damage);else if(h.k==='mini')damageMiniPlant(h.t,c.damage);else if(h.k==='tower')damageTower(h.t,c.damage);else damageBoss(h.t,c.damage)}
   return
  }
@@ -238,6 +240,8 @@ export function updateCraters(dt){
 
 export function dash(){
  if(!state.gameRunning||state.paused||state.finished||state.dashTimer>0)return;
+ /* EARTH DRAGON (Hugo #70): eingefroren → KEIN Dash moeglich */
+ if(state.frozenT>0)return;
  sfx('dash');
  let v=getInput(),x=v.x,y=v.y;if(Math.hypot(x,y)<.1){x=Math.cos(state.player.angle);y=Math.sin(state.player.angle)}
  const l=Math.hypot(x,y)||1;state.player.dashX=x/l;state.player.dashY=y/l;state.dashDuration=.22;state.dashTimer=1.15;state.invuln=.3
@@ -251,7 +255,7 @@ export function updateEmber(dt){
    for(const t of state.infernoTowers){if(!t.destroyed&&pointSegmentDistance(t.x,t.y,state.player.x,state.player.y,ex,ey)<t.r+22)damageTower(t,20)}
    for(const a of state.smallSnakes){if(!a.destroyed&&pointSegmentDistance(a.x,a.y,state.player.x,state.player.y,ex,ey)<a.r+22)damageSmallSnake(a,20)}
    for(const a of state.miniPlants){if(pointSegmentDistance(a.x,a.y,state.player.x,state.player.y,ex,ey)<a.r+22)damageMiniPlant(a,20)} /* Minis toetbar (Hugo #49) */
-   for(const b of state.bosses){if(!b.alive)continue;if(b.type==='dragon'&&b.mode!=='exhausted')continue;if(b.type==='gunball'&&b.mode!=='vulnerable')continue;if(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))continue;if(b.type==='snake')continue;if(pointSegmentDistance(b.x,b.y,state.player.x,state.player.y,ex,ey)<b.r+25)damageBoss(b,20)}
+   for(const b of state.bosses){if(!b.alive)continue;if(b.type==='dragon'&&b.mode!=='exhausted')continue;if(b.type==='gunball'&&b.mode!=='vulnerable')continue;if(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))continue;if(b.type==='earthDragon'&&!b.earthVulnerable)continue;if(b.type==='snake')continue;if(pointSegmentDistance(b.x,b.y,state.player.x,state.player.y,ex,ey)<b.r+25)damageBoss(b,20)}
    for(let i=0;i<7;i++){const distance=Math.random()*Math.min(length,500),px=state.player.x+Math.cos(state.emberBeamAngle)*distance,py=state.player.y+Math.sin(state.emberBeamAngle)*distance;particle(px,py,Math.random()<.5?'#ffb52e':'#ff4b12',3+Math.random()*6)}
   }
   if(state.emberBeamTimer<=0){state.emberBeamTimer=0;state.emberCooldown=4;showGameMessage('EMBER — AUFLADEN')}
