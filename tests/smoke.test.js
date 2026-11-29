@@ -76,11 +76,16 @@ globalThis.localStorage = {
   setItem: (k, v) => { store.set(k, String(v)); }
 };
 
-const { state } = await import('../js/state.js');
-const { startGame, update } = await import('../js/main.js');
-const { attack } = await import('../js/combat.js');
-const { damageBoss } = await import('../js/entities.js');
-const { endGame } = await import('../js/ui.js');
+import { readFileSync as __rfs } from 'node:fs';
+/* Versions-Query aus index.html lesen (Hugo #72): Tests muessen DIESELBEN Modul-Instanzen
+   wie das Spiel laden (alle Imports tragen ?v= fuer Cache-Busting). */
+const VV = __rfs(new URL('../index.html', import.meta.url), 'utf8').match(/js\/main\.js\?v=([^"']+)/)[1];
+const vv = (spec) => spec + '?v=' + VV;
+const { state } = await import(vv('../js/state.js'));
+const { startGame, update } = await import(vv('../js/main.js'));
+const { attack } = await import(vv('../js/combat.js'));
+const { damageBoss } = await import(vv('../js/entities.js'));
+const { endGame } = await import(vv('../js/ui.js'));
 
 /* Tutorial-Pause/Overlays duerfen Tests danach nicht einfrieren */
 test.afterEach(() => { state.paused = false; });
@@ -141,7 +146,7 @@ test('winning the fight persists the healer unlock', () => {
 });
 
 test('dragon and gunball rendering paths run without throwing', async () => {
-  const { draw } = await import('../js/render.js');
+  const { draw } = await import(vv('../js/render.js'));
   state.selected = 'archer';
   state.selectedBoss = 'gunball';
   startGame();
@@ -179,8 +184,8 @@ test('slash effects and particles fade out over time', () => {
 });
 
 test('console: class switch, hp/dmg and cheat flags work', async () => {
-  const { runCommand } = await import('../js/console.js');
-  const { damagePlayer } = await import('../js/entities.js');
+  const { runCommand } = await import(vv('../js/console.js'));
+  const { damagePlayer } = await import(vv('../js/entities.js'));
   state.selected = 'sword';
   state.selectedBoss = 'slime';
   startGame();
@@ -211,7 +216,7 @@ test('console: class switch, hp/dmg and cheat flags work', async () => {
 });
 
 test('console: spawn, duel, boss rush and time freeze work', async () => {
-  const { runCommand } = await import('../js/console.js');
+  const { runCommand } = await import(vv('../js/console.js'));
   state.selected = 'archer';
   state.selectedBoss = 'slime';
   state.timeFreeze = false;
@@ -243,7 +248,7 @@ test('console: spawn, duel, boss rush and time freeze work', async () => {
 });
 
 test('admin class persists across restarts and console is admin-only by design', async () => {
-  const { runCommand } = await import('../js/console.js');
+  const { runCommand } = await import(vv('../js/console.js'));
   state.unlocks.admin = true;
   state.selected = 'admin';
   state.adminBaseClass = 'gunner';
@@ -263,8 +268,8 @@ test('admin class persists across restarts and console is admin-only by design',
 });
 
 test('duel: dragon and gunball attack despite peace gating', async () => {
-  const { createDragon, updateDragon } = await import('../js/bosses/dragon.js');
-  const { createGunball, updateGunball } = await import('../js/bosses/gunball.js');
+  const { createDragon, updateDragon } = await import(vv('../js/bosses/dragon.js'));
+  const { createGunball, updateGunball } = await import(vv('../js/bosses/gunball.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.bosses = []; state.enemyProjectiles = []; state.fireTrails = []; state.infernoTowers = [];
   state.peace = true; state.friendlyFire = true; state.brutal = false;
@@ -281,10 +286,10 @@ test('duel: dragon and gunball attack despite peace gating', async () => {
 });
 
 test('console commands: speed, cooldown and not me', async () => {
-  const { runCommand } = await import('../js/console.js');
-  const { attack } = await import('../js/combat.js');
-  const { createSlime } = await import('../js/bosses/slime.js');
-  const { duelTargetOf } = await import('../js/entities.js');
+  const { runCommand } = await import(vv('../js/console.js'));
+  const { attack } = await import(vv('../js/combat.js'));
+  const { createSlime } = await import(vv('../js/bosses/slime.js'));
+  const { duelTargetOf } = await import(vv('../js/entities.js'));
   state.selected = 'archer'; state.selectedBoss = 'slime';
   state.adminMode = false; state.adminBaseClass = 'archer';
   startGame();
@@ -308,9 +313,9 @@ test('console commands: speed, cooldown and not me', async () => {
 });
 
 test('boss HUD shows console-spawned bosses and time freeze keeps cooldowns running', async () => {
-  const { runCommand } = await import('../js/console.js');
-  const { updateHUD } = await import('../js/ui.js');
-  const { createDragon } = await import('../js/bosses/dragon.js');
+  const { runCommand } = await import(vv('../js/console.js'));
+  const { updateHUD } = await import(vv('../js/ui.js'));
+  const { createDragon } = await import(vv('../js/bosses/dragon.js'));
   state.selected = 'archer'; state.selectedBoss = 'slime';
   state.adminMode = false; state.adminBaseClass = 'archer';
   startGame();
@@ -333,7 +338,7 @@ test('boss HUD shows console-spawned bosses and time freeze keeps cooldowns runn
 });
 
 test('faust class exists with tutorial stats', async () => {
-  const { classes } = await import('../js/config.js');
+  const { classes } = await import(vv('../js/config.js'));
   assert.equal(classes.faust.hp, 100);
   assert.equal(classes.faust.damage, 10);
   assert.equal(classes.faust.cool, .5);
@@ -341,7 +346,7 @@ test('faust class exists with tutorial stats', async () => {
 });
 
 test('tutorial: shadow fight spawns with 500 hp and faust class', async () => {
-  const { runCommand } = await import('../js/console.js');
+  const { runCommand } = await import(vv('../js/console.js'));
   state.gameRunning = true; state.paused = false; state.finished = false; state.peace = false; state.notMe = false;
   state.selected = 'faust'; state.selectedBoss = 'shadow';
   state.adminMode = false; state.adminBaseClass = 'archer';
@@ -356,8 +361,8 @@ test('tutorial: shadow fight spawns with 500 hp and faust class', async () => {
 });
 
 test('shadow phases: invulnerable while throwing and tower-guarded', async () => {
-  const { createShadow, updateShadow, exhaustShadow } = await import('../js/bosses/shadow.js');
-  const { damageBoss } = await import('../js/entities.js');
+  const { createShadow, updateShadow, exhaustShadow } = await import(vv('../js/bosses/shadow.js'));
+  const { damageBoss } = await import(vv('../js/entities.js'));
   state.gameRunning = true; state.paused = false; state.finished = false; state.notMe = false;
   state.bosses = []; state.enemyProjectiles = []; state.infernoTowers = []; state.fireTrails = [];
   createShadow(500, 400);
@@ -388,7 +393,7 @@ test('shadow phases: invulnerable while throwing and tower-guarded', async () =>
 });
 
 test('shadow attacks in bursts with a 2s pause', async () => {
-  const { createShadow, updateShadow } = await import('../js/bosses/shadow.js');
+  const { createShadow, updateShadow } = await import(vv('../js/bosses/shadow.js'));
   state.gameRunning = true; state.paused = false; state.finished = false; state.notMe = false; state.peace = false;
   state.bosses = []; state.enemyProjectiles = []; state.infernoTowers = []; state.fireTrails = [];
   createShadow(500, 400);
@@ -406,8 +411,8 @@ test('shadow attacks in bursts with a 2s pause', async () => {
 });
 
 test('admin unlock is never persisted and uses the new code', async () => {
-  const { loadUnlocks } = await import('../js/ui.js');
-  const { ADMIN_UNLOCK_CODE } = await import('../js/config.js');
+  const { loadUnlocks } = await import(vv('../js/ui.js'));
+  const { ADMIN_UNLOCK_CODE } = await import(vv('../js/config.js'));
   assert.equal(ADMIN_UNLOCK_CODE, 'GH0163XYZ', 'new admin code is active');
   localStorage.setItem('bossrushUnlocks', JSON.stringify({ healer: true, admin: true }));
   state.unlocks.admin = true;
@@ -437,8 +442,8 @@ test('admin mode sticks across lobby/restart until a normal class is picked', as
   assert.equal(state.isAdmin, false, 'normal class pick disables admin');
 });
 test('snake: food destruction costs NOTHING — only the 7s hunger rule bites (Hugo #44)', async () => {
-  const { createSnake, updateSnake, damageSmallSnake } = await import('../js/bosses/snake.js');
-  const { damageBoss } = await import('../js/entities.js');
+  const { createSnake, updateSnake, damageSmallSnake } = await import(vv('../js/bosses/snake.js'));
+  const { damageBoss } = await import(vv('../js/entities.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.notMe = false; state.peace = false; state.dmgMultiplier = 1; state.invincible = false;
   state.bosses = []; state.smallSnakes = []; state.enemyProjectiles = []; state.infernoTowers = []; state.fireTrails = []; state.projectiles = [];
@@ -470,7 +475,7 @@ test('snake: food destruction costs NOTHING — only the 7s hunger rule bites (H
 });
 
 test('the snake itself no longer attacks the player', async () => {
-  const { createSnake, updateSnake } = await import('../js/bosses/snake.js');
+  const { createSnake, updateSnake } = await import(vv('../js/bosses/snake.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.notMe = false; state.peace = false; state.invincible = false; state.dmgMultiplier = 1;
   state.bosses = []; state.smallSnakes = []; state.enemyProjectiles = []; state.infernoTowers = []; state.fireTrails = [];
@@ -488,9 +493,9 @@ test('the snake itself no longer attacks the player', async () => {
 });
 
 test('the skin hunts the player: venom, tail strike and contact damage', async () => {
-  const { createSnake } = await import('../js/bosses/snake.js');
-  const { updateSnakeSkin } = await import('../js/bosses/snakeSkin.js');
-  const { damageBoss } = await import('../js/entities.js');
+  const { createSnake } = await import(vv('../js/bosses/snake.js'));
+  const { updateSnakeSkin } = await import(vv('../js/bosses/snakeSkin.js'));
+  const { damageBoss } = await import(vv('../js/entities.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.notMe = false; state.peace = false; state.invincible = false; state.dmgMultiplier = 1;
   state.bosses = []; state.smallSnakes = []; state.enemyProjectiles = []; state.infernoTowers = []; state.fireTrails = [];
@@ -510,8 +515,8 @@ test('the skin hunts the player: venom, tail strike and contact damage', async (
 });
 
 test('the skin orbits and periodically sprints at the player', async () => {
-  const { createSnakeSkin, updateSnakeSkin } = await import('../js/bosses/snakeSkin.js');
-  const { damageBoss } = await import('../js/entities.js');
+  const { createSnakeSkin, updateSnakeSkin } = await import(vv('../js/bosses/snakeSkin.js'));
+  const { damageBoss } = await import(vv('../js/entities.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.notMe = false; state.peace = false; state.invincible = false; state.dmgMultiplier = 1;
   state.bosses = []; state.smallSnakes = []; state.enemyProjectiles = []; state.infernoTowers = []; state.fireTrails = [];
@@ -539,8 +544,8 @@ test('the skin orbits and periodically sprints at the player', async () => {
 });
 
 test('a destroyed skin respawns 15 seconds later near the snake', async () => {
-  const { createSnake, updateSnake } = await import('../js/bosses/snake.js');
-  const { damageBoss } = await import('../js/entities.js');
+  const { createSnake, updateSnake } = await import(vv('../js/bosses/snake.js'));
+  const { damageBoss } = await import(vv('../js/entities.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.notMe = false; state.peace = false; state.dmgMultiplier = 1;
   state.bosses = []; state.smallSnakes = []; state.enemyProjectiles = []; state.infernoTowers = []; state.fireTrails = [];
@@ -561,7 +566,7 @@ test('a destroyed skin respawns 15 seconds later near the snake', async () => {
 });
 
 test('snake eats small snakes to grow', async () => {
-  const { createSnake, updateSnake } = await import('../js/bosses/snake.js');
+  const { createSnake, updateSnake } = await import(vv('../js/bosses/snake.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.notMe = false; state.peace = true; state.dmgMultiplier = 1;
   state.bosses = []; state.smallSnakes = []; state.enemyProjectiles = []; state.infernoTowers = []; state.fireTrails = [];
@@ -584,7 +589,7 @@ test('snake fight boots via lobby data and shows the HUD for snake and skin', as
   startGame();
   assert.ok(state.bosses.some(b => b.type === 'snake' && b.alive), 'snake fight spawns');
   assert.ok(state.bosses.some(b => b.type === 'snakeSkin' && b.alive), 'the skin spawns with the fight');
-  const { updateHUD } = await import('../js/ui.js');
+  const { updateHUD } = await import(vv('../js/ui.js'));
   updateHUD();
   assert.equal(document.getElementById('bossName').textContent, 'Snake + DIE HAUT');
   const bars = document.getElementById('bossBars').children;
@@ -600,9 +605,9 @@ test('snake fight boots via lobby data and shows the HUD for snake and skin', as
 });
 
 test('boss bars: one per boss including the skin (HAUT-HUD, sichtbarer Schaden)', async () => {
-  const { createSnakeSkin } = await import('../js/bosses/snakeSkin.js');
-  const { createSlime } = await import('../js/bosses/slime.js');
-  const { updateHUD } = await import('../js/ui.js');
+  const { createSnakeSkin } = await import(vv('../js/bosses/snakeSkin.js'));
+  const { createSlime } = await import(vv('../js/bosses/slime.js'));
+  const { updateHUD } = await import(vv('../js/ui.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.bosses = []; state.smallSnakes = []; state.enemyProjectiles = []; state.infernoTowers = []; state.fireTrails = [];
   state.peace = false; state.notMe = false; state.duel = undefined; state.duelTargets = undefined;
@@ -612,7 +617,7 @@ test('boss bars: one per boss including the skin (HAUT-HUD, sichtbarer Schaden)'
   assert.equal(document.getElementById('bossBars').children.length, 1, 'the skin gets its own bar (HAUT-HUD)');
   assert.equal(document.getElementById('bossBars').children[0].children[0].textContent, 'DIE HAUT');
   createSlime(400, 300, 1);
-  const { createSnake } = await import('../js/bosses/snake.js');
+  const { createSnake } = await import(vv('../js/bosses/snake.js'));
   createSnake(500, 300);
   updateHUD();
   const labels = document.getElementById('bossBars').children.map(r => r.children[0].textContent);
@@ -639,8 +644,8 @@ test('snake stays locked until slime, dragon and gunball are defeated', () => {
 });
 
 test('snake, skin and small snake rendering paths run without throwing', async () => {
-  const { draw } = await import('../js/render.js');
-  const { createSnake } = await import('../js/bosses/snake.js');
+  const { draw } = await import(vv('../js/render.js'));
+  const { createSnake } = await import(vv('../js/bosses/snake.js'));
   state.gameRunning = true; state.paused = false; state.finished = false; state.notMe = false;
   state.bosses = []; state.smallSnakes = []; state.enemyProjectiles = []; state.infernoTowers = []; state.fireTrails = [];
   state.selected = 'archer'; state.selectedBoss = 'snake'; state.peace = false;
@@ -659,7 +664,7 @@ test('snake, skin and small snake rendering paths run without throwing', async (
 });
 
 test('snake looks around instead of staring at the player constantly', async () => {
-  const { createSnake, updateSnake } = await import('../js/bosses/snake.js');
+  const { createSnake, updateSnake } = await import(vv('../js/bosses/snake.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.notMe = false; state.peace = true; state.dmgMultiplier = 1;
   state.bosses = []; state.smallSnakes = []; state.enemyProjectiles = []; state.infernoTowers = []; state.fireTrails = [];
@@ -687,7 +692,7 @@ test('snake looks around instead of staring at the player constantly', async () 
 });
 
 test('resizeCanvas haertet 0/NaN-Groesse (schwarzer-Bildschirm-Fix)', async () => {
-  const { resizeCanvas } = await import('../js/canvas.js');
+  const { resizeCanvas } = await import(vv('../js/canvas.js'));
   const prevW = canvasEl().clientWidth, prevH = canvasEl().clientHeight;
   try {
     canvasEl().clientWidth = 0; canvasEl().clientHeight = 0;
@@ -702,7 +707,7 @@ test('resizeCanvas haertet 0/NaN-Groesse (schwarzer-Bildschirm-Fix)', async () =
 });
 
 test('showErrBox schreibt Fehler sichtbar ins Diagnose-Banner', async () => {
-  const { showErrBox } = await import('../js/ui.js');
+  const { showErrBox } = await import(vv('../js/ui.js'));
   showErrBox(new Error('Test-BUG-XYZ'));
   const box = document.getElementById('errBox');
   assert.ok(String(box.textContent).includes('Test-BUG-XYZ'), 'Banner enthaelt Meldung');
@@ -714,10 +719,10 @@ test('CANVAS-WACHE: draw() hinterlaesst keinen save/restore-Stack (schwarzer-Bil
   state.unlocks = { healer: true, ember: true, gunner: true, admin: false };
   state.adminMode = false; state.isAdmin = false;
   startGame();
-  const { update } = await import('../js/main.js');
-  const { draw } = await import('../js/render.js');
-  const { updateHUD } = await import('../js/ui.js');
-  const ctx = (await import('../js/canvas.js')).ctx;
+  const { update } = await import(vv('../js/main.js'));
+  const { draw } = await import(vv('../js/render.js'));
+  const { updateHUD } = await import(vv('../js/ui.js'));
+  const ctx = (await import(vv('../js/canvas.js'))).ctx;
   const dt = 1 / 60;
   for (let f = 0; f < 90; f++) {
     state.keys.KeyW = f % 6 < 3; state.keys.KeyD = f % 8 < 4;
@@ -734,8 +739,8 @@ test('CANVAS-WACHE: draw() hinterlaesst keinen save/restore-Stack (schwarzer-Bil
 });
 
 test('the whip class: 220 hp, long line attack, 0.5s cooldown, 30 damage (Hugo)', async () => {
-  const { attack } = await import('../js/combat.js');
-  const { classes } = await import('../js/config.js');
+  const { attack } = await import(vv('../js/combat.js'));
+  const { classes } = await import(vv('../js/config.js'));
   const w = classes.whip;
   assert.equal(w.hp, 220, 'Peitsche hat 220 HP');
   assert.equal(w.damage, 40, 'Peitsche macht 40 Schaden');
@@ -760,7 +765,7 @@ test('the whip class: 220 hp, long line attack, 0.5s cooldown, 30 damage (Hugo)'
 });
 
 test('the whip class is locked until the snake is beaten (Hugo)', async () => {
-  const { state } = await import('../js/state.js');
+  const { state } = await import(vv('../js/state.js'));
   assert.ok(!state.unlocks.whip, 'Peitsche startet gesperrt');
   state.unlocks.whip = true; // Simulierte Snake-Sieg-Freischaltung
   assert.equal(state.unlocks.whip, true);
@@ -768,7 +773,7 @@ test('the whip class is locked until the snake is beaten (Hugo)', async () => {
 });
 
 test('admin attacks like before — no special skin anymore (Hugo #46 WIE-FRUEHER)', async () => {
-  const { attack } = await import('../js/combat.js');
+  const { attack } = await import(vv('../js/combat.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.isAdmin = true; state.selected = 'faust'; state.attackTimer = 0; state.cooldownOverride = 0;
   state.notMe = false; state.peace = false; state.invincible = false; state.dmgMultiplier = 1;
@@ -782,7 +787,7 @@ test('admin attacks like before — no special skin anymore (Hugo #46 WIE-FRUEHE
 });
 
 test('admin has NO own class anymore: remaps to base class (Hugo #46 WIE-FRUEHER)', async () => {
-  const { classes } = await import('../js/config.js');
+  const { classes } = await import(vv('../js/config.js'));
   assert.ok(!classes.admin, 'ADMIN ist keine eigene Klasse mehr (kein Eigen-Design)');
   state.selected = 'admin'; state.selectedBoss = 'snake';
   state.adminMode = false; state.isAdmin = false;
@@ -796,7 +801,7 @@ test('admin has NO own class anymore: remaps to base class (Hugo #46 WIE-FRUEHER
 });
 
 test('snake hunger: 7s ohne Essen kostet ein Zehntel (Hugo #43)', async () => {
-  const { updateSnake } = await import('../js/bosses/snake.js');
+  const { updateSnake } = await import(vv('../js/bosses/snake.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.isAdmin = false; state.selected = 'faust'; state.selectedBoss = 'snake';
   state.dmgMultiplier = 1; state.notMe = false; state.peace = false; state.invincible = false;
@@ -821,7 +826,7 @@ test('snake hunger: 7s ohne Essen kostet ein Zehntel (Hugo #43)', async () => {
 /* ---------- PLANT + SAUGER (Hugo #47) ---------- */
 
 test('sauger class + plant constants exist per Hugo spec (#47/#49)', async () => {
-  const { classes, PLANT_HP, MINI_PLANT_HP, MINI_PLANT_RANGE, ACID_POOL_LIFE } = await import('../js/config.js');
+  const { classes, PLANT_HP, MINI_PLANT_HP, MINI_PLANT_RANGE, ACID_POOL_LIFE } = await import(vv('../js/config.js'));
   const sg = classes.sauger;
   assert.ok(sg, 'SAUGER-Klasse existiert');
   assert.equal(sg.hp, 250, 'Sauger hat 250 HP');
@@ -857,7 +862,7 @@ test('plant fight boots: rooted boss with 700 hp, arrays reset, frames stable', 
 });
 
 test('plant IMMER angreifbar, 1300 HP, greift DIE GANZE ZEIT an (Hugo #55)', async () => {
-  const { updatePlant, plantSurviveHit } = await import('../js/bosses/plant.js');
+  const { updatePlant, plantSurviveHit } = await import(vv('../js/bosses/plant.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.dmgMultiplier = 1; state.notMe = false; state.peace = false; state.invincible = false; state.invuln = 0;
   state.player = { x: 900, y: 300, r: 17, hp: 999, maxHp: 999, speed: 200, angle: 0, dashX: 0, dashY: 0, stuckTimer: 0 };
@@ -877,8 +882,8 @@ test('plant IMMER angreifbar, 1300 HP, greift DIE GANZE ZEIT an (Hugo #55)', asy
 });
 
 test('mini plants: STATIONAER, grosse Reichweite, je 60 HP, unendlich da (Hugo #49)', async () => {
-  const { createMiniPlant, updateMiniPlants, damageMiniPlant } = await import('../js/bosses/plant.js');
-  const { MINI_PLANT_HP } = await import('../js/config.js');
+  const { createMiniPlant, updateMiniPlants, damageMiniPlant } = await import(vv('../js/bosses/plant.js'));
+  const { MINI_PLANT_HP } = await import(vv('../js/config.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.invincible = false; state.peace = false; state.invuln = 0; state.brutal = false; state.selected = 'faust';
   state.player = { x: 505, y: 505, r: 17, hp: 500, maxHp: 500, speed: 200, angle: 0, dashX: 0, dashY: 0, stuckTimer: 0 };
@@ -910,7 +915,7 @@ test('mini plants: STATIONAER, grosse Reichweite, je 60 HP, unendlich da (Hugo #
   for (let i = 0; i < 20; i++) updateMiniPlants(1);
   assert.equal(state.miniPlants.length, 1, 'unendlich lange da — kein Ablauf-Timer mehr');
   /* Spieler-Projektile treffen Minis */
-  const { updatePlayerProjectiles } = await import('../js/projectiles.js');
+  const { updatePlayerProjectiles } = await import(vv('../js/projectiles.js'));
   const a2 = state.miniPlants[0];
   state.projectiles = [{ x: a2.x, y: a2.y, vx: 0, vy: 0, life: .5, r: 7, damage: 30 }];
   updatePlayerProjectiles(1/60);
@@ -919,7 +924,7 @@ test('mini plants: STATIONAER, grosse Reichweite, je 60 HP, unendlich da (Hugo #
 });
 
 test('acid pools: tick damage while standing in them, evaporate after 6s', async () => {
-  const { updateAcidPools } = await import('../js/bosses/plant.js');
+  const { updateAcidPools } = await import(vv('../js/bosses/plant.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.invincible = false; state.peace = false; state.invuln = 0; state.brutal = false; state.selected = 'faust';
   state.player = { x: 500, y: 500, r: 17, hp: 200, maxHp: 200, speed: 200, angle: 0, dashX: 0, dashY: 0, stuckTimer: 0 };
@@ -933,7 +938,7 @@ test('acid pools: tick damage while standing in them, evaporate after 6s', async
 });
 
 test('sauger pull: moving boss is dragged, grabbed (stun + damage) and flung; rooted plant only takes damage', async () => {
-  const { updatePulls, updateCraters } = await import('../js/combat.js');
+  const { updatePulls, updateCraters } = await import(vv('../js/combat.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.selected = 'sauger'; state.attackTimer = 0; state.cooldownOverride = 0;
   state.notMe = false; state.peace = false; state.invincible = false; state.dmgMultiplier = 1;
@@ -980,7 +985,7 @@ test('sauger pull: moving boss is dragged, grabbed (stun + damage) and flung; ro
 });
 
 test('ranken SCHWINGEN bis zum Maprand und schlagen auf der ganzen Linie (Hugo #49)', async () => {
-  const { updateVineSweeps } = await import('../js/bosses/plant.js');
+  const { updateVineSweeps } = await import(vv('../js/bosses/plant.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.invincible = false; state.peace = false; state.invuln = 0; state.brutal = false; state.dashDuration = 0;
   state.player = { x: 900, y: 500, r: 17, hp: 200, maxHp: 200, speed: 200, angle: 0, dashX: 0, dashY: 0, stuckTimer: 0, dashDuration: 0 };
@@ -1012,7 +1017,7 @@ test('ranken SCHWINGEN bis zum Maprand und schlagen auf der ganzen Linie (Hugo #
 });
 
 test('schallwelle macht Schaden (Hugo #49: dashDuration-Bug behoben)', async () => {
-  const { updateShockwaves } = await import('../js/bosses/plant.js');
+  const { updateShockwaves } = await import(vv('../js/bosses/plant.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.invincible = false; state.peace = false; state.invuln = 0; state.dashDuration = 0;
   state.player = { x: 500, y: 500, r: 17, hp: 200, maxHp: 200, speed: 200, angle: 0, dashX: 0, dashY: 0, stuckTimer: 0, dashDuration: 0 };
@@ -1031,7 +1036,7 @@ test('schallwelle macht Schaden (Hugo #49: dashDuration-Bug behoben)', async () 
 });
 
 test('zunge: GANZE Zunge faengt + schleudert wie Sauger (Hugo #50)', async () => {
-  const { updatePlant } = await import('../js/bosses/plant.js');
+  const { updatePlant } = await import(vv('../js/bosses/plant.js'));
   state.gameRunning = true; state.paused = false; state.finished = false;
   state.invincible = false; state.peace = false; state.invuln = 0; state.brutal = false;
   state.player = { x: 900, y: 500, r: 17, hp: 200, maxHp: 200, speed: 200, angle: 0, dashX: 0, dashY: 0, stuckTimer: 0, flingX: 0, flingY: 0, flingT: 0 };
@@ -1075,7 +1080,7 @@ test('KLASSEN-GRUPPEN in der Auswahl: ADMIN oben, dann STARTER, LEVEL 1, LEVEL 2
 });
 
 test('PLANT-Cooldowns deutlich groesser (Hugo #52)', async () => {
-  const { createPlant } = await import('../js/bosses/plant.js');
+  const { createPlant } = await import(vv('../js/bosses/plant.js'));
   const { readFileSync } = await import('node:fs');
   createPlant(900, 400);
   const b = state.bosses[state.bosses.length - 1];
@@ -1101,7 +1106,7 @@ test('PLANT-Cooldowns deutlich groesser (Hugo #52)', async () => {
 });
 
 test('ZUNGE VORGEWARNT (Hugo #54): warn-Phase mit blinkender Linie, dann schiesst sie LOS', async () => {
-  const { updatePlant } = await import('../js/bosses/plant.js');
+  const { updatePlant } = await import(vv('../js/bosses/plant.js'));
   state.bosses = []; state.vineSweeps = []; state.craters = []; state.miniPlants = []; state.acidPools = []; state.enemyProjectiles = []; state.shockwaves = []; state.effects = []; state.particles = [];
   const b = { id: 71, type: 'plant', x: 600, y: 500, r: 62, hp: 700, maxHp: 700, alive: true, flash: 0, wobble: 0, shieldHits: 0, vulnerable: false, vulnTimer: 0, burrowed: false, burrowSub: 0, mouthOpen: 0, chew: 0, vineTimer: 99, acidSpitTimer: 99, seedTimer: 99, tongueTimer: .01, beamTimer: 99, burrowTimer: 99, screamTimer: 99, biteTimer: 0, beamCharge: 0, beamFire: 0, beamAngle: 0, tongue: { active: false, mode: 'out', t: 0, x: 0, y: 0, ex: 0, ey: 0, dir: 1, edge: '', caught: false }, faceAngle: 0, attackCooldown: 0 };
   state.bosses.push(b);
@@ -1122,7 +1127,7 @@ test('ZUNGE VORGEWARNT (Hugo #54): warn-Phase mit blinkender Linie, dann schiess
 /* ---------- HUGO #57 BLICKWINKEL ---------- */
 
 test('RICHTUNGS-ANSICHT (Hugo #57): facingViewOf liefert Ruecken/Seite/Face', async () => {
-  const { facingViewOf } = await import('../js/render.js');
+  const { facingViewOf } = await import(vv('../js/render.js'));
   assert.equal(facingViewOf(Math.PI / 2), 1, 'nach unten = Face zum Betrachter');
   assert.equal(facingViewOf(-Math.PI / 2), -1, 'nach oben = Rueckansicht');
   assert.equal(facingViewOf(0), 0, 'Seitenansicht');
@@ -1143,7 +1148,7 @@ test('LAUF-ANIMATION (Hugo #57): moving + walkT beim Laufen, aus nach Stopp', ()
 });
 
 test('TUTORIAL-PAUSE (Hugo #57): Phase-Overlay pausiert, FORTSETZEN gibt frei', async () => {
-  const { showTutorialPause, hideTutorialPause } = await import('../js/ui.js');
+  const { showTutorialPause, hideTutorialPause } = await import(vv('../js/ui.js'));
   state.finished = false;
   showTutorialPause('TUTORIAL \u2014 PHASE 2', ['Zeile 1', 'Zeile 2', 'Zeile 3'], 'throw');
   assert.equal(state.paused, true, 'Spiel pausiert');
@@ -1158,7 +1163,7 @@ test('TUTORIAL-PAUSE (Hugo #57): Phase-Overlay pausiert, FORTSETZEN gibt frei', 
 });
 
 test('TUTORIAL-PAUSE: Phasenwechsel im Shadow-Fight loest Overlay aus (je Phase nur 1x)', async () => {
-  const { createShadow, updateShadow } = await import('../js/bosses/shadow.js');
+  const { createShadow, updateShadow } = await import(vv('../js/bosses/shadow.js'));
   state.finished = false; state.paused = false; state.isAdmin = false;
   state.bosses = []; state.enemyProjectiles = []; state.infernoTowers = []; state.particles = []; state.effects = [];
   state.selected = 'faust';
@@ -1176,7 +1181,7 @@ test('TUTORIAL-PAUSE: Phasenwechsel im Shadow-Fight loest Overlay aus (je Phase 
 });
 
 test('LOBBY-TEXTSPLITTER (Hugo #57): wrapLines bricht lange Texte an Wortgrenzen', async () => {
-  const { wrapLines } = await import('../js/ui.js');
+  const { wrapLines } = await import(vv('../js/ui.js'));
   const lines = wrapLines('Wort '.repeat(60).trim(), 40);
   assert.ok(lines.length >= 5, 'mehrere Zeilen');
   for (const ln of lines) assert.ok(ln.length <= 45, 'Zeile bleibt kurz genug');
@@ -1191,7 +1196,7 @@ test('REPLAY-VIDEO (Hugo #57): Sieg speichert Aufnahme, Niederlage verwirft, Lob
     start() { this.state = 'recording'; }
     stop() { this.state = 'inactive'; if (typeof this.ondataavailable === 'function') this.ondataavailable({ data: { size: 5 } }); if (typeof this.onstop === 'function') this.onstop(); }
   };
-  const replay = await import('../js/replay.js');
+  const replay = await import(vv('../js/replay.js'));
   assert.equal(replay.replaySupported(), true, 'Stub-MediaRecorder erkannt');
   const cv = document.getElementById('canvas');
   cv.captureStream = () => ({ getTracks() { return [] } });
@@ -1212,7 +1217,7 @@ test('REPLAY-VIDEO (Hugo #57): Sieg speichert Aufnahme, Niederlage verwirft, Lob
 });
 
 test('VIDEOTHEK (Hugo #59): UNENDLICH viele Sieges-Videos pro Boss + Loesch-Button', async () => {
-  const replay = await import('../js/replay.js');
+  const replay = await import(vv('../js/replay.js'));
   const cv = document.getElementById('canvas');
   const beforeSlime = (await replay.listReplays()).filter(r => r.boss === 'slime').length;
   const beforeSnake = (await replay.listReplays()).filter(r => r.boss === 'snake').length;
@@ -1257,14 +1262,14 @@ test('FIX UNSICHTBARER SPIELER (Hugo #58): drawPlayer zeichnet an p.x/p.y (trans
   /* Und der Spieler steht nach wie vor im safeDraw — Zeichnen laeuft fehlerfrei */
   state.selected = 'faust'; state.selectedBoss = 'slime';
   startGame();
-  const { draw } = await import('../js/render.js');
+  const { draw } = await import(vv('../js/render.js'));
   draw();
   const cv = document.getElementById('canvas');
   assert.equal(cv.getContext('2d').__stackDepth, 0, 'Canvas-Stack nach draw() leer');
 });
 
 test('KAMPF-TEXTE IN ZEILEN (Hugo #58): showGameMessage teilt lange Meldungen', async () => {
-  const { showGameMessage } = await import('../js/ui.js');
+  const { showGameMessage } = await import(vv('../js/ui.js'));
   showGameMessage('KURZ');
   const el = document.getElementById('gameMessage');
   assert.equal(el.textContent, 'KURZ', 'kurzer Text bleibt einfach');
@@ -1294,12 +1299,12 @@ test('VIDEO-UI (Hugo #60): Aufnahme komponiert HUD-Spiegelung ueber das Spielbil
   assert.ok(src.includes("playerHPFill"), 'Spieler-HP im Video');
   assert.ok(src.includes("bossBars"), 'Bossleisten im Video');
   /* Und: wenn keine Aufnahme laeuft, darf nichts komponiert werden */
-  const { replayDiscard } = await import('../js/replay.js');
+  const { replayDiscard } = await import(vv('../js/replay.js'));
   replayDiscard();
 });
 
 test('SNAKE-SPIEL (Hugo #61): das Original — Logik, Futter, Wand-Tod, Rekord', async () => {
-  const { createSnakeGame, snakeStep, snakeTurn, snakeDraw, SG_COLS, SG_ROWS, SG_START_LEN, SG_START_SPEED } = await import('../js/snakegame.js');
+  const { createSnakeGame, snakeStep, snakeTurn, snakeDraw, SG_COLS, SG_ROWS, SG_START_LEN, SG_START_SPEED } = await import(vv('../js/snakegame.js'));
   assert.ok(SG_COLS === 28 && SG_ROWS === 18, 'Brett 28x18');
   const sg = createSnakeGame();
   assert.equal(sg.snake.length, SG_START_LEN, 'Start-Laenge 3');
@@ -1366,7 +1371,7 @@ test('SLIME-ANIMATION (Hugo #60): Schlitteln-Scherung + Stand-Wackeln', async ()
   /* Slime-Boot bleibt stabil */
   state.selected = 'archer'; state.selectedBoss = 'slime';
   startGame();
-  const { draw } = await import('../js/render.js');
+  const { draw } = await import(vv('../js/render.js'));
   for (let i = 0; i < 40 && !state.finished; i++) update(1 / 60);
   draw();
   assert.equal(document.getElementById('canvas').getContext('2d').__stackDepth, 0, 'Canvas-Stack leer');
@@ -1386,7 +1391,7 @@ test('SIEG-UNLOCKS (Hugo #60): Slime -> Parkour, Snake -> Snake spielen', () => 
 });
 
 test('PARKOUR: Slime faellt auf den Boden, laeuft und springt', async () => {
-  const { createParkourRun, parkourStep, parkourDraw } = await import('../js/parkour.js');
+  const { createParkourRun, parkourStep, parkourDraw } = await import(vv('../js/parkour.js'));
   const pk = createParkourRun();
   for (let i = 0; i < 90; i++) parkourStep(pk, 1 / 60);
   assert.ok(pk.p.onGround, 'steht auf dem Start-Plateau');
@@ -1407,7 +1412,7 @@ test('PARKOUR: Slime faellt auf den Boden, laeuft und springt', async () => {
 });
 
 test('PARKOUR: Stacheln und Saegeblaetter toeten, Checkpoint respawnt', async () => {
-  const { createParkourRun, parkourStep } = await import('../js/parkour.js');
+  const { createParkourRun, parkourStep } = await import(vv('../js/parkour.js'));
   const pk = createParkourRun();
   for (let i = 0; i < 60; i++) parkourStep(pk, 1 / 60);
   const d0 = pk.deaths;
@@ -1425,7 +1430,7 @@ test('PARKOUR: Stacheln und Saegeblaetter toeten, Checkpoint respawnt', async ()
 });
 
 test('PARKOUR: Kruemel-Plattform bricht unter dem Slime', async () => {
-  const { createParkourRun, parkourStep } = await import('../js/parkour.js');
+  const { createParkourRun, parkourStep } = await import(vv('../js/parkour.js'));
   const pk = createParkourRun();
   const cr = pk.plats.find(q => q.kind === 'crumble');
   pk.p.x = cr.x + cr.w / 2; pk.p.y = cr.y - pk.p.r - 1; pk.p.vy = 0;
@@ -1434,7 +1439,7 @@ test('PARKOUR: Kruemel-Plattform bricht unter dem Slime', async () => {
 });
 
 test('PARKOUR: Ziel beendet den Lauf + Bestzeit wird gespeichert', async () => {
-  const { createParkourRun, parkourStep } = await import('../js/parkour.js');
+  const { createParkourRun, parkourStep } = await import(vv('../js/parkour.js'));
   const pk = createParkourRun();
   for (let i = 0; i < 30; i++) parkourStep(pk, 1 / 60);
   const goal = pk.plats.find(q => q.kind === 'goal');
@@ -1459,7 +1464,7 @@ test('PARKOUR-LOBBY (Hugo #60): Button + Screen vorhanden', async () => {
 });
 
 test('PARKOUR-REACHABILITY (Hugo #61): jeder Sprung ist machbar + Start erreicht das Ziel', async () => {
-  const { createParkourRun } = await import('../js/parkour.js');
+  const { createParkourRun } = await import(vv('../js/parkour.js'));
   const pk = createParkourRun();
   const walk = pk.plats.filter(q => ['solid', 'crumble', 'move', 'goal'].includes(q.kind));
   const springs = pk.plats.filter(q => q.kind === 'spring');
@@ -1495,7 +1500,7 @@ test('PARKOUR-REACHABILITY (Hugo #61): jeder Sprung ist machbar + Start erreicht
 });
 
 test('PARKOUR-GEMS (Hugo #61): alle 5 Gems sind sammelbar', async () => {
-  const { createParkourRun, parkourStep } = await import('../js/parkour.js');
+  const { createParkourRun, parkourStep } = await import(vv('../js/parkour.js'));
   const pk = createParkourRun();
   const gems = pk.plats.filter(q => q.kind === 'gem');
   assert.equal(gems.length, 5, '5 Gems im Level');
@@ -1513,7 +1518,7 @@ test('SAUGER-GRIFF (Hugo #63): Cooldown des gepackten Bosses laeuft WEITER (kein
   startGame(); state.paused = false; state.finished = false;
   const b = state.bosses[0];
   state.player.x = b.x - 150; state.player.y = b.y; state.player.angle = 0;
-  const { attack } = await import('../js/combat.js');
+  const { attack } = await import(vv('../js/combat.js'));
   attack();
   assert.ok(b.saugerPull, 'Sauger greift an: Boss wird angezogen');
   /* Ranziehen bis zum Griff (Kontakt = stunTimer) */
@@ -1559,8 +1564,8 @@ test('HEALER-SLIMES (Hugo #64b): PFLANZE stirbt richtig bei 0 HP (damageBoss sta
 });
 
 test('ADMIN: time speed (Hugo #65) — plus schneller, minus langsamer, 0 = normal', async () => {
-  const { runCommand } = await import('../js/console.js');
-  const { loop } = await import('../js/main.js');
+  const { runCommand } = await import(vv('../js/console.js'));
+  const { loop } = await import(vv('../js/main.js'));
   state.selected = 'faust'; state.selectedBoss = 'slime';
   startGame(); state.paused = false; state.finished = false;
   runCommand('time speed 2');
@@ -1583,8 +1588,8 @@ test('ADMIN: time speed (Hugo #65) — plus schneller, minus langsamer, 0 = norm
 });
 
 test('ADMIN: vs 3-Wege + TEAMS + me (Hugo #65)', async () => {
-  const { runCommand } = await import('../js/console.js');
-  const { duelTargetOf } = await import('../js/entities.js');
+  const { runCommand } = await import(vv('../js/console.js'));
+  const { duelTargetOf } = await import(vv('../js/entities.js'));
   /* 3-Wege: alle gegen alle */
   state.selected = 'faust'; state.selectedBoss = 'slime';
   startGame(); state.paused = false; state.finished = false;
@@ -1631,7 +1636,7 @@ test('HUD-NAME (Hugo #66): nach dem Klassenwechsel zeigt das HUD die NEUE Klasse
   assert.ok(el.textContent.includes('BOGENSCH'), 'neuer Name direkt nach startGame');
   /* 60 Frames echten Loop fahren -> texNudge-Reset (Kick) feuert spaetestens bei 45 */
   state.last = performance.now();
-  const { loop } = await import('../js/main.js');
+  const { loop } = await import(vv('../js/main.js'));
   for (let i = 0; i < 60 && !state.finished; i++) { state.last = performance.now() - 17; loop(performance.now()) }
   assert.ok(!el.textContent.includes('FAUSTK'), 'KICK darf den ALTEN Klassennamen nicht zurueckschreiben');
   assert.ok(el.textContent.includes('BOGENSCH'), 'HUD zeigt weiterhin die NEUE Klasse');
@@ -1639,10 +1644,10 @@ test('HUD-NAME (Hugo #66): nach dem Klassenwechsel zeigt das HUD die NEUE Klasse
 });
 
 /* ===== MORPH (Hugo #67): DU bist der Boss ===== */
-const { startMorph, resetMorph, morphAttack, morphAbility, updateMorph, MORPH_STATS } = await import('../js/morph.js');
-const { spawnSmallSnake } = await import('../js/bosses/snake.js');
-const { runCommand } = await import('../js/console.js');
-const { draw } = await import('../js/render.js');
+const { startMorph, resetMorph, morphAttack, morphAbility, updateMorph, MORPH_STATS } = await import(vv('../js/morph.js'));
+const { spawnSmallSnake } = await import(vv('../js/bosses/snake.js'));
+const { runCommand } = await import(vv('../js/console.js'));
+const { draw } = await import(vv('../js/render.js'));
 
 function morphStart() {
   state.selected = 'faust';
@@ -1863,8 +1868,8 @@ test('MORPH: Neustart rueckt die Morph-Form zurueck', () => {
 });
 
 /* ===== HUGO #68: SAUGER-SCHLEUDER + MORPH-FLICKER-FIX ===== */
-const { updatePulls, updateCraters } = await import('../js/combat.js');
-const { damageSmallSnake } = await import('../js/bosses/snake.js');
+const { updatePulls, updateCraters } = await import(vv('../js/combat.js'));
+const { damageSmallSnake } = await import(vv('../js/bosses/snake.js'));
 
 test('SAUGER-SCHLEUDER (Hugo #68): kleine Schlangen werden angesaugt statt nur beschaedigt', () => {
   state.selected = 'sauger';
@@ -1906,7 +1911,7 @@ test('SAUGER-SCHLEUDER (Hugo #68): fliegende Schlangen steuern sich nicht selbst
   if (!a) return;
   a.flinging = true; a.kbx = 500; a.kby = 0; a.dir = 0;
   const x0 = a.x, y0 = a.y;
-  const { updateSnake } = await import('../js/bosses/snake.js');
+  const { updateSnake } = await import(vv('../js/bosses/snake.js'));
   const snake = state.bosses.find(b => b.type === 'snake' && b.alive);
   if (snake) { updateSnake(snake, 1 / 60); assert.equal(a.y, y0, 'keine Eigenbewegung im Flug (nur kbx)') }
   a.flinging = false;
@@ -1938,7 +1943,7 @@ test('MORPH-FLICKER-FIX (Hugo #68): draw() mit Morph + invuln laeuft ohne Crash'
 });
 
 /* ===== HUGO #71: DRACHE 700 HP (Korrektur — die 1200 HP gehoeren dem ERDDRACHEN) ===== */
-const { createDragon } = await import('../js/bosses/dragon.js');
+const { createDragon } = await import(vv('../js/bosses/dragon.js'));
 
 test('DRACHE 700 HP (Hugo #71): Boss und Morph-Form haben beide 700', () => {
   state.selected = 'faust';
@@ -1966,10 +1971,10 @@ test('DRACHE 700 HP (Hugo #71): Lobby-Text zeigt 700 HP — ERDDRACHE bleibt 120
 });
 
 /* ===== HUGO #70: EARTH DRAGON — DER ERDDRACHE ===== */
-const { createEarthDragon, createEarthTowers, earthAttack, updateEarthFX, updateEarthDragon } = await import('../js/bosses/earthDragon.js');
-const { damageTower, damagePlayer } = await import('../js/entities.js');
-const { dash } = await import('../js/combat.js');
-const { EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } = await import('../js/config.js');
+const { createEarthDragon, createEarthTowers, earthAttack, updateEarthFX, updateEarthDragon } = await import(vv('../js/bosses/earthDragon.js'));
+const { damageTower, damagePlayer } = await import(vv('../js/entities.js'));
+const { dash } = await import(vv('../js/combat.js'));
+const { EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } = await import(vv('../js/config.js'));
 
 function earthStart() {
   state.selected = 'faust';
@@ -2120,7 +2125,7 @@ test('ERDDRACHE (Hugo #70): Felsen-Treffer = Schaden + WEGSCHLEUDERN', () => {
 });
 
 test('ERDDRACHE (Hugo #70): Konsole spawnt Erddrachen MIT 4 Tuermen', async () => {
-  const { runCommand } = await import('../js/console.js');
+  const { runCommand } = await import(vv('../js/console.js'));
   state.selected = 'archer';
   state.selectedBoss = 'slime';
   startGame();
@@ -2131,7 +2136,7 @@ test('ERDDRACHE (Hugo #70): Konsole spawnt Erddrachen MIT 4 Tuermen', async () =
 });
 
 test('ERDDRACHE (Hugo #70): VS-Duell ohne Tuerme \u2014 direkt verwundbar', async () => {
-  const { runCommand } = await import('../js/console.js');
+  const { runCommand } = await import(vv('../js/console.js'));
   state.selected = 'archer';
   state.selectedBoss = 'slime';
   state.timeFreeze = false;
@@ -2169,6 +2174,49 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71)/.test(html), 'Build-Marker 70/71');
+  assert.ok(/SNAKE-EDITON (70|71|72)/.test(html), 'Build-Marker 70/71/72');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
+});
+
+/* ===== HUGO #72: CACHE-BUSTING (Safari-Cache-Mix: neue index.html + alte js-Module = Boot-Crash, keine Bosse waehlbar) ===== */
+test('CACHE-BUSTING (Hugo #72): alle relativen js-Imports tragen ?v= (Cache-Mix unmöglich)', async () => {
+  const { readFileSync, readdirSync, statSync } = await import('node:fs');
+  const { join, dirname } = await import('node:path');
+  const jsDir = new URL('../js/', import.meta.url);
+  function walk(dir) {
+    const out = [];
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) out.push(...walk(p));
+      else if (name.endsWith('.js')) out.push(p);
+    }
+    return out;
+  }
+  let checked = 0;
+  for (const file of walk(jsDir.pathname)) {
+    const src = readFileSync(file, 'utf8');
+    const imports = src.match(/(from\s*|import\()\s*(["'])(\.\.?\/[^"']+\.js(\?v=[A-Za-z0-9.\-]+)?)\2/g) || [];
+    for (const imp of imports) {
+      checked++;
+      assert.match(imp, /\.js\?v=[A-Za-z0-9.\-]+['"]$/, 'Import ohne ?v=: ' + imp);
+    }
+  }
+  assert.ok(checked > 100, 'genug Imports geprueft (' + checked + ')');
+});
+
+test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
+  assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
+  assert.ok(html.includes('SNAKE-EDITON 72'), 'Build-Marker 72');
+});
+
+test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { readFileSync } = await import('node:fs');
+  execFileSync('node', ['scripts/bump.mjs', '72'], { cwd: new URL('../', import.meta.url).pathname });
+  const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.ok(main.includes('state.js?v=72'), 'v=72 bleibt erhalten (kein Doppel-?v)');
+  assert.ok(!main.includes('?v=72?v='), 'keine gestackten ?v');
 });

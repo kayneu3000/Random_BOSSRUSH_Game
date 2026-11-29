@@ -1,13 +1,13 @@
-import { state } from "./state.js";
-import { classes, MAP } from "./config.js";
-import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js";
-import { damageSmallSnake } from "./bosses/snake.js";
-import { damageMiniPlant } from "./bosses/plant.js";
-import { getInput } from "./input.js";
-import { showGameMessage } from "./ui.js";
-import { sfx } from "./audio.js";
-import { pointSegmentDistance, rayMapLength } from "./utils.js";
-import { morphAttack } from "./morph.js";
+import { state } from "./state.js?v=72";
+import { classes, MAP } from "./config.js?v=72";
+import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=72";
+import { damageSmallSnake } from "./bosses/snake.js?v=72";
+import { damageMiniPlant } from "./bosses/plant.js?v=72";
+import { getInput } from "./input.js?v=72";
+import { showGameMessage } from "./ui.js?v=72";
+import { sfx } from "./audio.js?v=72";
+import { pointSegmentDistance, rayMapLength } from "./utils.js?v=72";
+import { morphAttack } from "./morph.js?v=72";
 
 function pickRangedTarget(){
  let target=null,dist=Infinity,isSnakeFood=false,isMini=false;
