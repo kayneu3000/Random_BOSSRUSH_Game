@@ -40,6 +40,7 @@ export function updateSmallSnakes(dt){
  state.smallSnakes=state.smallSnakes.filter(a=>!a.destroyed);
  for(const a of state.smallSnakes){
   a.wobble+=dt*6;
+  if(a.flinging)continue; /* SAUGER-Schleuder (Hugo #68): updateCraters steuert den Flug */
   a.turnTimer-=dt;
   if(a.turnTimer<=0){a.dir+=(Math.random()-.5)*1.6;a.turnTimer=1+Math.random()*2}
   a.x+=Math.cos(a.dir)*46*dt;a.y+=Math.sin(a.dir)*46*dt;

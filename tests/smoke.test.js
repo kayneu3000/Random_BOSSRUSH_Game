@@ -1861,3 +1861,78 @@ test('MORPH: Neustart rueckt die Morph-Form zurueck', () => {
   assert.equal(state.morphKind, null, 'keine Morph-Form nach startGame');
   assert.equal(state.player.r, 17, 'normaler Radius');
 });
+
+/* ===== HUGO #68: SAUGER-SCHLEUDER + MORPH-FLICKER-FIX ===== */
+const { updatePulls, updateCraters } = await import('../js/combat.js');
+const { damageSmallSnake } = await import('../js/bosses/snake.js');
+
+test('SAUGER-SCHLEUDER (Hugo #68): kleine Schlangen werden angesaugt statt nur beschaedigt', () => {
+  state.selected = 'sauger';
+  state.selectedBoss = 'snake';
+  startGame();
+  state.keys = {};
+  state.attackTimer = 0;
+  state.paused = false;
+  state.smallSnakes = [];
+  spawnSmallSnake();
+  const a = state.smallSnakes.find(q => !q.destroyed);
+  assert.ok(a, 'kleine Schlange da');
+  state.player.x = a.x - 120; state.player.y = a.y;
+  state.player.angle = 0; /* schaut nach +x, Schlange liegt genau davor */
+  attack();
+  assert.ok(a.saugerPull, 'Ansaug-Griff gesetzt (vorher: nur Schaden)');
+});
+
+test('SAUGER-SCHLEUDER (Hugo #68): bei Beruehrung BISS + echtes Schleudern', () => {
+  const a = state.smallSnakes.find(q => !q.destroyed && q.saugerPull);
+  assert.ok(a, 'Schlange noch im Griff');
+  state.player.x = a.x - 40; state.player.y = a.y; /* in Reichweite */
+  state.player.angle = 0;
+  const hp0 = a.hp;
+  updatePulls(1 / 60);
+  assert.ok(a.hp < hp0, 'BISS-Schaden');
+  assert.equal(a.flinging, true, 'Schlange fliegt');
+  assert.ok(a.kbx < -1400, 'geschleudert HINTER dich (gegen Blickrichtung)');
+  /* Flugbahn + Einschlag */
+  let frames = 0;
+  while (a.flinging && !a.destroyed && frames < 200) { updateCraters(1 / 60); frames++ }
+  assert.ok(frames < 200, 'Flug endet');
+  assert.ok(state.craters.length > 0, 'Einschlag hinterlaesst Krater');
+  assert.ok(!a.flinging, 'Schlange liegt wieder am Boden');
+});
+
+test('SAUGER-SCHLEUDER (Hugo #68): fliegende Schlangen steuern sich nicht selbst', async () => {
+  const a = state.smallSnakes.find(q => !q.destroyed);
+  if (!a) return;
+  a.flinging = true; a.kbx = 500; a.kby = 0; a.dir = 0;
+  const x0 = a.x, y0 = a.y;
+  const { updateSnake } = await import('../js/bosses/snake.js');
+  const snake = state.bosses.find(b => b.type === 'snake' && b.alive);
+  if (snake) { updateSnake(snake, 1 / 60); assert.equal(a.y, y0, 'keine Eigenbewegung im Flug (nur kbx)') }
+  a.flinging = false;
+});
+
+test('MORPH-FLICKER-FIX (Hugo #68): Form bleibt solid — kein Alpha-Blinken mehr, Schutz-Ring stattdessen', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  const start = src.indexOf('MORPH-FLICKER-FIX');
+  assert.ok(start > 0, 'Fix-Kommentar vorhanden');
+  const block = src.slice(start, src.indexOf('morph-minis', start));
+  assert.ok(!block.includes('globalAlpha=.45'), 'KEIN 45%-Alpha-Blinken mehr in der Morph-Form');
+  assert.ok(block.includes('invuln>0') && block.includes('arc(p.x,p.y,p.r+14'), 'Schutz-Ring statt Flackern');
+  assert.ok(block.includes('x:p.x,y:p.y'), 'Fake-Boss bekommt echte Weltposition (Blickrichtung stimmt)');
+});
+
+test('MORPH-FLICKER-FIX (Hugo #68): draw() mit Morph + invuln laeuft ohne Crash', () => {
+  state.selected = 'faust';
+  state.selectedBoss = 'slime';
+  startGame();
+  state.paused = false;
+  startMorph('dragon');
+  state.invuln = .65;
+  state.morphMinis.push({ x: state.player.x + 50, y: state.player.y + 50, r: 20, wobble: 1 });
+  state.morphSkin = { x: state.player.x - 60, y: state.player.y, r: 30, wobble: 1 };
+  draw();
+  const cv = document.getElementById('canvas');
+  assert.equal(cv.getContext('2d').__stackDepth, 0, 'Canvas-Stack nach draw() leer');
+});
