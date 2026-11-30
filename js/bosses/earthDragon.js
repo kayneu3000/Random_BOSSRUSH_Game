@@ -22,12 +22,12 @@
                           kein Dash!)
      8. RIESENWURZEL    — eine riesige fette Wurzel waechst aus dem Boden und
                           schlaegt nach dir (Einschlag schleudert weg) */
-import { state } from "../state.js?v=72";
-import { MAP, EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } from "../config.js?v=72";
-import { damagePlayer, duelTargetOf, particle } from "../entities.js?v=72";
-import { showGameMessage } from "../ui.js?v=72";
-import { sfx } from "../audio.js?v=72";
-import { pointSegmentDistance } from "../utils.js?v=72";
+import { state } from "../state.js?v=79";
+import { MAP, EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } from "../config.js?v=79";
+import { damagePlayer, duelTargetOf, particle } from "../entities.js?v=79";
+import { showGameMessage } from "../ui.js?v=79";
+import { sfx } from "../audio.js?v=79";
+import { pointSegmentDistance } from "../utils.js?v=79";
 
 export function createEarthDragon(x, y) {
  state.bosses.push({
@@ -44,8 +44,10 @@ export function createEarthDragon(x, y) {
 /* 4 Wurzel-Tuerme an den Ecken — aussehen wie die Drachen-Tuerme, nur in
    gruenlichen Toenen (Zeichnung in render.js drawSauronTower, t.earth) */
 export function createEarthTowers() {
+ /* FIX (Hugo #79): IDEMPOTENT — Liste vorher LEEREN (40-Tuerme-Bug) */
+ state.infernoTowers = [];
  const positions = [[110, 110], [MAP.w - 110, 110], [110, MAP.h - 110], [MAP.w - 110, MAP.h - 110]];
- positions.forEach((p, i) => state.infernoTowers.push({ id: i, x: p[0], y: p[1], r: 38, hp: EARTH_TOWER_HP, maxHp: EARTH_TOWER_HP, destroyed: false, earth: true, eyeOn: true, beamTimer: 0, hitCooldown: 0, wobble: Math.random() * 6 }))
+ positions.forEach((p, i) => state.infernoTowers.push({ id: i, kind: 'earth', x: p[0], y: p[1], r: 38, hp: EARTH_TOWER_HP, maxHp: EARTH_TOWER_HP, destroyed: false, earth: true, eyeOn: true, beamTimer: 0, hitCooldown: 0, wobble: Math.random() * 6 }))
 }
 
 function clampMap(o, m) {

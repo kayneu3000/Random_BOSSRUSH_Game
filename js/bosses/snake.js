@@ -1,9 +1,9 @@
-import { state } from "../state.js?v=72";
-import { MAP, SNAKE_START_SEGMENTS, SNAKE_MAX_SEGMENTS, SNAKE_SEGMENT_HP, SMALL_SNAKE_HP, SMALL_SNAKE_MAX } from "../config.js?v=72";
-import { particle } from "../entities.js?v=72";
-import { showGameMessage, endGame } from "../ui.js?v=72";
-import { $ } from "../utils.js?v=72";
-import { createSnakeSkin } from "./snakeSkin.js?v=72";
+import { state } from "../state.js?v=79";
+import { MAP, SNAKE_START_SEGMENTS, SNAKE_MAX_SEGMENTS, SNAKE_SEGMENT_HP, SMALL_SNAKE_HP, SMALL_SNAKE_MAX } from "../config.js?v=79";
+import { particle } from "../entities.js?v=79";
+import { showGameMessage, endGame } from "../ui.js?v=79";
+import { $ } from "../utils.js?v=79";
+import { createSnakeSkin } from "./snakeSkin.js?v=79";
 
 export function headRadiusOf(snake){
  return 34+snake.segments*2

@@ -41,7 +41,9 @@ export const state = {
 
  /* ONLINE CO-OP (Hugo #75): 2-Spieler-Modus ueber oeffentlichen MQTT-Broker */
  hardMode: false,
- online: { active: false, phase: 'off', boss: null, role: null, hard: null, myVote: null, peerVote: null, roomId: null, peerId: null, lastPeer: 0, id: null, peer: null },
+ /* ACCOUNTS (Hugo #79): lokales Account-System (kein Server) */
+ user: { name: null, pw: null },
+ online: { active: false, phase: 'off', boss: null, role: null, hard: null, myVote: null, peerVote: null, roomId: null, peerId: null, lastPeer: 0, id: null, peer: null, myClass: null, peerClass: null, myForced: false, peerForced: false, inviteFrom: null, directTarget: null },
  spawnId: 0,
 
  emberBeamTimer: 0,
@@ -85,3 +87,90 @@ try {
  const savedBeaten = JSON.parse(localStorage.getItem('bossrushBeaten') || '{}');
  if (savedBeaten && typeof savedBeaten === 'object') state.beaten = savedBeaten
 } catch (e) { state.beaten = {} }
+
+/* ---------- ACCOUNTS (Hugo #79) ----------
+   Lokales Account-System (kein Server): Accounts liegen in localStorage
+   (bossrushAccounts), der aktive Account in bossrushCurrentUser. Ein Account
+   speichert Passwort, Freischaltungen, geschaffte Bosse und Rekorde (Snake/
+   Parkour). Der ERSTE erstellte Account uebernimmt den bisherigen Fortschritt;
+   weitere neue Accounts starten frisch. Einloggen = auf den gespeicherten
+   Stand des Accounts zurueckwechseln (Zweit-Account moeglich).
+   HINWEIS: das Passwort liegt im Klartext im localStorage (nur lokal im
+   eigenen Browser — dafuer reicht es fuer ein Browser-Spiel). */
+const ACC_KEY = 'bossrushAccounts', ACC_CUR_KEY = 'bossrushCurrentUser';
+const SNAKE_BEST_KEY = 'bossrushSnakeBest', PK_BEST_KEY = 'bossrushParkourBest';
+const FRESH_UNLOCK = { healer: false, ember: false, gunner: false, whip: false, sauger: false, snakeGame: false, parkour: false };
+
+function accountsRead() {
+ try { const a = JSON.parse(localStorage.getItem(ACC_KEY) || '{}'); return a && typeof a === 'object' ? a : {} } catch (e) { return {} }
+}
+
+function bestsSnapshot() {
+ let snake = null, pk = null;
+ try { snake = localStorage.getItem(SNAKE_BEST_KEY) } catch (e) { }
+ try { pk = localStorage.getItem(PK_BEST_KEY) } catch (e) { }
+ return { snake, pk }
+}
+
+function accountApply(prof) {
+ if (prof && prof.unlocks) { Object.assign(state.unlocks, prof.unlocks); state.unlocks.admin = false }
+ state.beaten = prof && prof.beaten && typeof prof.beaten === 'object' ? prof.beaten : {};
+ try { localStorage.setItem('bossrushBeaten', JSON.stringify(state.beaten)) } catch (e) { }
+ const b = (prof && prof.bests) || {};
+ try {
+  if (b.snake) localStorage.setItem(SNAKE_BEST_KEY, String(b.snake)); else localStorage.removeItem(SNAKE_BEST_KEY);
+  if (b.pk) localStorage.setItem(PK_BEST_KEY, String(b.pk)); else localStorage.removeItem(PK_BEST_KEY)
+ } catch (e) { }
+}
+
+export function accountCreate(name, pw) {
+ name = String(name || '').trim(); pw = String(pw || '');
+ if (!name) return { ok: false, err: 'BITTE EINEN USERNAMEN EINGEBEN' };
+ if (pw.length <= 8) return { ok: false, err: 'PASSWORT MUSS UEBER 8 ZEICHEN HABEN' };
+ const accs = accountsRead();
+ if (accs[name]) return { ok: false, err: 'DEN USERNAMEN GIBT ES SCHON' };
+ const first = Object.keys(accs).length === 0; /* erster Account uebernimmt den bisherigen Fortschritt */
+ accs[name] = {
+  pw,
+  unlocks: first ? { ...state.unlocks } : { ...FRESH_UNLOCK },
+  beaten: first ? { ...state.beaten } : {},
+  bests: first ? bestsSnapshot() : { snake: null, pk: null }
+ };
+ try { localStorage.setItem(ACC_KEY, JSON.stringify(accs)); localStorage.setItem(ACC_CUR_KEY, name) } catch (e) { return { ok: false, err: 'SPEICHER NICHT VERFUEGBAR' } }
+ if (!first) accountApply(accs[name]);
+ state.user.name = name; state.user.pw = pw;
+ return { ok: true }
+}
+
+export function accountLogin(name, pw) {
+ name = String(name || '').trim(); pw = String(pw || '');
+ const accs = accountsRead();
+ if (!accs[name]) return { ok: false, err: 'DEN ACCOUNT GIBT ES NICHT' };
+ if (accs[name].pw !== pw) return { ok: false, err: 'FALSCHES PASSWORT' };
+ accountApply(accs[name]);
+ try { localStorage.setItem(ACC_CUR_KEY, name) } catch (e) { }
+ state.user.name = name; state.user.pw = pw;
+ return { ok: true }
+}
+
+/* Fortschritt (Freischaltungen/Siege/Rekorde) in den Account zurueckschreiben */
+export function accountSync() {
+ const n = state.user.name;
+ if (!n) return;
+ try {
+  const accs = accountsRead();
+  if (!accs[n]) return;
+  const u = { ...state.unlocks }; delete u.admin;
+  accs[n].unlocks = u; accs[n].beaten = { ...state.beaten }; accs[n].bests = bestsSnapshot();
+  localStorage.setItem(ACC_KEY, JSON.stringify(accs))
+ } catch (e) { }
+}
+
+/* Boot: zuletzt benutzten Account wiederherstellen (Erfolge laden) */
+try {
+ const cu = localStorage.getItem(ACC_CUR_KEY);
+ if (cu) {
+  const accs = accountsRead();
+  if (accs[cu]) { accountApply(accs[cu]); state.user.name = cu; state.user.pw = accs[cu].pw }
+ }
+} catch (e) { }

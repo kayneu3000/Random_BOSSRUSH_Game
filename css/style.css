@@ -390,3 +390,13 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 .onlineVoteRow { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap }
 .onlineVoteRow .mainButton { flex: 1 1 150px; max-width: 220px }
 .onlineHardBtn { border-color: #ff7a3d; color: #ffd0b8; background: linear-gradient(180deg, #4a1d08, #33130a) }
+
+/* ONLINE-SUCHE + ACCOUNTS (Hugo #79) */
+.onlineInviteRow { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap }
+.onlineInviteRow input { flex: 1 1 160px; min-width: 0 }
+.onlineInviteRow .mainButton { flex: 0 0 auto; margin: 0 }
+.onlineClassBtns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0 }
+.onlineClassBtn { flex: 0 1 auto; padding: 9px 12px; font-size: 13px; margin: 0 }
+.onlineClassBtn:active { background: #0f4a63 }
+.accountForm { display: flex; flex-direction: column; gap: 8px; margin-top: 6px }
+.accountForm input { width: 100%; box-sizing: border-box }

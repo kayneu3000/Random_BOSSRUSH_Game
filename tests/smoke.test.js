@@ -2174,7 +2174,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78)/.test(html), 'Build-Marker 70-78');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79)/.test(html), 'Build-Marker 70-79');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2209,16 +2209,21 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 78'), 'Build-Marker 78');
+  assert.ok(html.includes('SNAKE-EDITON 79'), 'Build-Marker 79');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
   const { execFileSync } = await import('node:child_process');
   const { readFileSync } = await import('node:fs');
-  execFileSync('node', ['scripts/bump.mjs', '72'], { cwd: new URL('../', import.meta.url).pathname });
+  /* FIX (Hugo #79): Version DYNAMISCH aus index.html — der alte Test hardcodete
+     '72' und zog bei JEDEM npm-Test das ganze Repo auf v=72 zurueck! Genau
+     deshalb hatten spaeter Module unterschiedliche Versionen (Split-State:
+     zwei getrennte state.js-Instanzen im Browser = halbes Online kaputt). */
+  const VVbump = readFileSync(new URL('../index.html', import.meta.url), 'utf8').match(/js\/main\.js\?v=([^"']+)/)[1];
+  execFileSync('node', ['scripts/bump.mjs', VVbump], { cwd: new URL('../', import.meta.url).pathname });
   const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
-  assert.ok(main.includes('state.js?v=72'), 'v=72 bleibt erhalten (kein Doppel-?v)');
-  assert.ok(!main.includes('?v=72?v='), 'keine gestackten ?v');
+  assert.ok(main.includes('state.js?v=' + VVbump), 'v=' + VVbump + ' bleibt erhalten (kein Doppel-?v)');
+  assert.ok(!main.includes('?v=' + VVbump + '?v='), 'keine gestackten ?v');
 });
 
 /* ===== HUGO #73: COMPUTER-FIX ===== */
@@ -2328,9 +2333,13 @@ test('ONLINE #75: Full-Flow HOST — search, Paarung, Votes gleich (hard) -> sta
   assert.equal(ws.protocols, 'mqtt', 'WebSocket-Subprotokoll mqtt (Broker akzeptiert sonst den Handshake nicht)');
   ws.open();
   const mmTopic = N.roomIdFor('aaaaaa', 'zzzzzz').replace('/room/', '/mm/');
-  ws.deliver(N.mqttEncodePublish(mmTopic, JSON.stringify({ i: 'zzzzzz', b: 'slime' })));
+  ws.deliver(N.mqttEncodePublish(mmTopic, JSON.stringify({ i: 'zzzzzz', b: 'slime', n: 'PEER' })));
   assert.equal(state.online.role, 'host');
-  assert.equal(state.online.phase, 'vote');
+  assert.equal(state.online.phase, 'class', 'KLASSEN-PHASE zuerst (#79)');
+  N.sendClass('faust');
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'cls', i: 'zzzzzz', c: 'healer', n: 'PEER' })));
+  assert.equal(state.online.phase, 'vote', 'beide Klassen gewaehlt -> Vote');
+  assert.equal(state.online.peerClass, 'healer');
   N.sendVote(true);
   ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'vote', i: 'zzzzzz', h: true })));
   assert.equal(state.online.phase, 'playing');
@@ -2445,7 +2454,14 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 78'), 'Build-Marker 78');
+  assert.ok(html.includes('SNAKE-EDITON 79'), 'Build-Marker 79');
+  /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
+  for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
+    assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
+  }
+  for (const id of ['accountScreen', 'accUser', 'accPass', 'accCreate', 'accLogin', 'accMsg']) {
+    assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (Accounts #79)');
+  }
 });
 
 /* ===== HUGO #76: PEITSCHE — Schloss-Symbol nur wenn GESPERRT ===== */
@@ -2529,4 +2545,201 @@ test('MITSPIELER #78: render.js zeichnet den Mitspieler-Geist (drawPeerPlayer + 
   assert.ok(src.includes('function drawPeerPlayer()'), 'drawPeerPlayer existiert');
   assert.ok(src.includes('MITSPIELER'), 'Label MITSPIELER');
   assert.ok(src.includes('drawPlayer();drawPeerPlayer();'), 'Geist wird mit dem Spieler gezeichnet');
+});
+
+/* ===== HUGO #79: ACCOUNTS + ONLINE-NEUAUFBAU ===== */
+
+test('ACCOUNTS #79: erstellen (PW MUSS ueber 8 Zeichen), doppelt verboten', async () => {
+  const S = await import(vv('../js/state.js'));
+  const r1 = S.accountCreate('HUGOTEST', '12345678'); /* genau 8 = ZU KURZ */
+  assert.equal(r1.ok, false, '8 Zeichen sind NICHT genug');
+  assert.ok(r1.err.includes('8'), 'Fehler nennt die 8-Zeichen-Regel');
+  const r2 = S.accountCreate('HUGOTEST', '123456789'); /* 9 Zeichen = OK */
+  assert.equal(r2.ok, true, '9 Zeichen reichen');
+  const accs = JSON.parse(localStorage.getItem('bossrushAccounts'));
+  assert.ok(accs.HUGOTEST, 'Account liegt in bossrushAccounts');
+  assert.equal(S.state.user.name, 'HUGOTEST');
+  const r3 = S.accountCreate('HUGOTEST', '9988776655');
+  assert.equal(r3.ok, false, 'doppelter Username verboten');
+  const cur = localStorage.getItem('bossrushCurrentUser');
+  assert.equal(cur, 'HUGOTEST', 'aktueller Account gemerkt');
+});
+
+test('ACCOUNTS #79: einloggen (falsches PW -> Fehler, richtig -> Profil laden + Sync)', async () => {
+  const S = await import(vv('../js/state.js'));
+  S.state.beaten.dragon = true; /* Erfolg machen + in den Account syncen */
+  S.accountSync();
+  const bad = S.accountLogin('HUGOTEST', 'falschwort');
+  assert.equal(bad.ok, false, 'falsches Passwort -> Fehler');
+  const nope = S.accountLogin('GIBTNICHT', '123456789');
+  assert.equal(nope.ok, false, 'unbekannter Account -> Fehler');
+  /* simulieren: Fortschritt "vergessen", dann Login = alles wieder da */
+  S.state.beaten.dragon = false;
+  const ok = S.accountLogin('HUGOTEST', '123456789');
+  assert.equal(ok.ok, true);
+  assert.equal(S.state.beaten.dragon, true, 'beaten aus dem Account geladen');
+  S.state.beaten.dragon = false; /* fuer spaetere Tests aufraeumen */
+});
+
+test('ONLINE #79: ONLINE-Buttons an ALLEN 7 Bossen IMMER sichtbar (auch unbeaten)', async () => {
+  const U = await import(vv('../js/ui.js'));
+  for (const k of Object.keys(state.beaten)) delete state.beaten[k]; /* NICHTS geschafft */
+  U.applyUnlocksToUI();
+  for (const id of ['onlineShadow', 'onlineSlime', 'onlineDragon', 'onlineGunball', 'onlineSnake', 'onlinePlant', 'onlineEarth']) {
+    assert.equal(document.getElementById(id).style.display, 'block', id + ' IMMER sichtbar');
+  }
+});
+
+test('ONLINE #79: ONLINE-Druck verbindet NOCH NICHT — erst Auswahl im Screen', async () => {
+  const U = await import(vv('../js/ui.js'));
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  U.showOnlineSetup('slime');
+  assert.equal(state.selectedBoss, 'slime');
+  assert.equal(FakeWS.instances.length, 0, 'KEINE Verbindung beim reinen ONLINE-Druck');
+  assert.equal(document.getElementById('onlineHome').style.display, 'block', 'Auswahl sichtbar');
+  assert.equal(document.getElementById('onlineBossLabel').textContent.includes('SLIME'), true, 'Boss-Label steht');
+  /* erst startOnline (onlineRandom-Button) verbindet wirklich */
+  state.online.id = 'aaaaaa';
+  N.startOnline('slime', { mode: 'random' });
+  assert.equal(FakeWS.instances.length, 1, 'onlineRandom -> Verbindung');
+  N.stopOnline();
+});
+
+test('ONLINE #79: KLASSEN-PHASE — Paarung geht in class, cls-Austausch -> vote', async () => {
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.beaten.gunball = true; /* geschafft -> freie Vote */
+  state.online.id = 'aaaaaa';
+  N.startOnline('gunball');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  const mmTopic = N.roomIdFor('aaaaaa', 'zzzzzz').replace('/room/', '/mm/');
+  ws.deliver(N.mqttEncodePublish(mmTopic, JSON.stringify({ i: 'zzzzzz', b: 'gunball', n: 'FREUND' })));
+  assert.equal(state.online.phase, 'class', 'KLASSEN-PHASE nach Paarung');
+  assert.equal(state.online.myForced, false, 'gunball geschafft -> nicht forced');
+  N.sendClass('ember');
+  assert.equal(state.selected, 'ember', 'eigene Klasse gesetzt');
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'cls', i: 'zzzzzz', c: 'whip', n: 'FREUND' })));
+  assert.equal(state.online.phase, 'vote', 'beide Klassen -> Vote-Phase');
+  assert.equal(state.online.peerClass, 'whip', 'Klasse des Mitspielers sichtbar');
+  assert.equal(document.getElementById('onlinePeerClass').textContent.includes('WHIP'), true, 'Peer-Klasse im Label');
+  /* Votes frei: peer NORMAL, ich HARD -> Zufall (Host wuerfelt) */
+  N.sendVote(true);
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'vote', i: 'zzzzzz', h: false, f: 0 })));
+  assert.ok(state.online.hard === true || state.online.hard === false, 'Zufall hat entschieden');
+  assert.equal(state.online.phase, 'playing');
+  N.stopOnline();
+  delete state.beaten.gunball;
+});
+
+test('ONLINE #79: FORCED-HARD — Boss unbeaten -> IMMER hard, keine Vote-Buttons', async () => {
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  delete state.beaten.plant; /* NICHT geschafft */
+  state.online.id = 'aaaaaa';
+  N.startOnline('plant');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  assert.equal(state.online.myForced, true, 'unbeaten -> forced');
+  const mmTopic = N.roomIdFor('aaaaaa', 'zzzzzz').replace('/room/', '/mm/');
+  ws.deliver(N.mqttEncodePublish(mmTopic, JSON.stringify({ i: 'zzzzzz', b: 'plant', n: 'FREUND' })));
+  assert.equal(state.online.phase, 'class');
+  N.sendClass('faust');
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'cls', i: 'zzzzzz', c: 'faust', n: 'FREUND' })));
+  assert.equal(state.online.phase, 'vote');
+  const btn = document.getElementById('voteNormal');
+  /* forced: sendVote(true) mit f:1 ging automatisch raus */
+  const all = ws.sent.map(b => N.mqttParse(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b)).flat();
+  const votes = all.map(m => JSON.parse(m.payload)).filter(p => p.t === 'vote');
+  assert.ok(votes.some(p => p.h === true && p.f === 1), 'auto-HARD-Vote mit f:1 gesendet');
+  /* Peer waehlt NORMAL (f:0) — trotzdem MUSS hard rauskommen */
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'vote', i: 'zzzzzz', h: false, f: 0 })));
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  assert.equal(state.online.hard, true, 'FORCED: unbeaten -> IMMER hard (trotz peer NORMAL)');
+  assert.equal(state.gameRunning, true, 'Kampf gestartet');
+  N.stopOnline();
+});
+
+test('ONLINE #79: DIRECT-INVITE — req -> Anfrage-Popup -> accept paart', async () => {
+  const N = await import(vv('../js/net.js'));
+  const U = await import(vv('../js/ui.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.user.name = 'HUGOTEST'; state.user.pw = '123456789';
+  const okReq = N.requestPlayer('FREUND', 'dragon');
+  assert.equal(okReq, true, 'Anfrage geht raus');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  const all = ws.sent.map(b => N.mqttParse(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b)).flat();
+  const reqs = all.filter(m => m.topic.includes('/usr/FREUND')).map(m => JSON.parse(m.payload));
+  assert.ok(reqs.some(p => p.t === 'req' && p.boss === 'dragon' && p.n === 'HUGOTEST'), 'req an usr/FREUND');
+  /* Antwort: FREUND nimmt an */
+  state.online.id = state.online.id || 'pAAAAAA';
+  ws.deliver(N.mqttEncodePublish(N.userTopicFor('HUGOTEST'), JSON.stringify({ t: 'acc', i: 'pAAAAAA', n: 'FREUND' })));
+  assert.equal(state.online.phase, 'class', 'nach acc: Klassen-Phase');
+  assert.equal(state.online.role, N.decideHost(state.online.id, 'pAAAAAA') ? 'host' : 'client');
+  /* und die Gegenrichtung: eingehende Anfrage -> Popup -> decline */
+  state.online.phase = 'off'; state.online.active = false; state.online.peerId = null;
+  ws.deliver(N.mqttEncodePublish(N.userTopicFor('HUGOTEST'), JSON.stringify({ t: 'req', i: 'pBBBBBB', n: 'ANDERER', boss: 'slime' })));
+  assert.ok(state.online.inviteFrom, 'Anfrage gespeichert');
+  assert.equal(state.online.inviteFrom.name, 'ANDERER');
+  assert.equal(document.getElementById('onlineAccept').onclick !== undefined || document.getElementById('onlineInviteAsk').style.display === 'flex', true, 'Anfrage-Popup sichtbar/verdrahtet');
+  N.declineInvite();
+  const all2 = ws.sent.map(b => N.mqttParse(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b)).flat();
+  const decs = all2.filter(m => m.topic.includes('/usr/ANDERER')).map(m => JSON.parse(m.payload));
+  assert.ok(decs.some(p => p.t === 'dec'), 'dec an den Absender');
+  assert.equal(state.online.inviteFrom, null);
+  N.stopOnline();
+  state.user.name = null; state.user.pw = null;
+});
+
+test('TURM-FIX #79: createTowers/createEarthTowers sind idempotent (2x aufrufen = 4 Tuerme)', async () => {
+  const D = await import(vv('../js/bosses/dragon.js'));
+  const E = await import(vv('../js/bosses/earthDragon.js'));
+  state.infernoTowers.length = 0;
+  D.createTowers(); D.createTowers(); D.createTowers();
+  assert.equal(state.infernoTowers.length, 4, 'Drachen-Tuerme stapeln sich NICHT mehr (war: 12)');
+  assert.ok(state.infernoTowers.every(t => t.kind === 'inferno'), 'kind: inferno');
+  E.createEarthTowers(); E.createEarthTowers();
+  assert.equal(state.infernoTowers.length, 4, 'Erde-Tuerme ebenfalls idempotent');
+  assert.ok(state.infernoTowers.every(t => t.kind === 'earth' && t.earth), 'kind: earth');
+  state.infernoTowers.length = 0;
+});
+
+test('MITSPIELER #79: pp-Paket traegt Klasse + Name — peer bekommt beides', async () => {
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.selected = 'ember';
+  state.selectedBoss = 'slime';
+  startGame();
+  state.online.id = 'aaaaaa';
+  N.startOnline('slime');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  state.online.role = 'host'; state.online.phase = 'playing';
+  state.online.roomId = N.roomIdFor('aaaaaa', 'zzzzzz');
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'pp', i: 'zzzzzz', x: 400, y: 600, fa: 0.5, mv: 1, c: 'gunner', n: 'FREUND' })));
+  assert.equal(state.online.peer.c, 'gunner', 'Klasse des Mitspielers uebernommen');
+  assert.equal(state.online.peer.n, 'FREUND', 'Name des Mitspielers uebernommen');
+  /* eigene pp enthalten unsere Klasse */
+  N.netTick(0.2);
+  const sent = ws.sent.map(b => N.mqttParse(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b)).flat();
+  const pp = sent.map(m => JSON.parse(m.payload)).filter(p => p.t === 'pp').pop();
+  assert.equal(pp.c, 'ember', 'eigene Klasse im pp-Paket');
+  assert.equal(pp.n, '', 'Name (hier ohne Account) leer ok');
+  N.stopOnline();
+});
+
+test('MITSPIELER #79: render.js — echte Klassenfigur (Farben-Map, Smoothing, kein Geist-Alpha)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('PEER_CLASS_COLORS'), 'Klassenfarben-Map existiert');
+  assert.ok(src.includes('*.22'), 'Smoothing-Lerp .22');
+  assert.ok(!src.includes('globalAlpha=.82'), 'kein Geist-Alpha mehr');
+  assert.ok(src.includes('drawPlayer();drawPeerPlayer();'), 'weiterhin hinter dem eigenen Spieler gezeichnet');
 });

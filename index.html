@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Random bossrush Game</title>
-<link rel="stylesheet" href="css/style.css?v=72">
+<link rel="stylesheet" href="css/style.css?v=79">
 <body>
 
 <div id="lobby" class="screen active">
@@ -38,7 +38,7 @@
   <button class="mainButton onlineButton" id="onlineGunball" style="display:none">ONLINE 🌐</button>
 
   <div class="levelDivider">level 2</div>
- <div class="levelDivider" style="letter-spacing:2px;color:#5fae37;font-size:10px">BUILD: SNAKE-EDITON 78 · MITSPIELER-SYNC</div>
+ <div class="levelDivider" style="letter-spacing:2px;color:#5fae37;font-size:10px">BUILD: SNAKE-EDITON 79 · ACCOUNTS+ONLINE</div>
 
  <div class="bossCard snakeCard">
    <div class="snakePreview"></div>
@@ -100,13 +100,48 @@
 <div id="onlineScreen" class="screen">
  <div class="logo" style="font-size:clamp(30px,6vw,53px)">ONLINE CO-OP 🌐</div>
  <div class="panel">
-  <p style="text-align:center;color:#bcd6e8;margin:4px 0 10px">Du wirst mit einem zufälligen Spieler verbunden, der gerade denselben Boss online spielt. Danach wählt ihr beide: NORMAL oder HARD — bei unterschiedlicher Meinung entscheidet der Zufall!</p>
-  <div id="onlineStatus">SUCHE SPIELER ...</div>
+  <div id="onlineBossLabel" style="text-align:center;font-weight:bold;color:#5fae37;letter-spacing:1px;margin-bottom:6px">BOSS</div>
+  <div id="onlineHome">
+   <div class="onlineVoteRow">
+    <button class="mainButton" id="onlineRandom">MIT ZUFÄLLIGEN SPIELER VERBINDEN 🎲</button>
+   </div>
+   <div class="onlineInviteRow">
+    <input id="onlinePlayerInput" placeholder="SPIELERNAME" autocomplete="off" spellcheck="false">
+    <button class="mainButton" id="onlineInvite">SPIELER EINGEBEN ✉</button>
+   </div>
+   <p style="text-align:center;color:#8fa8bd;margin:8px 0 0;font-size:12px">Eine Einladung bekommt der Spieler nur, wenn er das Spiel gerade offen hat.</p>
+  </div>
+  <div id="onlineClassPick" style="display:none">
+   <p style="text-align:center;color:#bcd6e8;margin:4px 0 8px">WÄHLE DEINE KLASSE — der andere sieht sie live!</p>
+   <div id="onlineClassBtns" class="onlineClassBtns"></div>
+   <div id="onlinePeerClass" style="text-align:center;color:#37e0ff;font-weight:bold;min-height:22px;margin-top:8px"></div>
+  </div>
+  <div id="onlineStatus">WIE WILLST DU SUCHEN?</div>
   <div class="onlineVoteRow">
    <button class="mainButton" id="voteNormal" style="display:none">NORMAL</button>
    <button class="mainButton onlineHardBtn" id="voteHard" style="display:none">HARD 🔥</button>
   </div>
+  <div class="onlineVoteRow" id="onlineInviteAsk" style="display:none">
+   <button class="mainButton" id="onlineAccept">ANNEHMEN ✅</button>
+   <button class="mainButton onlineHardBtn" id="onlineDecline">ABLEHNEN ❌</button>
+  </div>
   <button class="mainButton" id="onlineLeave" style="margin-top:9px">ABBRECHEN / VERLASSEN</button>
+ </div>
+</div>
+
+<div id="accountScreen" class="screen">
+ <div class="logo" style="font-size:clamp(30px,6vw,53px)">ACCOUNT 👤</div>
+ <div class="panel">
+  <p style="text-align:center;color:#bcd6e8;margin:4px 0 12px">Erstelle einen Account — deine Erfolge (Siege, Freischaltungen, Rekorde) bleiben gespeichert und du kannst dich später wieder einloggen (auch mit einem Zweit-Account).</p>
+  <div class="accountForm">
+   <input id="accUser" placeholder="USERNAME" autocomplete="off" spellcheck="false">
+   <input id="accPass" type="password" placeholder="PASSWORT (MUSS ÜBER 8 ZEICHEN HABEN)">
+  </div>
+  <div class="onlineVoteRow" style="margin-top:10px">
+   <button class="mainButton" id="accCreate">ACCOUNT ERSTELLEN ✨</button>
+   <button class="mainButton" id="accLogin">EINLOGGEN 🔑</button>
+  </div>
+  <div id="accMsg" style="color:#ff8a7a;min-height:22px;text-align:center;font-weight:bold;margin-top:8px"></div>
  </div>
 </div>
 
@@ -169,4 +204,4 @@
 
 <div id="replayView"><div class="tutPanel"><h2>DEIN SIEGES-VIDEO</h2><video id="replayVideo" controls playsinline></video><button class="mainButton" id="replayClose">ZURÜCK</button></div></div>
 
-<script type="module" src="js/main.js?v=72"></script>
+<script type="module" src="js/main.js?v=79"></script>
