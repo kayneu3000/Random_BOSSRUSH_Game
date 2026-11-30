@@ -224,14 +224,32 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 #game.shadowTheme #overlay .panel h2{color:#cbb9ff}
 #game.shadowTheme #overlay button{background:linear-gradient(100deg,#180f2e,#4a2f86,#180f2e);border:1px solid #a98fff;color:#efe7ff}
 
+/* MOBILE-POLISH (Hugo #81): alles etwas KLEINER, damit man am Handy alles
+   gut erkennen kann (Joystick, Bossleiste, HUD, Buttons — alles kompakter) */
 @media(max-width:520px){
- .panel{padding:15px}
- .classCard{padding:10px;min-height:125px}
- #stickArea{width:125px;height:125px;left:9px;bottom:12px}
- #stickKnob{left:35px;top:35px}
- .actionButtons{right:9px;bottom:14px;gap:6px}
- .action{width:62px;height:62px;font-size:9px}
- #attackBtn{width:76px;height:76px}
+ .panel{padding:12px}
+ .logo{font-size:clamp(22px,7vw,34px);letter-spacing:3px}
+ .classCard{padding:8px;min-height:108px}
+ .classCard h3{font-size:14px}
+ .mainButton{font-size:13px;padding:11px;letter-spacing:1px;margin-top:9px}
+ #stickArea{width:104px;height:104px;left:8px;bottom:10px}
+ #stickBase{inset:7px}
+ #stickKnob{width:42px;height:42px;left:26px;top:26px}
+ .actionButtons{right:7px;bottom:10px;gap:5px}
+ .action{width:54px;height:54px;font-size:8px}
+ #attackBtn{width:66px;height:66px}
+ .hudBox{padding:6px 9px;min-width:96px}
+ .hudTitle{font-size:8px;margin-bottom:4px}
+ #playerHPText{font-size:10px}
+ #attackCooldownText{font-size:10px}
+ #bossName{font-size:11px}
+ #bossCount{font-size:9px;margin-top:3px}
+ .bossBarRow{margin-top:5px}
+ .bossBarLabel{font-size:8px;letter-spacing:1px;margin-bottom:2px}
+ .bossHP{height:9px}
+ #gameMessage{font-size:clamp(15px,3.4vw,22px)}
+ #kills{font-size:10px}
+ #pauseBtn{padding:6px 10px;font-size:11px;top:78px}
 }
 
 #commandHint{position:fixed;bottom:8px;left:12px;font-size:10px;letter-spacing:2px;color:#ffffff55;font-family:ui-monospace,monospace;z-index:30;pointer-events:none}
