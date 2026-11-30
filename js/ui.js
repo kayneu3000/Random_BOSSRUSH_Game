@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=81";
-import { ADMIN_UNLOCK_CODE, classes } from "./config.js?v=81";
-import { toggleMute, sfx } from "./audio.js?v=81";
-import { state, accountCreate, accountLogin, accountSync } from "./state.js?v=81";
-import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=81";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=81";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=81";
-import { startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=81"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=82";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=82";
+import { toggleMute, sfx } from "./audio.js?v=82";
+import { state, accountCreate, accountLogin, accountSync } from "./state.js?v=82";
+import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=82";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=82";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=82";
+import { startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=82"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -77,7 +77,8 @@ export function showScreen(id) {
  if (id === 'lobby') {
   refreshReplayUI(); /* Siege-Videos (Hugo #57) */
   /* SPIELERNAME in der Lobby (Hugo #81) */
-  try { $('lobbyUserName').textContent = state.user.name ? 'SPIELER: ' + state.user.name.toUpperCase() : 'NICHT EINGELOGGT' } catch (e) { }
+  /* SUPERADMIN (Hugo #81): Kronen-Badge hinter dem Namen */
+  try { $('lobbyUserName').textContent = state.user.name ? 'SPIELER: ' + state.user.name.toUpperCase() + (state.superAdmin ? ' \ud83d\udc51' : '') : 'NICHT EINGELOGGT' } catch (e) { }
  }
  if (id === 'classScreen') {
   $('classScreen').classList.toggle('slimeTheme', state.selectedBoss === 'slime');
@@ -212,7 +213,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=81").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=82").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -318,6 +319,8 @@ export function showClassPick() {
  if (!box) return;
  while (box.firstChild) box.removeChild(box.firstChild);
  const unlocked = ['faust'].concat(Object.keys(state.unlocks).filter(k => state.unlocks[k] && classes[k]));
+ /* SECRET-KLASSEN (Hugo #81): nur der Superadmin sieht + waehlt sie */
+ if (state.superAdmin) for (const sc of SECRET_CLASSES) if (!unlocked.includes(sc)) unlocked.push(sc);
  for (const cls of unlocked) {
   const b = document.createElement('button');
   b.className = 'mainButton onlineClassBtn';

@@ -22,12 +22,12 @@
                           kein Dash!)
      8. RIESENWURZEL    — eine riesige fette Wurzel waechst aus dem Boden und
                           schlaegt nach dir (Einschlag schleudert weg) */
-import { state } from "../state.js?v=81";
-import { MAP, EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } from "../config.js?v=81";
-import { damagePlayer, duelTargetOf, particle } from "../entities.js?v=81";
-import { showGameMessage } from "../ui.js?v=81";
-import { sfx } from "../audio.js?v=81";
-import { pointSegmentDistance } from "../utils.js?v=81";
+import { state } from "../state.js?v=82";
+import { MAP, EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } from "../config.js?v=82";
+import { damagePlayer, duelTargetOf, particle } from "../entities.js?v=82";
+import { showGameMessage } from "../ui.js?v=82";
+import { sfx } from "../audio.js?v=82";
+import { pointSegmentDistance } from "../utils.js?v=82";
 
 export function createEarthDragon(x, y) {
  state.bosses.push({

@@ -18,8 +18,8 @@
    HARD MODE: Boss doppelte HP, Schaden x1.5 (damagePlayer), Boss-Cooldowns
         laufen 15% schneller (Boss-Update mit dt*1.15) — AUSSER bei PLANT, dessen
         Angriffs-Cooldowns unveraendert bleiben (main.js). */
-import { state } from "./state.js?v=81";
-import { showGameMessage, showOnlineHome, showInviteAsk, showClassPick } from "./ui.js?v=81";
+import { state, banSet, banClear } from "./state.js?v=82"; /* HUGO #81: Bans */
+import { showGameMessage, showOnlineHome, showInviteAsk, showClassPick } from "./ui.js?v=82";
 
 export const NET_BROKERS = [
  "wss://broker.emqx.io:8084/mqtt",
@@ -98,6 +98,21 @@ export function resolveVotes(myVote, peerVote, rnd = Math.random) {
 }
 export const roomIdFor = (a, b) => PREFIX + '/room/' + [a, b].sort().join('-');
 export const userTopicFor = n => PREFIX + '/usr/' + String(n || '').trim();
+/* ---------- SUPERADMIN-OPS (Hugo #81) ----------
+   Topics bossrush79/op/<name-lowercase> + bossrush79/op/all. Der Superadmin
+   sendet Befehle an EINEN Spieler (Name) oder ALLE ('all'). WICHTIG (ehrlich):
+   der Broker ist oeffentlich — jeder kann dort mithoeren/sendet; eine echte
+   Authentifizierung gibt es OHNE Server nicht. Fuer ein Browser-Spiel ok. */
+export const opTopicFor = n => PREFIX + '/op/' + String(n || '').trim().toLowerCase();
+export const OP_ALL_TOPIC = PREFIX + '/op/all';
+
+export function netOp(target, cmd, args = []) {
+ const t = String(target || '').trim();
+ if (!t || !cmd) return false;
+ const topic = t.toLowerCase() === 'all' ? OP_ALL_TOPIC : opTopicFor(t);
+ netPublish(topic, { t: 'op', cmd, args, from: state.user.name || 'SUPERADMIN' });
+ return true
+}
 
 /* ---------- Verbindung ---------- */
 export const myId = () => {
@@ -121,7 +136,12 @@ function connect() {
   rawSend(mqttEncodeConnect(myId()));
   const o = state.online;
   /* User-Topic abonnieren (Direct-Invites + Antworten) — wenn eingeloggt */
-  if (state.user.name) rawSend(mqttEncodeSubscribe(userTopicFor(state.user.name)));
+  if (state.user.name) {
+   rawSend(mqttEncodeSubscribe(userTopicFor(state.user.name)));
+   /* SUPERADMIN-OPS (Hugo #81): eigene Op-Topics mithoeren */
+   rawSend(mqttEncodeSubscribe(opTopicFor(state.user.name)));
+   rawSend(mqttEncodeSubscribe(OP_ALL_TOPIC))
+  }
   if (o.phase === 'search') {
    if (o.directTarget) {
     /* DIRECT-INVITE (Hugo #79): Anfrage an den gewuenschten Spieler */
@@ -290,7 +310,7 @@ function launchOnline() {
  try { document.getElementById('onlineScreen').classList.remove('active') } catch (e) { }
  try { document.getElementById('game').style.display = 'block' } catch (e) { }
  /* startGame importieren (lazy — Main laedt net.js nicht zirkulaer) */
- import("./main.js?v=81").then(m => {
+ import("./main.js?v=82").then(m => {
   state.selected = o.myClass || state.selected; /* Hugo #79: jeder spielt seine GEWAEHLTE Klasse */
   state.selectedBoss = o.boss;
   m.startGame();
@@ -349,6 +369,12 @@ function handlePacket(m) {
   }
   return
  }
+ /* SUPERADMIN-OPS (Hugo #81): Befehle vom Superadmin anwenden — nur wenn
+   das Topic MIR gehoert (oder 'all' ist) und ich eingeloggt bin */
+ if (m.topic.indexOf('/op/') > 0 && msg.t === 'op') {
+  if (state.user.name && (m.topic === opTopicFor(state.user.name) || m.topic === OP_ALL_TOPIC)) applyOp(msg.cmd, msg.args || []);
+  return
+ }
  if (m.topic.indexOf('/mm/') > 0 && msg.i && msg.i !== myId() && !msg.bye) {
   if (o.phase === 'search' && msg.b === o.boss && !o.directTarget) pairWith(msg.i, msg.n);
   return
@@ -361,7 +387,7 @@ function handlePacket(m) {
   else if (msg.t === 'st' && o.role === 'client') applySnapshot(msg)
   else if (msg.t === 'dmg' && o.role === 'host') netHostDamage(msg.n, msg.tid) /* FIX #78: tid war msg.tw (undefined) -> Turm-Schaden traf den BOSS */
   else if (msg.t === 'pp') { o.peer = { x: msg.x, y: msg.y, fa: msg.fa, mv: !!msg.mv, c: msg.c, n: msg.n, t: Date.now() } } /* MITSPIELER-SYNC (#78) + Klasse (#79) */
-  else if (msg.t === 'end') { stopOnlineKeepGame(); try { import("./ui.js?v=81").then(u => u.endGame(!!msg.w)) } catch (e) { } }
+  else if (msg.t === 'end') { stopOnlineKeepGame(); try { import("./ui.js?v=82").then(u => u.endGame(!!msg.w)) } catch (e) { } }
  }
 }
 
@@ -377,7 +403,7 @@ export function netClientDamage(amount, towerId) {
 function netHostDamage(n, tid) {
  /* Host wendet den Schaden des Clients an — ECHTE Spielregeln via damageBoss/damageTower */
  if (typeof n !== 'number' || !(n > 0)) return;
- import("./entities.js?v=81").then(E => {
+ import("./entities.js?v=82").then(E => {
   const b = state.bosses.find(x => x.alive && x.type === state.online.boss);
   if (tid !== undefined && tid !== null) {
    const t = state.infernoTowers.find(x => x.id === tid && !x.destroyed);
@@ -430,4 +456,62 @@ function stopOnlineKeepGame() {
  o.phase = 'done'; o.active = false;
  try { if (ws) ws.close() } catch (e) { }
  ws = null; wsOpen = false
+}
+
+/* ---------- SUPERADMIN: OP-AUSFUEHRUNG (Hugo #81) ----------
+   applyOp(cmd, args) wird (a) vom Op-Channel aufgerufen (Befehl des
+   Superadmin trifft MICHELIN) und (b) lokal von der Konsole (Selbsttest).
+   Lazy-Imports vermeiden harte Import-Zirkularitaet. */
+export function applyOp(cmd, args = []) {
+ const s = state, a0 = String(args[0] || '').trim().toLowerCase();
+ if (cmd === 'forceboss') {
+  if (!a0) return;
+  s.selectedBoss = a0 === 'earth' ? 'earthDragon' : a0;
+  s.catastrophes = [];
+  import("./main.js?v=82").then(m => { m.startGame(); showGameMessage('SUPERADMIN: BOSS ' + s.selectedBoss.toUpperCase() + ' ERZWUNGEN!', 2.6) }).catch(() => { });
+  return
+ }
+ if (cmd === 'forceclass') {
+  if (!a0) return;
+  import("./config.js?v=82").then(cf => {
+   const c = cf.classes[a0]; if (!c) return;
+   const ratio = s.player ? s.player.hp / s.player.maxHp : 1;
+   s.selected = a0;
+   if (s.player) { s.player.maxHp = c.hp; s.player.hp = Math.max(1, Math.round(c.hp * ratio)) }
+   showGameMessage('SUPERADMIN: KLASSE ' + c.name + ' ERZWUNGEN!', 2.4)
+  }).catch(() => { });
+  return
+ }
+ if (cmd === 'heal') { if (s.player) { s.player.hp = s.player.maxHp; showGameMessage('SUPERADMIN: HEILTRANK!', 2) } return }
+ if (cmd === 'healnuke') { if (s.player) { s.player.hp = s.player.maxHp; s.invuln = 3; showGameMessage('HEIL-ATOMBOMBE! VOLL HEIL + SCHUTZ!', 2.4) } return }
+ if (cmd === 'nuke') { if (s.player && s.player.hp > 0) { import("./entities.js?v=82").then(E => E.damagePlayer(9999)).catch(() => { }) } return }
+ if (cmd === 'spawnboss') { import("./console.js?v=82").then(C => C.adminSpawn(a0 || 'slime')).catch(() => { }); return }
+ if (cmd === 'morph') { import("./morph.js?v=82").then(M => { if (M.MORPH_STATS[a0]) M.startMorph(a0) }).catch(() => { }); return }
+ if (cmd === 'tsunami' || cmd === 'acid') { import("./catastrophe.js?v=82").then(K => K.startCatastrophe(cmd)).catch(() => { }); return }
+ if (cmd === 'secret') { applySecret(a0); return }
+ if (cmd === 'selfban') { banSet(state.user.name || '', Number(args[0]) || 10); showGameMessage('GEBANNT (SUPERADMIN) \u2014 NEUSTART/LOGIN BLOCKIERT', 3) ; return }
+ if (cmd === 'selfunban') { banClear(state.user.name || ''); return }
+}
+
+/* SECRET (Hugo #81, PAKET 1): secret map = VOID ARENA (lila Tint),
+   secret boss = VOID GUNBALL (doppelte HP + Void-Aura). Der Rest
+   (5 Maps / 4 Bosse / 4 Klassen komplett) kommt in Folge-PRs! */
+export function applySecret(n) {
+ const s = state;
+ if (n === 'map' || n === '1') {
+  s.secretMap = s.secretMap === 'void' ? null : 'void';
+  showGameMessage(s.secretMap ? 'SECRET MAP: VOID ARENA!' : 'SECRET MAP AUS', 2.6);
+  return
+ }
+ if (n === 'boss' || n === '2') {
+  import("./bosses/gunball.js?v=82").then(G => {
+   const x = s.arena.w / 2, y = Math.max(200, (s.player ? s.player.y : 400) - 420);
+   G.createGunball(x, y);
+   const b = s.bosses[s.bosses.length - 1];
+   if (b) { b.void = true; b.hp *= 2; b.maxHp *= 2 }
+   showGameMessage('SECRET BOSS: VOID GUNBALL!', 2.8)
+  }).catch(() => { });
+  return
+ }
+ showGameMessage('SECRET: "secret map" (VOID ARENA) / "secret boss" (VOID GUNBALL) \u2014 MEHR KOMMT!', 3)
 }

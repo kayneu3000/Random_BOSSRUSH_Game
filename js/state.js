@@ -16,6 +16,8 @@ export const state = {
  acidPools: [], miniPlants: [], shockwaves: [], /* PLANT (Hugo #47) */
  vineSweeps: [], craters: [], /* HUGO #49: Ranken-Schwaenge + Schleuder-Krater */
  earthFX: [], /* EARTH DRAGON (Hugo #70): Steine, Risse, Wurzeln, Felsen, Stampfer, Riesenwurzel */
+ catastrophes: [], /* KATASTROPHEN (Hugo #81): Saeureregen + Tsunami (Superadmin) */
+ secretMap: null, /* SECRET MAP (Hugo #81): 'void' = VOID ARENA */
 
  camera: { x: 0, y: 0 },
  keys: {},
@@ -43,6 +45,7 @@ export const state = {
  hardMode: false,
  /* ACCOUNTS (Hugo #79): lokales Account-System (kein Server) */
  user: { name: null, pw: null },
+ superAdmin: false, /* SUPERADMIN (Hugo #81): nur DUDEDUDEDUDE.OFFICIALADMIN */
  online: { active: false, phase: 'off', boss: null, role: null, hard: null, myVote: null, peerVote: null, roomId: null, peerId: null, lastPeer: 0, id: null, peer: null, myClass: null, peerClass: null, myForced: false, peerForced: false, inviteFrom: null, directTarget: null },
  spawnId: 0,
 
@@ -97,6 +100,49 @@ try {
    Stand des Accounts zurueckwechseln (Zweit-Account moeglich).
    HINWEIS: das Passwort liegt im Klartext im localStorage (nur lokal im
    eigenen Browser — dafuer reicht es fuer ein Browser-Spiel). */
+/* ---------- SUPERADMIN (Hugo #81) ----------
+   Der Name DUDEDUDEDUDE.OFFICIALADMIN darf nur EINMAL existieren (das ist
+   Hugo). Vergleich case-insensitive: eine andere Gross-/Kleinschreibung gilt
+   als derselbe Name und wird abgelehnt, wenn der Account schon existiert.
+   Der Superadmin bekommt automatisch die Admin-Card freigeschaltet. */
+export const SUPERADMIN_NAME = 'DUDEDUDEDUDE.OFFICIALADMIN';
+const SUPERADMIN_LOWER = SUPERADMIN_NAME.toLowerCase();
+
+function markSuperAdmin(name) {
+ state.superAdmin = String(name || '').trim().toLowerCase() === SUPERADMIN_LOWER;
+ if (state.superAdmin) state.unlocks.admin = true
+}
+
+/* ---------- BANS (Hugo #81) ----------
+   localStorage bossrushBans: { nameLowercase: bisTimestampMs }. Der Superadmin
+   bannt Namen mit Zeitbestimmung (ban <name> <minuten>); der Ban wird per
+   Op-Channel an den Ziel-Spieler gesendet (best-effort, oeffentlicher Broker)
+   und DORT lokal gespeichert — ein echter Server-Sperre ist ohne Backend
+   nicht moeglich (ehrlich gesagt: client-side). */
+const BAN_KEY = 'bossrushBans';
+function bansRead() { try { const b = JSON.parse(localStorage.getItem(BAN_KEY) || '{}'); return b && typeof b === 'object' ? b : {} } catch (e) { return {} } }
+function bansSave(b) { try { localStorage.setItem(BAN_KEY, JSON.stringify(b)) } catch (e) { } }
+function banUntil(nameLower) { const b = bansRead()[nameLower]; return typeof b === 'number' ? b : 0 }
+export function banSet(name, minutes) {
+ const k = String(name || '').trim().toLowerCase();
+ if (!k) return false;
+ const b = bansRead(); b[k] = Date.now() + Math.max(1, Number(minutes) || 1) * 60000; bansSave(b); return true
+}
+export function banClear(name) {
+ const k = String(name || '').trim().toLowerCase();
+ const b = bansRead();
+ if (b[k] === undefined) return false;
+ delete b[k]; bansSave(b); return true
+}
+function banCheck(name) {
+ const until = banUntil(String(name || '').trim().toLowerCase());
+ if (until > Date.now()) {
+  const min = Math.ceil((until - Date.now()) / 60000);
+  return { ok: false, err: 'GEBANNT (SUPERADMIN) \u2014 NOCH ' + min + ' MINUTEN' }
+ }
+ return null
+}
+
 const ACC_KEY = 'bossrushAccounts', ACC_CUR_KEY = 'bossrushCurrentUser';
 const SNAKE_BEST_KEY = 'bossrushSnakeBest', PK_BEST_KEY = 'bossrushParkourBest';
 const FRESH_UNLOCK = { healer: false, ember: false, gunner: false, whip: false, sauger: false, snakeGame: false, parkour: false };
@@ -127,8 +173,12 @@ export function accountCreate(name, pw) {
  name = String(name || '').trim(); pw = String(pw || '');
  if (!name) return { ok: false, err: 'BITTE EINEN USERNAMEN EINGEBEN' };
  if (pw.length <= 8) return { ok: false, err: 'PASSWORT MUSS UEBER 8 ZEICHEN HABEN' };
+ const banned = banCheck(name); if (banned) return banned;
  const accs = accountsRead();
- if (accs[name]) return { ok: false, err: 'DEN USERNAMEN GIBT ES SCHON' };
+ /* HUGO #81: Duplikat-Check jetzt CASE-INSENSITIVE — 'hugo' und 'HUGO'
+   sind derselbe Name, der Admin-Name kann sich nicht 2x einschleichen */
+ const lower = name.toLowerCase();
+ if (Object.keys(accs).some(n => n.toLowerCase() === lower)) return { ok: false, err: 'DEN USERNAMEN GIBT ES SCHON' };
  const first = Object.keys(accs).length === 0; /* erster Account uebernimmt den bisherigen Fortschritt */
  accs[name] = {
   pw,
@@ -139,17 +189,24 @@ export function accountCreate(name, pw) {
  try { localStorage.setItem(ACC_KEY, JSON.stringify(accs)); localStorage.setItem(ACC_CUR_KEY, name) } catch (e) { return { ok: false, err: 'SPEICHER NICHT VERFUEGBAR' } }
  if (!first) accountApply(accs[name]);
  state.user.name = name; state.user.pw = pw;
+ markSuperAdmin(name);
  return { ok: true }
 }
 
 export function accountLogin(name, pw) {
  name = String(name || '').trim(); pw = String(pw || '');
  const accs = accountsRead();
- if (!accs[name]) return { ok: false, err: 'DEN ACCOUNT GIBT ES NICHT' };
- if (accs[name].pw !== pw) return { ok: false, err: 'FALSCHES PASSWORT' };
+ /* HUGO #81: Login case-insensitive — der GESPEICHERTE Name ist kanonisch */
+ const key = Object.keys(accs).find(n => n.toLowerCase() === name.toLowerCase());
+ if (!key) return { ok: false, err: 'DEN ACCOUNT GIBT ES NICHT' };
+ if (!accs[key]) return { ok: false, err: 'DEN ACCOUNT GIBT ES NICHT' };
+ if (accs[key].pw !== pw) return { ok: false, err: 'FALSCHES PASSWORT' };
+ const banned = banCheck(key); if (banned) return banned;
+ name = key; /* kanonischer Name */
  accountApply(accs[name]);
  try { localStorage.setItem(ACC_CUR_KEY, name) } catch (e) { }
  state.user.name = name; state.user.pw = pw;
+ markSuperAdmin(name);
  return { ok: true }
 }
 
@@ -171,6 +228,6 @@ try {
  const cu = localStorage.getItem(ACC_CUR_KEY);
  if (cu) {
   const accs = accountsRead();
-  if (accs[cu]) { accountApply(accs[cu]); state.user.name = cu; state.user.pw = accs[cu].pw }
+  if (accs[cu]) { accountApply(accs[cu]); state.user.name = cu; state.user.pw = accs[cu].pw; markSuperAdmin(cu) }
  }
 } catch (e) { }

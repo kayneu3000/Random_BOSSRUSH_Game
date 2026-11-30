@@ -2174,7 +2174,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81)/.test(html), 'Build-Marker 70-81');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82)/.test(html), 'Build-Marker 70-82');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2209,7 +2209,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 81'), 'Build-Marker 81');
+  assert.ok(html.includes('SNAKE-EDITON 82'), 'Build-Marker 82');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2454,7 +2454,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 81'), 'Build-Marker 81');
+  assert.ok(html.includes('SNAKE-EDITON 82'), 'Build-Marker 82');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -2790,4 +2790,187 @@ test('MOBILE #81: kleinerer Joystick + kleinere Bossleiste + kompaktere UI (max-
   assert.ok(b.includes('.bossHP{height:9px}'), 'Bossleiste schmaler (9px, vorher 13px)');
   assert.ok(b.includes('.mainButton{font-size:13px'), 'Buttons kleiner');
   assert.ok(b.includes('.hudBox{padding:6px 9px'), 'HUD kompakter');
+});
+
+/* ===== HUGO #81: SUPERADMIN (DUDEDUDEDUDE.OFFICIALADMIN) + BANS + KATASTROPHEN + SECRETS ===== */
+
+test('SUPERADMIN #81: Admin-Name ist EINMALIG (case-insensitive), Flag + Auto-Admin-Card', async () => {
+  const S = await import(vv('../js/state.js'));
+  const ok = S.accountCreate('DUDEDUDEDUDE.OFFICIALADMIN', 'superadminpw1');
+  assert.equal(ok.ok, true, 'Hugo darf den Namen EINMAL erstellen');
+  assert.equal(S.state.superAdmin, true, 'superAdmin-Flag gesetzt');
+  assert.equal(S.state.unlocks.admin, true, 'Admin-Card automatisch frei');
+  /* Case-Variante unter anderem Passwort -> abgelehnt (nur einer!) */
+  const dupe = S.accountCreate('dudedudedude.officialadmin', 'anderespasswort');
+  assert.equal(dupe.ok, false, 'Case-Variante des Admin-Namens verboten');
+  assert.ok(dupe.err.includes('SCHON'), 'Fehler: Namen gibt es schon');
+  /* normaler Account -> KEIN superAdmin */
+  const norm = S.accountCreate('NORMALERHELD', 'normalespw123');
+  assert.equal(norm.ok, true);
+  assert.equal(S.state.superAdmin, false, 'normale User sind kein Superadmin');
+  /* Login als Superadmin setzt das Flag wieder */
+  const li = S.accountLogin('DUDEDUDEDUDE.OFFICIALADMIN', 'superadminpw1');
+  assert.equal(li.ok, true);
+  assert.equal(S.state.superAdmin, true, 'Login stellt Superadmin-Flag wieder her');
+  const li2 = S.accountLogin('NORMALERHELD', 'normalespw123');
+  assert.equal(li2.ok, true);
+  assert.equal(S.state.superAdmin, false);
+});
+
+test('SUPERADMIN #81: Duplikat-Check CASE-INSENSITIVE (hugo vs HUGO)', async () => {
+  const S = await import(vv('../js/state.js'));
+  const r1 = S.accountCreate('CaseTestName', 'casepw12345');
+  assert.equal(r1.ok, true);
+  const r2 = S.accountCreate('casetestname', 'anderespw123');
+  assert.equal(r2.ok, false, 'andere Gross-/Kleinschreibung = derselbe Name');
+});
+
+test('SUPERADMIN #81: BANS — ban <name> <minuten> blockt Login/Erstellen, unban + Ablauf', async () => {
+  const S = await import(vv('../js/state.js'));
+  S.accountCreate('Banmich', 'banpw123456');
+  const { banSet, banClear } = S;
+  assert.equal(banSet('Banmich', 5), true, 'Ban gesetzt');
+  const banned = S.accountLogin('Banmich', 'banpw123456');
+  assert.equal(banned.ok, false, 'gebannter Name kann sich NICHT einloggen');
+  assert.ok(banned.err.includes('GEBANNT'), 'Fehler nennt den Ban');
+  assert.ok(banned.err.includes('MINUTEN'), 'Fehler nennt die Restzeit');
+  const banned2 = S.accountCreate('Banmich', 'xx');
+  assert.equal(banned2.ok, false, 'gebannter Name kann keinen Account erstellen');
+  assert.equal(banClear('banmich'), true, 'unban (case-insensitive)');
+  const ok = S.accountLogin('BANMICH', 'banpw123456');
+  assert.equal(ok.ok, true, 'nach unban wieder einloggen');
+  /* abgelaufener Ban (Vergangenheit) blockt NICHT */
+  const bans = JSON.parse(localStorage.getItem('bossrushBans'));
+  bans.altaccount = Date.now() - 1000;
+  localStorage.setItem('bossrushBans', JSON.stringify(bans));
+  const r = S.accountLogin('AltAccount', 'wasauchimmer');
+  assert.equal(r.ok, false, 'Account existiert nicht, aber: kein Ban-Fehler');
+  assert.ok(!r.err.includes('GEBANNT'), 'abgelaufener Ban blockt nicht');
+  banClear('AltAccount');
+});
+
+test('SUPERADMIN #81: Op-Channel — netOp sendet an op/<name-lower> und op/all (FakeWS)', async () => {
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.user.name = 'DUDEDUDEDUDE.OFFICIALADMIN';
+  state.online.id = 'aaaaaa';
+  N.startOnline('slime');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  assert.equal(N.netOp('FremderSpieler', 'heal', []), true);
+  assert.equal(N.netOp('all', 'nuke', []), true);
+  assert.equal(N.netOp('', 'heal'), false, 'leerer Target -> abgelehnt');
+  const all = ws.sent.map(b => N.mqttParse(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b)).flat();
+  const ops = all.map(m => ({ topic: m.topic, p: JSON.parse(m.payload) })).filter(x => x.p.t === 'op');
+  assert.ok(ops.some(x => x.topic === 'bossrush79/op/fremderspieler' && x.p.cmd === 'heal'), 'Op an Spieler-Topic (lowercase)');
+  assert.ok(ops.some(x => x.topic === 'bossrush79/op/all' && x.p.cmd === 'nuke'), 'Op an op/all');
+  N.stopOnline();
+  state.user.name = null;
+});
+
+test('SUPERADMIN #81: applyOp — heal/healnuke/nuke/forceclass wirken auf den Spieler', async () => {
+  const N = await import(vv('../js/net.js'));
+  state.selected = 'faust';
+  state.selectedBoss = 'slime';
+  startGame();
+  const p = state.player;
+  p.hp = 20; p.maxHp = 100; state.invuln = 0;
+  N.applyOp('heal');
+  assert.equal(p.hp, 100, 'heil = volle HP (Heiltrank)');
+  p.hp = 30;
+  N.applyOp('healnuke');
+  assert.equal(p.hp, 100, 'Heil-Atombombe heilt voll');
+  assert.ok(state.invuln > 0, 'Heil-Atombombe gibt kurzen Schutz');
+  /* forceclass: Klasse zwangsweise wechseln (HP-Verhaeltnis bleibt) */
+  await N.applyOp('forceclass', ['tank']);
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  assert.equal(state.selected, 'tank', 'forceclass setzt die Klasse');
+  assert.equal(state.player.maxHp, 350, 'Tank-HP uebernommen');
+  assert.equal(state.player.hp, 350, 'healnuke hatte auf 100/100 geheilt -> Verhaeltnis 1:1');
+  state.superAdmin = false; state.selected = 'faust';
+});
+
+test('SUPERADMIN #81: Ban per Op-Channel (selfban) — Ziel bannt sich selbst', async () => {
+  const N = await import(vv('../js/net.js'));
+  const S = await import(vv('../js/state.js'));
+  state.user.name = 'OpZielSpieler';
+  N.applyOp('selfban', [7]);
+  const bans = JSON.parse(localStorage.getItem('bossrushBans'));
+  assert.ok(bans.opzielspieler > Date.now(), 'Ban im localStorage des ZIELS');
+  const r = S.accountLogin('OpZielSpieler', 'wasauchimmer');
+  assert.equal(r.ok, false, 'ohne Account eh kein Login (Ban-Eintrag oben geprueft)');
+  S.banClear('OpZielSpieler');
+  state.user.name = null;
+});
+
+test('KATASTROPHEN #81: Saeureregen spawnt acidrain-Blobs, Tsunami rollt + trifft mit Rueckstoss', async () => {
+  const K = await import(vv('../js/catastrophe.js'));
+  state.selected = 'faust';
+  state.selectedBoss = 'slime';
+  startGame();
+  state.catastrophes = []; state.enemyProjectiles = [];
+  K.startCatastrophe('acid');
+  assert.equal(state.catastrophes.length, 1, 'Saeureregen aktiv');
+  assert.equal(state.catastrophes[0].kind, 'acid');
+  K.updateCatastrophes(.5);
+  assert.ok(state.enemyProjectiles.some(p => p.type === 'acidrain'), 'Saeure-Blobs fallen');
+  /* Ablauf: nach 12s ist Schluss */
+  state.catastrophes[0].t = .01;
+  K.updateCatastrophes(.5);
+  assert.equal(state.catastrophes.length, 0, 'Saeureregen endet');
+  /* Tsunami: Welle startet weit weg und rollt auf den Spieler zu */
+  state.player.x = state.arena.w / 2; state.player.y = 500;
+  const hp0 = state.player.hp;
+  K.startCatastrophe('tsunami');
+  const wave = state.catastrophes.find(c => c.kind === 'tsunami');
+  assert.ok(wave, 'Tsunami aktiv');
+  const x0 = wave.x;
+  K.updateCatastrophes(1);
+  assert.ok(Math.abs(wave.x - x0) > 100, 'Welle bewegt sich (entweichbar: langsamer als der Spieler)');
+  /* Welle an den Spieler heransetzen (dir<0: Front ist links) -> Treffer */
+  wave.x = state.player.x - 30; wave.dir = -1; wave.hitCd = 0;
+  K.updateCatastrophes(.02);
+  assert.ok(state.player.hp < hp0, 'Tsunami macht Schaden');
+  assert.ok(state.player.flingT > 0 && state.player.flingX !== 0, 'Rueckstoss vom Tsunami');
+  /* Welle hinterlaeuft und verschwindet (dir=-1: raus ueber die linke Kante) */
+  wave.x = -500; wave.done = false;
+  K.updateCatastrophes(.02);
+  assert.equal(state.catastrophes.filter(c => c.kind === 'tsunami').length, 0, 'Welle ist durchgelaufen');
+  state.catastrophes = []; state.enemyProjectiles = [];
+});
+
+test('SECRETS #81 (Paket 1): PHANTOM + TITAN in der Config, VOID-SECRET-Schalter im state', async () => {
+  const C = await import(vv('../js/config.js'));
+  assert.ok(C.SECRET_CLASSES.includes('phantom') && C.SECRET_CLASSES.includes('titan'), '2 Secret-Klassen');
+  assert.equal(C.classes.phantom.name, 'PHANTOM');
+  assert.equal(C.classes.titan.name, 'TITAN');
+  assert.ok(C.classes.phantom.speed > C.classes.titan.speed, 'PHANTOM schnell, TITAN langsam');
+  assert.ok(C.classes.titan.hp > C.classes.phantom.hp, 'TITAN viel HP, PHANTOM wenig');
+  assert.ok(!C.SECRET_CLASSES.includes('faust'), 'faust ist keine Secret-Klasse');
+});
+
+test('SECRETS #81: Konsole verbietet Secret-Klassen ohne Superadmin (Guard in cmdClass)', async () => {
+  const src = await import('node:fs').then(f => f.readFileSync(new URL('../js/console.js', import.meta.url), 'utf8'));
+  assert.ok(src.includes('SECRET_CLASSES.includes(c)&&!s.superAdmin'), 'Secret-Klassen nur mit superAdmin-Flag');
+  const usrc = await import('node:fs').then(f => f.readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8'));
+  assert.ok(usrc.includes('state.superAdmin'), 'ui.js nutzt das superAdmin-Flag (Badge + Klassen)');
+  const nsrc = await import('node:fs').then(f => f.readFileSync(new URL('../js/net.js', import.meta.url), 'utf8'));
+  assert.ok(nsrc.includes("'/op/'"), 'Op-Topics im Netz-Code');
+});
+
+test('SUPERADMIN #81: Online-Klassenwahl zeigt Secret-Klassen NUR dem Superadmin', async () => {
+  const U = await import(vv('../js/ui.js'));
+  const box = document.getElementById('onlineClassBtns');
+  state.superAdmin = false;
+  U.showClassPick();
+  const normalCount = box.children.length;
+  assert.ok(normalCount >= 1, 'Klassen-Buttons existieren');
+  state.superAdmin = true;
+  U.showClassPick();
+  const superCount = box.children.length;
+  assert.equal(superCount, normalCount + 2, 'genau PHANTOM + TITAN kommen dazu');
+  assert.ok(box.children.some(c => String(c.textContent).includes('PHANTOM')), 'PHANTOM-Button da');
+  assert.ok(box.children.some(c => String(c.textContent).includes('TITAN')), 'TITAN-Button da');
+  state.superAdmin = false;
 });
