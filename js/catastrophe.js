@@ -6,9 +6,9 @@
      Spieler ist SCHNELLER als die Welle und kann wegrennen; ein Kontakt gibt
      Schaden + Rueckstoss (Knockback), danach klebt man nicht daran (Hit-CD).
    Update: main.js update() -> updateCatastrophes(dt). Rendering: render.js. */
-import { state } from "./state.js?v=82";
-import { showGameMessage } from "./ui.js?v=82";
-import { damagePlayer } from "./entities.js?v=82";
+import { state } from "./state.js?v=83";
+import { showGameMessage } from "./ui.js?v=83";
+import { damagePlayer } from "./entities.js?v=83";
 
 const ACID_DURATION = 12, ACID_EVERY = .16, ACID_SPEED = 230, ACID_R = 18, ACID_DMG = 15;
 const TSUNAMI_SPEED = 250, TSUNAMI_DMG = 30, TSUNAMI_W = 90;
