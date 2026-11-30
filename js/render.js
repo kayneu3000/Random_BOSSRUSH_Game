@@ -1,8 +1,8 @@
-import { state } from "./state.js?v=72";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=72";
-import { ctx, canvas } from "./canvas.js?v=72";
-import { rayMapLength } from "./utils.js?v=72";
-import { headRadiusOf } from "./bosses/snake.js?v=72";
+import { state } from "./state.js?v=79";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=79";
+import { ctx, canvas } from "./canvas.js?v=79";
+import { rayMapLength } from "./utils.js?v=79";
+import { headRadiusOf } from "./bosses/snake.js?v=79";
 
 function drawBackground(){
  const s=state;
@@ -897,24 +897,37 @@ export function facingViewOf(angle){
  return Math.max(-1,Math.min(1,Math.sin(angle)))
 }
 
-/* ONLINE CO-OP (Hugo #78): der MITSPIELER als durchsichtiger Geist —
-   Position kommt via pp-Paket (netTick, alle 0.12s), 4s Gueltigkeit. */
+/* ONLINE CO-OP (Hugo #79): der MITSPIELER als ECHTE KLASSENFIGUR (kein Geist
+   mehr!) — Klasse + Name kommen via pp-Paket (netTick, alle 0.12s), 4s
+   Gueltigkeit. SMOOTHING: die Position zieht sanft nach (Lerp .22 pro Frame),
+   damit er nicht wie buggend teleportiert. */
+const PEER_CLASS_COLORS={faust:'#e8b98a',archer:'#28b78b',tank:'#778b9c',sword:'#c4d8e9',assassin:'#7254bd',healer:'#38a0ff',ember:'#f16a21',gunner:'#b58aff',whip:'#1e6b24',sauger:'#3fae49'};
 function drawPeerPlayer(){
  const s=state,pr=s.online&&s.online.peer;
  if(!pr||!s.player)return;
  if(Date.now()-(pr.t||0)>4000)return;
- ctx.save();ctx.translate(pr.x,pr.y);
- ctx.globalAlpha=.82;
- ctx.shadowColor='#37e0ff';ctx.shadowBlur=14;
- ctx.fillStyle='#0f4a63';
- ctx.beginPath();ctx.arc(0,0,17,0,Math.PI*2);ctx.fill();
- ctx.shadowBlur=0;
- ctx.strokeStyle='#37e0ff';ctx.lineWidth=3;ctx.stroke();
+ if(pr.sx===undefined||!Number.isFinite(pr.sx)){pr.sx=pr.x;pr.sy=pr.y}
+ pr.sx+=(pr.x-pr.sx)*.22;pr.sy+=(pr.y-pr.sy)*.22; /* sanftes Nachziehen */
+ const cls=pr.c||'faust',col=PEER_CLASS_COLORS[cls]||'#37e0ff';
  const ang=Number.isFinite(pr.fa)?pr.fa:0; /* Blickrichtung des Mitspielers */
- ctx.fillStyle='#aef2ff';
- ctx.beginPath();ctx.arc(Math.cos(ang)*9,Math.sin(ang)*9,5,0,Math.PI*2);ctx.fill();
+ ctx.save();ctx.translate(pr.sx,pr.sy);
+ /* Schatten wie beim eigenen Spieler */
+ ctx.fillStyle='#07121e99';
+ ctx.beginPath();ctx.ellipse(0,9,20,9,0,0,Math.PI*2);ctx.fill();
+ /* Koerper in Klassenfarbe + dunkler Rand — SOLID, kein Alpha-Geist */
+ ctx.fillStyle=col;
+ ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#0a1c2e';ctx.lineWidth=2.5;ctx.stroke();
+ /* Gesicht in Blickrichtung (wie facingView, vereinfacht) */
+ ctx.fillStyle='#0a1c2e';
+ ctx.beginPath();ctx.arc(Math.cos(ang)*7,Math.sin(ang)*7-2,3.4,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.arc(Math.cos(ang)*7-Math.sin(ang)*5.5,Math.sin(ang)*7+Math.cos(ang)*5.5-2,2.2,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+ /* Label: Name + Klassenname des Mitspielers */
+ const label=(pr.n||'MITSPIELER').toUpperCase()+' \u00b7 '+cls.toUpperCase();
+ ctx.save();
  ctx.fillStyle='#7fe8ff';ctx.font='bold 11px system-ui,sans-serif';ctx.textAlign='center';
- ctx.fillText('MITSPIELER',0,-26);
+ ctx.fillText(label,pr.sx,pr.sy-26);
  ctx.restore();
 }
 

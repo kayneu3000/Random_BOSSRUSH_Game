@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=72";
-import { ADMIN_UNLOCK_CODE } from "./config.js?v=72";
-import { toggleMute, sfx } from "./audio.js?v=72";
-import { state } from "./state.js?v=72";
-import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=72";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=72";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=72";
-import { startOnline, sendVote, stopOnline } from "./net.js?v=72"; /* ONLINE CO-OP (Hugo #75) */
+import { $ } from "./utils.js?v=79";
+import { ADMIN_UNLOCK_CODE, classes } from "./config.js?v=79";
+import { toggleMute, sfx } from "./audio.js?v=79";
+import { state, accountCreate, accountLogin, accountSync } from "./state.js?v=79";
+import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=79";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=79";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=79";
+import { startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=79"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -18,9 +18,13 @@ function saveUnlocks() {
   delete persist.admin;
   localStorage.setItem(SAVE_KEY, JSON.stringify(persist))
  } catch (e) { /* Speicher nicht verfügbar */ }
+ accountSync() /* ACCOUNTS (Hugo #79): Fortschritt auch in den Account schreiben */
 }
 
 export function loadUnlocks() {
+ /* ACCOUNTS (Hugo #79): wenn ein Account geladen ist, stehen die
+    Freischaltungen schon im state (Profil) — NICHT nochmal global drueberbuegeln */
+ if (state.user && state.user.name) { state.unlocks.admin = false; return }
  try {
   const raw = localStorage.getItem(SAVE_KEY);
   if (raw) Object.assign(state.unlocks, JSON.parse(raw))
@@ -51,12 +55,14 @@ export function applyUnlocksToUI() {
  /* SLIME-PARKOUR + SNAKE-SPIEL (Hugo #60/#61): Lobby-Buttons erst nach den Siegen */
  try { $('pkEnter').style.display = state.unlocks.parkour ? 'block' : 'none' } catch (e) { }
  try { $('sgEnter').style.display = state.unlocks.snakeGame ? 'block' : 'none' } catch (e) { }
- /* ONLINE CO-OP (Hugo #75): ONLINE-Button nur bei Bossen, die du schon geschafft hast */
- for (const selId of Object.keys(BOSS_OF)) {
-  try {
-   const on = $(selId.replace('select', 'online'));
-   if (on) on.style.display = state.beaten[BOSS_OF[selId]] ? 'block' : 'none'
-  } catch (e) { }
+ /* ONLINE CO-OP (Hugo #79): ONLINE-Button an JEDEM Boss, IMMER sichtbar.
+    FIX: frueher replace('select','online') -> 'onlineBoss' (existiert nicht!) —
+    deshalb fehlte der ONLINE-Button beim Slime. Jetzt explizite Map.
+    (Solange man den Boss NICHT geschafft hat, wird online automatisch
+    NUR HARD mode gespielt — net.js: myForced = !state.beaten[boss].) */
+ const ONLINE_OF = { selectBoss: 'onlineSlime', selectDragon: 'onlineDragon', selectGunball: 'onlineGunball', selectShadow: 'onlineShadow', selectSnake: 'onlineSnake', selectPlant: 'onlinePlant', selectEarth: 'onlineEarth' };
+ for (const onId of Object.values(ONLINE_OF)) {
+  try { $(onId).style.display = 'block' } catch (e) { }
  }
  if (state.unlocks.healer) $('healerCard').classList.add('healerUnlocked'); /* HEALER BLAU (Hugo #57) */
  if (state.unlocks.ember) $('emberCard').classList.add('emberUnlocked');
@@ -202,7 +208,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=72").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=79").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -239,13 +245,77 @@ export function endGame(win) {
  } else setMultiline($('overlayText'), win ? 'Der Boss wurde besiegt!' : 'Der Boss hat dich besiegt. Versuche es erneut!');
  applyUnlocksToUI();
  saveUnlocks();
+ accountSync(); /* ACCOUNTS (Hugo #79): Sieg auch im Account speichern */
  $('resume').style.display = 'none'
+}
+
+/* ACCOUNTS (Hugo #79): vor der Lobby muss ein Account existieren —
+   sonst kommt zuerst der ACCOUNT-Screen (erstellen oder einloggen) */
+function enterLobby() {
+ if (state.user && state.user.name) showScreen('lobby');
+ else showScreen('accountScreen')
 }
 
 export function backToLobby() {
  state.gameRunning = false; $('overlay').style.display = 'none';
  state.kills = 0; $('kills').textContent = '0 besiegt';
- showScreen('lobby')
+ enterLobby()
+}
+
+/* ---------- ONLINE-SCREEN-ANSICHTEN (Hugo #79) ---------- */
+const BOSS_NAMES_UI = { slime: 'SLIME', dragon: 'DRACHE', gunball: 'GUNBALL', shadow: 'SCHATTEN', snake: 'SNAKE', plant: 'PFLANZE', earthDragon: 'ERDDRACHE' };
+
+/* ONLINE-Druck: es wird noch NICHT gesucht — erst Auswahl (zufaellig / Spieler eingeben) */
+export function showOnlineSetup(boss) {
+ state.selectedBoss = boss;
+ try { $('onlineBossLabel').textContent = 'ONLINE: ' + (BOSS_NAMES_UI[boss] || String(boss).toUpperCase()) } catch (e) { }
+ showOnlineHome();
+ showScreen('onlineScreen')
+}
+
+export function showOnlineHome() {
+ try { $('onlineHome').style.display = 'block' } catch (e) { }
+ try { $('onlineClassPick').style.display = 'none' } catch (e) { }
+ try { $('onlineInviteAsk').style.display = 'none' } catch (e) { }
+ try { $('voteNormal').style.display = 'none' } catch (e) { }
+ try { $('voteHard').style.display = 'none' } catch (e) { }
+ try { $('onlineStatus').textContent = 'WIE WILLST DU SUCHEN?' } catch (e) { }
+}
+
+/* Einkommende Anfrage (Direct-Invite): annehmen oder ablehnen */
+export function showInviteAsk(name, boss) {
+ try { $('onlineHome').style.display = 'none' } catch (e) { }
+ try { $('onlineClassPick').style.display = 'none' } catch (e) { }
+ try { $('onlineInviteAsk').style.display = 'flex' } catch (e) { }
+ try { $('onlineBossLabel').textContent = 'ANFRAGE VON ' + String(name || 'SPIELER').toUpperCase() + ' — ' + (BOSS_NAMES_UI[boss] || String(boss || '').toUpperCase()) } catch (e) { }
+ try { $('onlineStatus').textContent = String(name || 'SPIELER').toUpperCase() + ' WILL MIT DIR DEN BOSS MACHEN!' } catch (e) { }
+ showScreen('onlineScreen')
+}
+
+/* KLASSEN-PHASE (Hugo #79): Klasse waehlen — faust IMMER, plus alle
+   freigeschalteten Klassen. Der Mitspieler sieht die Wahl live. */
+export function showClassPick() {
+ try { $('onlineHome').style.display = 'none' } catch (e) { }
+ try { $('onlineInviteAsk').style.display = 'none' } catch (e) { }
+ try { $('onlineClassPick').style.display = 'block' } catch (e) { }
+ try { $('voteNormal').style.display = 'none' } catch (e) { }
+ try { $('voteHard').style.display = 'none' } catch (e) { }
+ const box = $('onlineClassBtns');
+ if (!box) return;
+ while (box.firstChild) box.removeChild(box.firstChild);
+ const unlocked = ['faust'].concat(Object.keys(state.unlocks).filter(k => state.unlocks[k] && classes[k]));
+ for (const cls of unlocked) {
+  const b = document.createElement('button');
+  b.className = 'mainButton onlineClassBtn';
+  b.textContent = (classes[cls].icon || '') + ' ' + classes[cls].name;
+  b.onclick = () => { showClassPickDone(cls); sendClass(cls) };
+  box.appendChild(b)
+ }
+}
+
+function showClassPickDone(cls) {
+ try { $('onlineClassPick').style.display = 'none' } catch (e) { }
+ try { $('onlineStatus').textContent = 'DEINE KLASSE: ' + classes[cls].name + ' — WARTE AUF DEN ANDEREN ...' } catch (e) { }
 }
 
 // Schreibt einen Text nur, wenn er sich wirklich geaendert hat (kein DOM-Churn).
@@ -353,19 +423,39 @@ export function attachUI({ startGame }) {
   if (!state.unlocks.sauger) return;
   state.selectedBoss = 'earthDragon'; showScreen('classScreen')
  };
- /* ONLINE CO-OP (Hugo #75): ONLINE-Buttons + Vote + Verlassen */
+ /* ONLINE CO-OP (Hugo #79): ONLINE-Button zeigt ERST die Auswahl
+    (zufaellig / Spieler eingeben) — gesucht wird noch NICHT! */
  const ONLINE_BTN = { onlineShadow: 'shadow', onlineSlime: 'slime', onlineDragon: 'dragon', onlineGunball: 'gunball', onlineSnake: 'snake', onlinePlant: 'plant', onlineEarth: 'earthDragon' };
  for (const [btnId, boss] of Object.entries(ONLINE_BTN)) {
   const el = $(btnId);
-  if (el) el.onclick = () => { state.selectedBoss = boss; showScreen('onlineScreen'); startOnline(boss) }
+  if (el) el.onclick = () => showOnlineSetup(boss)
  }
+ try {
+  $('onlineRandom').onclick = () => startOnline(state.selectedBoss, { mode: 'random' })
+ } catch (e) { }
+ try {
+  $('onlineInvite').onclick = () => {
+   const inp = $('onlinePlayerInput');
+   requestPlayer(inp ? inp.value : '', state.selectedBoss)
+  }
+ } catch (e) { }
+ try { $('onlineAccept').onclick = () => acceptInvite() } catch (e) { }
+ try { $('onlineDecline').onclick = () => declineInvite() } catch (e) { }
  try { $('voteNormal').onclick = () => sendVote(false) } catch (e) { }
  try { $('voteHard').onclick = () => sendVote(true) } catch (e) { }
- try { $('onlineLeave').onclick = () => { stopOnline(); showScreen('lobby') } } catch (e) { }
+ try { $('onlineLeave').onclick = () => { stopOnline(); enterLobby() } } catch (e) { }
+ /* ACCOUNTS (Hugo #79): Account erstellen / einloggen */
+ try {
+  $('accCreate').onclick = () => doAccount(accountCreate($('accUser').value, $('accPass').value))
+ } catch (e) { }
+ try {
+  $('accLogin').onclick = () => doAccount(accountLogin($('accUser').value, $('accPass').value))
+ } catch (e) { }
  $('muteBtn').onclick = () => { $('muteBtn').textContent = toggleMute() ? '\U0001F507' : '\U0001F50A' };
  $('tutStart').onclick = () => { state.selectedBoss = 'shadow'; state.selected = 'faust'; state.adminMode = false; state.isAdmin = false; startGame() };
- $('tutSkip').onclick = () => { try { localStorage.setItem('bossrushTutorial', 'done') } catch (e) { } showScreen('lobby') };
- $('backLobby').onclick = () => showScreen('lobby');
+ /* ACCOUNTS (Hugo #79): "ich kenne das Spiel schon" -> zuerst ACCOUNT-Screen */
+ $('tutSkip').onclick = () => { try { localStorage.setItem('bossrushTutorial', 'done') } catch (e) { } enterLobby() };
+ $('backLobby').onclick = () => enterLobby();
 
  document.querySelectorAll('.classCard').forEach(card => card.onclick = () => {
   const dc = card.dataset.class;
@@ -387,6 +477,8 @@ export function attachUI({ startGame }) {
  });
 
  $('startGame').onclick = startGame;
+ /* ACCOUNTS (Hugo #79): auf eingehende ONLINE-Anfragen hoeren (wenn eingeloggt) */
+ try { netListenForInvites() } catch (e) { }
  $('pkEnter').onclick = () => { try { showScreen('parkourScreen'); startParkour() } catch (e) { } }; /* SLIME-PARKOUR (Hugo #60) */
  $('sgEnter').onclick = () => { try { showScreen('snakeGameScreen'); startSnakeGame() } catch (e) { } }; /* SNAKE-SPIEL (Hugo #61) */
  $('pauseBtn').onclick = () => setPause(true);
@@ -395,6 +487,18 @@ export function attachUI({ startGame }) {
  $('toLobby').onclick = backToLobby;
 
  if (!localStorage.getItem('bossrushTutorial')) showScreen('tutScreen');
+}
+
+/* ACCOUNTS (Hugo #79): Ergebnis von erstellen/einloggen zeigen + Lobby freischalten */
+function doAccount(res) {
+ try {
+  const msg = $('accMsg');
+  if (!res.ok) { if (msg) msg.textContent = res.err || 'FEHLER'; return }
+  if (msg) msg.textContent = state.user.name ? 'OK, ' + state.user.name.toUpperCase() + '!' : '';
+  applyUnlocksToUI();
+  try { netListenForInvites() } catch (e) { }
+  showScreen('lobby')
+ } catch (e) { }
 }
 
 // Diagnose-Banner: zeigt JS-Fehler ALLES visible an (auch wenn Safari e.message
