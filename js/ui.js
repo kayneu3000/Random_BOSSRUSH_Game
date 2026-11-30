@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=82";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=82";
-import { toggleMute, sfx } from "./audio.js?v=82";
-import { state, accountCreate, accountLogin, accountSync } from "./state.js?v=82";
-import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=82";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=82";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=82";
-import { startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=82"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=83";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=83";
+import { toggleMute, sfx } from "./audio.js?v=83";
+import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=83";
+import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=83";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=83";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=83";
+import { netOp, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=83"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -70,6 +70,20 @@ export function applyUnlocksToUI() {
  $('selectSnake').classList.toggle('snakeLocked', !(state.unlocks.healer && state.unlocks.ember && state.unlocks.gunner));
 }
 
+/* SUPERADMIN-BROADCAST (Hugo #82): Nachricht erscheint UNTEN bei ALLEN
+   Spielern — egal ob Lobby, Screen oder Kampf (position:fixed-Banner). */
+let opBannerTimer = 0;
+export function showOpBanner(text) {
+ try {
+  const el = document.getElementById('opBanner');
+  if (!el) return;
+  el.textContent = String(text || '').slice(0, 140);
+  el.style.display = 'block';
+  if (opBannerTimer) clearTimeout(opBannerTimer);
+  opBannerTimer = setTimeout(() => { el.style.display = 'none' }, 6000)
+ } catch (e) { }
+}
+
 export function showScreen(id) {
  document.querySelectorAll('.screen').forEach(x => x.classList.remove('active'));
  $('game').style.display = 'none';
@@ -79,6 +93,8 @@ export function showScreen(id) {
   /* SPIELERNAME in der Lobby (Hugo #81) */
   /* SUPERADMIN (Hugo #81): Kronen-Badge hinter dem Namen */
   try { $('lobbyUserName').textContent = state.user.name ? 'SPIELER: ' + state.user.name.toUpperCase() + (state.superAdmin ? ' \ud83d\udc51' : '') : 'NICHT EINGELOGGT' } catch (e) { }
+  /* SUPERADMIN COMMANDS (Hugo #82): Lobby-Button nur fuer DUDEDUDEDUDE */
+  try { $('commandsBtn').style.display = state.superAdmin ? 'block' : 'none' } catch (e) { }
  }
  if (id === 'classScreen') {
   $('classScreen').classList.toggle('slimeTheme', state.selectedBoss === 'slime');
@@ -213,7 +229,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=82").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=83").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -461,6 +477,46 @@ export function attachUI({ startGame }) {
  try { $('voteNormal').onclick = () => sendVote(false) } catch (e) { }
  try { $('voteHard').onclick = () => sendVote(true) } catch (e) { }
  try { $('onlineLeave').onclick = () => { stopOnline(); enterLobby() } } catch (e) { }
+ /* ===== SUPERADMIN COMMANDS (Hugo #82): Lobby-Panel ===== */
+ try {
+  const cmdNote = t => { const el = $('cmdMsg'); if (el) el.textContent = t };
+  const opTarget = () => (($('cmdTarget') && $('cmdTarget').value) || '').trim() || 'all';
+  const guard = fn => () => { if (!state.superAdmin) { cmdNote('NUR FUER DEN SUPERADMIN!'); return } fn() };
+  $('commandsBtn').onclick = () => { cmdNote(''); showScreen('commandsScreen') };
+  $('commandsBack').onclick = () => showScreen('lobby');
+  $('opForceBoss').onclick = guard(() => { const b = $('cmdBoss').value; netOp(opTarget(), 'forceboss', [b]); cmdNote('BOSS ERZWUNGEN: ' + b.toUpperCase() + ' \u2192 ' + opTarget().toUpperCase()) });
+  $('opForceClass').onclick = guard(() => { const c = $('cmdClass').value; netOp(opTarget(), 'forceclass', [c]); cmdNote('KLASSE ERZWUNGEN: ' + c.toUpperCase() + ' \u2192 ' + opTarget().toUpperCase()) });
+  $('opSpawnBoss').onclick = guard(() => { const b = $('cmdBoss').value; netOp(opTarget(), 'spawnboss', [b]); cmdNote('BOSS BESCHWOREN: ' + b.toUpperCase() + ' \u2192 ' + opTarget().toUpperCase()) });
+  $('opMorph').onclick = guard(() => { const b = $('cmdBoss').value; netOp(opTarget(), 'morph', [b]); cmdNote('MORPH: ' + b.toUpperCase() + ' \u2192 ' + opTarget().toUpperCase()) });
+  $('opHeal').onclick = guard(() => { netOp(opTarget(), 'heal', []); cmdNote('HEILTRANK \u2192 ' + opTarget().toUpperCase()) });
+  $('opHealNuke').onclick = guard(() => { netOp(opTarget(), 'healnuke', []); cmdNote('HEIL-ATOMBOMBE \u2192 ' + opTarget().toUpperCase()) });
+  $('opNuke').onclick = guard(() => { netOp(opTarget(), 'nuke', []); cmdNote('ATOMBOMBE \u2192 ' + opTarget().toUpperCase()) });
+  $('opTsunami').onclick = guard(() => { netOp(opTarget(), 'tsunami', []); cmdNote('TSUNAMI \u2192 ' + opTarget().toUpperCase()) });
+  $('opAcid').onclick = guard(() => { netOp(opTarget(), 'acid', []); cmdNote('SAEUREREGEN \u2192 ' + opTarget().toUpperCase()) });
+  $('opSecretMap').onclick = guard(() => { netOp(opTarget(), 'secret', ['map']); cmdNote('SECRET MAP \u2192 ' + opTarget().toUpperCase()) });
+  $('opSecretBoss').onclick = guard(() => { netOp(opTarget(), 'secret', ['boss']); cmdNote('SECRET BOSS \u2192 ' + opTarget().toUpperCase()) });
+  $('opBan').onclick = guard(() => {
+   const n = ($('banName').value || '').trim(), mins = Math.max(1, Number($('banMin').value) || 10);
+   if (!n) { cmdNote('BITTE EINEN NAMEN EINTRAGEN'); return }
+   banSet(n, mins); netOp(n, 'selfban', [mins]);
+   cmdNote('GEBANNT: ' + n.toUpperCase() + ' FUER ' + mins + ' MINUTEN')
+  });
+  $('opUnban').onclick = guard(() => {
+   const n = ($('banName').value || '').trim();
+   if (!n) { cmdNote('BITTE EINEN NAMEN EINTRAGEN'); return }
+   banClear(n); netOp(n, 'selfunban', []);
+   cmdNote('ENTBANNT: ' + n.toUpperCase())
+  });
+  const sendMsg = () => {
+   const txt = (($('msgText') && $('msgText').value) || '').trim();
+   if (!txt) { cmdNote('BITTE EINE NACHRICHT SCHREIBEN'); return }
+   netOp(opTarget(), 'msg', [txt]);
+   if ($('msgText')) $('msgText').value = '';
+   cmdNote('NACHRICHT GESENDET \u2192 ' + opTarget().toUpperCase())
+  };
+  $('opSendMsg').onclick = guard(sendMsg);
+  $('msgText').addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter') { e.preventDefault(); guard(sendMsg)() } })
+ } catch (e) { }
  /* ACCOUNTS (Hugo #79): Account erstellen / einloggen */
  try {
   $('accCreate').onclick = () => doAccount(accountCreate($('accUser').value, $('accPass').value))

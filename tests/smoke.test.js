@@ -2174,7 +2174,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82)/.test(html), 'Build-Marker 70-82');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83)/.test(html), 'Build-Marker 70-83');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2209,7 +2209,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 82'), 'Build-Marker 82');
+  assert.ok(html.includes('SNAKE-EDITON 83'), 'Build-Marker 83');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2454,7 +2454,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 82'), 'Build-Marker 82');
+  assert.ok(html.includes('SNAKE-EDITON 83'), 'Build-Marker 83');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -2972,5 +2972,90 @@ test('SUPERADMIN #81: Online-Klassenwahl zeigt Secret-Klassen NUR dem Superadmin
   assert.equal(superCount, normalCount + 2, 'genau PHANTOM + TITAN kommen dazu');
   assert.ok(box.children.some(c => String(c.textContent).includes('PHANTOM')), 'PHANTOM-Button da');
   assert.ok(box.children.some(c => String(c.textContent).includes('TITAN')), 'TITAN-Button da');
+  state.superAdmin = false;
+});
+
+/* ===== HUGO #82: SUPERADMIN COMMANDS-PANEL (Lobby) + BROADCAST-NACHRICHTEN ===== */
+
+test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner, Marker 83)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="commandsBtn"'), 'COMMANDS-Button in der Lobby');
+  assert.ok(html.includes('id="commandsScreen"'), 'COMMANDS-Screen');
+  assert.ok(html.includes('id="cmdTarget"'), 'Ziel-Eingabe (Name oder leer = alle)');
+  assert.ok(html.includes('id="cmdBoss"') && html.includes('id="cmdClass"'), 'Boss-/Klassen-Auswahl');
+  for (const id of ['opForceBoss', 'opForceClass', 'opSpawnBoss', 'opMorph', 'opHeal', 'opHealNuke', 'opNuke', 'opTsunami', 'opAcid', 'opSecretMap', 'opSecretBoss', 'opBan', 'opUnban', 'opSendMsg']) {
+    assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
+  }
+  assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
+  assert.ok(html.includes('SNAKE-EDITON 83'), 'Build-Marker 83');
+});
+
+test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
+  const U = await import(vv('../js/ui.js'));
+  U.showOpBanner('Hallo Leute!');
+  const b = document.getElementById('opBanner');
+  assert.equal(b.style.display, 'block', 'Banner sichtbar');
+  assert.equal(b.textContent, 'Hallo Leute!');
+  U.showOpBanner('Zweite Nachricht');
+  assert.equal(b.textContent, 'Zweite Nachricht', 'alte Nachricht ersetzt');
+  b.style.display = 'none';
+});
+
+test('COMMANDS #82: applyOp msg -> Banner (Netz-Empfang bei ALLEN)', async () => {
+  const N = await import(vv('../js/net.js'));
+  N.applyOp('msg', ['Vorsicht: Drache kommt!']);
+  const b = document.getElementById('opBanner');
+  assert.equal(b.style.display, 'block');
+  assert.equal(b.textContent, 'Vorsicht: Drache kommt!');
+  b.style.display = 'none';
+});
+
+test('COMMANDS #82: COMMANDS-Button nur fuer den Superadmin in der Lobby', async () => {
+  const U = await import(vv('../js/ui.js'));
+  state.superAdmin = false;
+  U.showScreen('lobby');
+  assert.equal(document.getElementById('commandsBtn').style.display, 'none', 'normal: versteckt');
+  state.superAdmin = true;
+  U.showScreen('lobby');
+  assert.equal(document.getElementById('commandsBtn').style.display, 'block', 'Superadmin: sichtbar');
+  state.superAdmin = false;
+});
+
+test('COMMANDS #82: Panel-Buttons haben Guard (ohne superAdmin -> Hinweis), mit -> netOp', async () => {
+  const U = await import(vv('../js/ui.js'));
+  const N = await import(vv('../js/net.js'));
+  const btn = document.getElementById('opTsunami');
+  assert.ok(typeof btn.onclick === 'function', 'opTsunami ist verdrahtet');
+  state.superAdmin = false;
+  btn.onclick();
+  assert.equal(document.getElementById('cmdMsg').textContent, 'NUR FUER DEN SUPERADMIN!', 'Guard greift');
+  /* mit superAdmin: netOp laeuft (ohne ws still) + Bestaetigung im Panel */
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.user.name = 'DUDEDUDEDUDE.OFFICIALADMIN';
+  state.online.id = 'aaaaaa';
+  N.startOnline('slime');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  state.superAdmin = true;
+  btn.onclick();
+  assert.ok(document.getElementById('cmdMsg').textContent.includes('TSUNAMI'), 'Bestaetigung im Panel');
+  const all = ws.sent.map(b => N.mqttParse(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b)).flat();
+  const ops = all.map(m => JSON.parse(m.payload)).filter(p => p.t === 'op');
+  assert.ok(ops.some(p => p.cmd === 'tsunami' && p.args.length === 0), 'tsunami-Op gesendet');
+  N.stopOnline();
+  state.superAdmin = false; state.user.name = null;
+});
+
+test('COMMANDS #82: Broadcast ueber Konsole (msg) — nur Superadmin, Text mit Leerzeichen', async () => {
+  const C = await import(vv('../js/console.js'));
+  state.superAdmin = false;
+  C.runCommand('msg hallo ihr alle', () => { });
+  assert.notEqual(state.message.text, 'NACHRICHT GESENDET', 'ohne Superadmin nicht gesendet');
+  state.superAdmin = true;
+  C.runCommand('msg hallo ihr alle', () => { });
+  assert.equal(state.message.text, 'NACHRICHT GESENDET', 'Konsole bestaetigt');
+  assert.equal(state.superAdmin, true);
   state.superAdmin = false;
 });

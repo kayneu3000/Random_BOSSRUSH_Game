@@ -1,16 +1,16 @@
-import { state, banSet, banClear, SUPERADMIN_NAME } from "./state.js?v=82";
-import { netOp, applyOp } from "./net.js?v=82"; /* SUPERADMIN (Hugo #81) */
-import { MAP, classes, SECRET_CLASSES } from "./config.js?v=82";
-import { $ } from "./utils.js?v=82";
-import { showGameMessage } from "./ui.js?v=82";
-import { createSlime } from "./bosses/slime.js?v=82";
-import { createDragon, createTowers } from "./bosses/dragon.js?v=82";
-import { createGunball } from "./bosses/gunball.js?v=82";
-import { createShadow } from "./bosses/shadow.js?v=82";
-import { createSnake } from "./bosses/snake.js?v=82";
-import { createPlant } from "./bosses/plant.js?v=82";
-import { createEarthDragon, createEarthTowers } from "./bosses/earthDragon.js?v=82";
-import { startMorph, resetMorph, MORPH_STATS } from "./morph.js?v=82";
+import { state, banSet, banClear, SUPERADMIN_NAME } from "./state.js?v=83";
+import { netOp, applyOp } from "./net.js?v=83"; /* SUPERADMIN (Hugo #81) */
+import { MAP, classes, SECRET_CLASSES } from "./config.js?v=83";
+import { $ } from "./utils.js?v=83";
+import { showGameMessage } from "./ui.js?v=83";
+import { createSlime } from "./bosses/slime.js?v=83";
+import { createDragon, createTowers } from "./bosses/dragon.js?v=83";
+import { createGunball } from "./bosses/gunball.js?v=83";
+import { createShadow } from "./bosses/shadow.js?v=83";
+import { createSnake } from "./bosses/snake.js?v=83";
+import { createPlant } from "./bosses/plant.js?v=83";
+import { createEarthDragon, createEarthTowers } from "./bosses/earthDragon.js?v=83";
+import { startMorph, resetMorph, MORPH_STATS } from "./morph.js?v=83";
 
 const ARENA_MIN_W=600, ARENA_MIN_H=450, ARENA_MAX_W=5000, ARENA_MAX_H=3600;
 
@@ -162,6 +162,12 @@ export function runCommand(text, startGame){
   }
   /* lokale Direktformen (Selbsttest / dich selbst betreffen) */
   if(c==='nuke'||c==='heal'||c==='healnuke'||c==='tsunami'||c==='acid'||c==='secret'||c==='forceboss'||c==='forceclass'){applyOp(c,parts.slice(1));return}
+  if(c==='msg'||c==='broadcast'){
+   const txt=parts.slice(1).join(' ').trim();
+   if(!txt){showGameMessage('USAGE: msg <text> \u2014 geht an ALLE Spieler',2.4);return}
+   netOp('all','msg',[txt]);
+   showGameMessage('NACHRICHT GESENDET',2);return
+  }
   if(c==='spawnboss')return cmdSpawn(a1||'slime');
   if(c==='superadmin'){showGameMessage('SUPERADMIN AKTIV: '+SUPERADMIN_NAME,2.4);return}
  }
@@ -173,7 +179,7 @@ function cmdHelp(page){
   'KOMMANDOS: slime dragon gunball shadow snake plant earth(erddrache)  \u00b7  "a vs b vs c" oder TEAMS "slime dragon vs gunball plant", auch mit "me"  \u00b7  MORPH: "morph slime" = DU bist der Boss, "morph normal" zurueck  \u00b7  klassen: faust ember gunner sword archer tank assassin healer  \u00b7  help 2',
   'ARENA: arena slime|dragon|gunball|shrink|grow|infinite|reset  \u00b7  hp 500  \u00b7  dmg 2  \u00b7  speed 300  \u00b7  cooldown 0.5  \u00b7  help 3',
   'MODUS: peace  \u00b7  brutal  \u00b7  friendly fire  \u00b7  not me  \u00b7  invincible  \u00b7  time freeze / time normal / time speed 2|-3  \u00b7  bossrush',
-  'SUPERADMIN (nur DUDEDUDEDUDE.OFFICIALADMIN): op <name|all> <cmd> [args], cmd = forceboss forceclass heal healnuke nuke spawnboss morph tsunami acid secret  \u00b7  ban <name> <minuten>  \u00b7  unban <name>  \u00b7  lokale Tests: nuke heal healnuke tsunami acid secret map|boss forceboss forceclass spawnboss'
+  'SUPERADMIN (nur DUDEDUDEDUDE.OFFICIALADMIN): msg <text> = NACHRICHT AN ALLE (Banner unten)  \u00b7  op <name|all> <cmd> [args], cmd = forceboss forceclass heal healnuke nuke spawnboss morph tsunami acid secret  \u00b7  ban <name> <minuten>  \u00b7  unban <name>  \u00b7  COMMANDS-PANEL in der LOBBY  \u00b7  lokale Tests: nuke heal healnuke tsunami acid secret map|boss forceboss forceclass spawnboss'
  ];
  const p=Math.max(0,Math.min(pages.length-1,(Number(page)||1)-1));
  showGameMessage(pages[p],2.6)
