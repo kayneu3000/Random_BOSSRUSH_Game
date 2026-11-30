@@ -18,8 +18,8 @@
    HARD MODE: Boss doppelte HP, Schaden x1.5 (damagePlayer), Boss-Cooldowns
         laufen 15% schneller (Boss-Update mit dt*1.15) — AUSSER bei PLANT, dessen
         Angriffs-Cooldowns unveraendert bleiben (main.js). */
-import { state } from "./state.js?v=79";
-import { showGameMessage, showOnlineHome, showInviteAsk, showClassPick } from "./ui.js?v=79";
+import { state } from "./state.js?v=81";
+import { showGameMessage, showOnlineHome, showInviteAsk, showClassPick } from "./ui.js?v=81";
 
 export const NET_BROKERS = [
  "wss://broker.emqx.io:8084/mqtt",
@@ -290,7 +290,7 @@ function launchOnline() {
  try { document.getElementById('onlineScreen').classList.remove('active') } catch (e) { }
  try { document.getElementById('game').style.display = 'block' } catch (e) { }
  /* startGame importieren (lazy — Main laedt net.js nicht zirkulaer) */
- import("./main.js?v=79").then(m => {
+ import("./main.js?v=81").then(m => {
   state.selected = o.myClass || state.selected; /* Hugo #79: jeder spielt seine GEWAEHLTE Klasse */
   state.selectedBoss = o.boss;
   m.startGame();
@@ -361,7 +361,7 @@ function handlePacket(m) {
   else if (msg.t === 'st' && o.role === 'client') applySnapshot(msg)
   else if (msg.t === 'dmg' && o.role === 'host') netHostDamage(msg.n, msg.tid) /* FIX #78: tid war msg.tw (undefined) -> Turm-Schaden traf den BOSS */
   else if (msg.t === 'pp') { o.peer = { x: msg.x, y: msg.y, fa: msg.fa, mv: !!msg.mv, c: msg.c, n: msg.n, t: Date.now() } } /* MITSPIELER-SYNC (#78) + Klasse (#79) */
-  else if (msg.t === 'end') { stopOnlineKeepGame(); try { import("./ui.js?v=79").then(u => u.endGame(!!msg.w)) } catch (e) { } }
+  else if (msg.t === 'end') { stopOnlineKeepGame(); try { import("./ui.js?v=81").then(u => u.endGame(!!msg.w)) } catch (e) { } }
  }
 }
 
@@ -377,7 +377,7 @@ export function netClientDamage(amount, towerId) {
 function netHostDamage(n, tid) {
  /* Host wendet den Schaden des Clients an — ECHTE Spielregeln via damageBoss/damageTower */
  if (typeof n !== 'number' || !(n > 0)) return;
- import("./entities.js?v=79").then(E => {
+ import("./entities.js?v=81").then(E => {
   const b = state.bosses.find(x => x.alive && x.type === state.online.boss);
   if (tid !== undefined && tid !== null) {
    const t = state.infernoTowers.find(x => x.id === tid && !x.destroyed);

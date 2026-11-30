@@ -2174,7 +2174,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79)/.test(html), 'Build-Marker 70-79');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81)/.test(html), 'Build-Marker 70-81');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2209,7 +2209,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 79'), 'Build-Marker 79');
+  assert.ok(html.includes('SNAKE-EDITON 81'), 'Build-Marker 81');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2454,7 +2454,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 79'), 'Build-Marker 79');
+  assert.ok(html.includes('SNAKE-EDITON 81'), 'Build-Marker 81');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -2742,4 +2742,52 @@ test('MITSPIELER #79: render.js — echte Klassenfigur (Farben-Map, Smoothing, k
   assert.ok(src.includes('*.22'), 'Smoothing-Lerp .22');
   assert.ok(!src.includes('globalAlpha=.82'), 'kein Geist-Alpha mehr');
   assert.ok(src.includes('drawPlayer();drawPeerPlayer();'), 'weiterhin hinter dem eigenen Spieler gezeichnet');
+});
+
+/* ===== HUGO #81: BECOMALL + MOBILE-POLISH + LOBBY-NAME ===== */
+
+test('BECOMALL #81: unlockEverything schaltet ALLE Klassen + Level frei (als haette man es geschafft)', async () => {
+  const U = await import(vv('../js/ui.js'));
+  for (const k of Object.keys(state.beaten)) delete state.beaten[k];
+  state.unlocks.healer = false; state.unlocks.whip = false; state.unlocks.parkour = false;
+  U.unlockEverything();
+  for (const k of ['healer', 'ember', 'gunner', 'whip', 'sauger', 'snakeGame', 'parkour']) {
+    assert.equal(state.unlocks[k], true, 'unlocks.' + k + ' freigeschaltet');
+  }
+  for (const b of ['shadow', 'slime', 'dragon', 'gunball', 'snake', 'plant', 'earthDragon']) {
+    assert.equal(state.beaten[b], true, 'beaten.' + b + ' = geschafft');
+  }
+  const saved = JSON.parse(localStorage.getItem('bossrushBeaten') || '{}');
+  assert.equal(saved.earthDragon, true, 'beaten im localStorage');
+  /* der Code selbst: ui.js vergleicht ADMIN_UNLOCK_CODE + 'BECOMALL' */
+  const { readFileSync } = await import('node:fs');
+  const { ADMIN_UNLOCK_CODE } = await import(vv('../js/config.js'));
+  const uiSrc = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
+  assert.ok(uiSrc.includes("ADMIN_UNLOCK_CODE + 'BECOMALL'"), 'becomall-Code = ' + ADMIN_UNLOCK_CODE + 'becomall');
+});
+
+test('LOBBY-NAME #81: index.html hat lobbyUserName, ui.js zeigt den Account-Namen', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="lobbyUserName"'), 'Lobby hat lobbyUserName');
+  const U = await import(vv('../js/ui.js'));
+  state.user.name = 'HUGO';
+  U.showScreen('lobby');
+  assert.equal(document.getElementById('lobbyUserName').textContent, 'SPIELER: HUGO', 'Name in der Lobby');
+  state.user.name = null;
+  U.showScreen('lobby');
+  assert.equal(document.getElementById('lobbyUserName').textContent, 'NICHT EINGELOGGT');
+});
+
+test('MOBILE #81: kleinerer Joystick + kleinere Bossleiste + kompaktere UI (max-width:520px)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  const block = css.match(/@media\(max-width:520px\)\{[\s\S]*?\n\}/);
+  assert.ok(block, '520px-Media-Query existiert');
+  const b = block[0];
+  assert.ok(b.includes('#stickArea{width:104px'), 'Joystick kleiner (104px, vorher 125px)');
+  assert.ok(b.includes('#stickKnob{width:42px'), 'Knob kleiner (42px, vorher 55px)');
+  assert.ok(b.includes('.bossHP{height:9px}'), 'Bossleiste schmaler (9px, vorher 13px)');
+  assert.ok(b.includes('.mainButton{font-size:13px'), 'Buttons kleiner');
+  assert.ok(b.includes('.hudBox{padding:6px 9px'), 'HUD kompakter');
 });

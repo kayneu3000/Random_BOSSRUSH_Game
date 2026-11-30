@@ -1,8 +1,8 @@
-import { state } from "./state.js?v=79";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=79";
-import { ctx, canvas } from "./canvas.js?v=79";
-import { rayMapLength } from "./utils.js?v=79";
-import { headRadiusOf } from "./bosses/snake.js?v=79";
+import { state } from "./state.js?v=81";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=81";
+import { ctx, canvas } from "./canvas.js?v=81";
+import { rayMapLength } from "./utils.js?v=81";
+import { headRadiusOf } from "./bosses/snake.js?v=81";
 
 function drawBackground(){
  const s=state;

@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=79";
-import { ADMIN_UNLOCK_CODE, classes } from "./config.js?v=79";
-import { toggleMute, sfx } from "./audio.js?v=79";
-import { state, accountCreate, accountLogin, accountSync } from "./state.js?v=79";
-import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=79";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=79";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=79";
-import { startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=79"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=81";
+import { ADMIN_UNLOCK_CODE, classes } from "./config.js?v=81";
+import { toggleMute, sfx } from "./audio.js?v=81";
+import { state, accountCreate, accountLogin, accountSync } from "./state.js?v=81";
+import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=81";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=81";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=81";
+import { startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=81"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -74,7 +74,11 @@ export function showScreen(id) {
  document.querySelectorAll('.screen').forEach(x => x.classList.remove('active'));
  $('game').style.display = 'none';
  $(id).classList.add('active');
- if (id === 'lobby') refreshReplayUI(); /* Siege-Videos (Hugo #57) */
+ if (id === 'lobby') {
+  refreshReplayUI(); /* Siege-Videos (Hugo #57) */
+  /* SPIELERNAME in der Lobby (Hugo #81) */
+  try { $('lobbyUserName').textContent = state.user.name ? 'SPIELER: ' + state.user.name.toUpperCase() : 'NICHT EINGELOGGT' } catch (e) { }
+ }
  if (id === 'classScreen') {
   $('classScreen').classList.toggle('slimeTheme', state.selectedBoss === 'slime');
   $('classScreen').classList.toggle('dragonTheme', state.selectedBoss === 'dragon');
@@ -208,7 +212,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=79").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=81").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -247,6 +251,16 @@ export function endGame(win) {
  saveUnlocks();
  accountSync(); /* ACCOUNTS (Hugo #79): Sieg auch im Account speichern */
  $('resume').style.display = 'none'
+}
+
+/* BECOMALL (Hugo #81): alles freischalten, als haette man alles geschafft */
+export function unlockEverything() {
+ for (const k of ['healer', 'ember', 'gunner', 'whip', 'sauger', 'snakeGame', 'parkour']) state.unlocks[k] = true;
+ state.unlocks.admin = true;
+ for (const b of ['shadow', 'slime', 'dragon', 'gunball', 'snake', 'plant', 'earthDragon']) state.beaten[b] = true;
+ try { localStorage.setItem('bossrushBeaten', JSON.stringify(state.beaten)) } catch (e) { }
+ applyUnlocksToUI();
+ saveUnlocks();
 }
 
 /* ACCOUNTS (Hugo #79): vor der Lobby muss ein Account existieren —
@@ -466,7 +480,15 @@ export function attachUI({ startGame }) {
   if (dc === 'sauger' && !state.unlocks.sauger) return;
   if (dc === 'admin' && !state.unlocks.admin) {
    const code = prompt("ADMIN-CODE EINGEBEN:");
-   if (!code || code.trim().toUpperCase() !== ADMIN_UNLOCK_CODE) return;
+   const norm = code ? code.trim().toUpperCase() : '';
+   /* BECOMALL (Hugo #81): admin code + "becomall" schaltet ALLES frei,
+      als haette man ALLES schon geschafft (alle Level, alle Klassen) */
+   if (norm === ADMIN_UNLOCK_CODE + 'BECOMALL') {
+    unlockEverything();
+    showScreen('lobby');
+    return
+   }
+   if (!code || norm !== ADMIN_UNLOCK_CODE) return;
    state.unlocks.admin = true;
    applyUnlocksToUI()
   }
