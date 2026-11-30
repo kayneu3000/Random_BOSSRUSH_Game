@@ -1,8 +1,8 @@
-import { state } from "./state.js?v=81";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=81";
-import { ctx, canvas } from "./canvas.js?v=81";
-import { rayMapLength } from "./utils.js?v=81";
-import { headRadiusOf } from "./bosses/snake.js?v=81";
+import { state } from "./state.js?v=82";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=82";
+import { ctx, canvas } from "./canvas.js?v=82";
+import { rayMapLength } from "./utils.js?v=82";
+import { headRadiusOf } from "./bosses/snake.js?v=82";
 
 function drawBackground(){
  const s=state;
@@ -901,7 +901,7 @@ export function facingViewOf(angle){
    mehr!) — Klasse + Name kommen via pp-Paket (netTick, alle 0.12s), 4s
    Gueltigkeit. SMOOTHING: die Position zieht sanft nach (Lerp .22 pro Frame),
    damit er nicht wie buggend teleportiert. */
-const PEER_CLASS_COLORS={faust:'#e8b98a',archer:'#28b78b',tank:'#778b9c',sword:'#c4d8e9',assassin:'#7254bd',healer:'#38a0ff',ember:'#f16a21',gunner:'#b58aff',whip:'#1e6b24',sauger:'#3fae49'};
+const PEER_CLASS_COLORS={faust:'#e8b98a',archer:'#28b78b',tank:'#778b9c',sword:'#c4d8e9',assassin:'#7254bd',healer:'#38a0ff',ember:'#f16a21',gunner:'#b58aff',whip:'#1e6b24',sauger:'#3fae49',phantom:'#9be7ff',titan:'#c9a227'} /* SECRET-KLASSEN (Hugo #81) */;
 function drawPeerPlayer(){
  const s=state,pr=s.online&&s.online.peer;
  if(!pr||!s.player)return;
@@ -1000,7 +1000,7 @@ function drawPlayer(){
   ctx.restore()
  }else{
   const cy=-bob;
-  ctx.fillStyle=s.selected==='archer'?'#28b78b':s.selected==='assassin'?'#7254bd':s.selected==='healer'?'#38a0ff':s.selected==='ember'?'#f16a21':s.selected==='gunner'?'#b58aff':s.selected==='faust'?'#e8b98a':s.selected==='whip'?'#1e6b24':s.selected==='sauger'?'#3fae49':'#c4d8e9';
+  ctx.fillStyle=s.selected==='archer'?'#28b78b':s.selected==='assassin'?'#7254bd':s.selected==='healer'?'#38a0ff':s.selected==='ember'?'#f16a21':s.selected==='gunner'?'#b58aff':s.selected==='faust'?'#e8b98a':s.selected==='whip'?'#1e6b24':s.selected==='sauger'?'#3fae49':s.selected==='phantom'?'#9be7ff':s.selected==='titan'?'#c9a227':'#c4d8e9'; /* SECRET (Hugo #81) */
   ctx.beginPath();ctx.arc(0,cy,15,0,Math.PI*2);ctx.fill();
   if(s.selected==='sauger'){ /* SAUGER (Hugo #47): gruen mit Stacheln */
    ctx.save();ctx.translate(0,cy);
@@ -1346,7 +1346,7 @@ export function draw(){
    ctx.shadowBlur=0;ctx.fillStyle='#454d7a';ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();
    ctx.restore();continue
   }
-  const colors={venom:'#8cf838',snake:'#7ee0c2',boomerang:'#e0c7ff',growth:'#a4e87b',mirror:'#d6d0ff',teleport:'#b36bff',giant:'#ffb06c',splitter:'#ffcf75',planet:'#a9bfff',chain:'#d8aaff',time:'#79e6ff',rain:'#d2b3ff',fusion:'#ff8dce',magnet:'#ff5c8a',blackhole:'#28143f',core:'#ffdc75',shard:'#ffe5a3',chainLink:'#bfa4ff',planetMoon:'#b6d5ff',vine:'#8cf838',acid:'#c8f75a',seed:'#e7ffa3'};
+  const colors={venom:'#8cf838',snake:'#7ee0c2',boomerang:'#e0c7ff',growth:'#a4e87b',mirror:'#d6d0ff',teleport:'#b36bff',giant:'#ffb06c',splitter:'#ffcf75',planet:'#a9bfff',chain:'#d8aaff',time:'#79e6ff',rain:'#d2b3ff',fusion:'#ff8dce',magnet:'#ff5c8a',blackhole:'#28143f',core:'#ffdc75',shard:'#ffe5a3',chainLink:'#bfa4ff',planetMoon:'#b6d5ff',vine:'#8cf838',acid:'#c8f75a',seed:'#e7ffa3',acidrain:'#a4f23c'}; /* acidrain = KATASTROPHE #81 */
   const color=colors[p.type]||'#ff9c36';
   if(p.type==='venom'){
    /* LIGHT: Venom flach ohne Glow — Safari-GPU-Schonung */
@@ -1424,5 +1424,28 @@ export function draw(){
   }
   if(e.type==='companionHit'){ctx.globalAlpha=e.life/.22;ctx.strokeStyle='#70faff';ctx.shadowColor='#00dfff';ctx.shadowBlur=15;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.tx,e.ty);ctx.stroke();ctx.shadowBlur=0}
  }});
+ /* KATASTROPHEN (Hugo #81): Tsunami-Welle (Saeure-Blobs laufen als acidrain
+   schon im feind-projektile-Pass) + VOID-Gunball-Aura + Secret-Map-Tint */
+ safeDraw('katastrophen',()=>{
+  for(const c of s.catastrophes)if(c.kind==='tsunami'){
+   const x0=c.dir>0?c.x-90:c.x;
+   ctx.save();
+   ctx.fillStyle='#0d5bb0c4';ctx.fillRect(x0,0,90,s.arena.h);
+   ctx.fillStyle='#8fd8ff';ctx.fillRect(c.dir>0?c.x-12:c.x,0,12,s.arena.h); /* Schaum-Front */
+   ctx.fillStyle='#bdefff';
+   for(let y=0;y<s.arena.h;y+=64){const wob=Math.sin(s.elapsed*6+y*.05)*9;ctx.fillRect((c.dir>0?c.x-16:c.x+2)+wob,y,12,5)}
+   ctx.restore()
+  }
+  for(const b of s.bosses)if(b.alive&&b.void){
+   const pu=1+Math.sin(s.elapsed*5)*.12;
+   ctx.save();ctx.globalAlpha=.5;ctx.strokeStyle='#a24bff';ctx.shadowColor='#7a1fd8';ctx.shadowBlur=26;ctx.lineWidth=6;
+   ctx.beginPath();ctx.arc(b.x,b.y,(b.r||40)+18*pu,0,Math.PI*2);ctx.stroke();ctx.restore()
+  }
+  if(s.secretMap==='void'){
+   ctx.save();ctx.fillStyle='#3a0a5c55';ctx.fillRect(0,0,s.arena.w,s.arena.h);
+   ctx.fillStyle='#c77dff22';for(let k=0;k<7;k++){const sx=(k*331+40)%s.arena.w,sy=(k*197+60)%s.arena.h;ctx.beginPath();ctx.arc(sx,sy,3+Math.sin(s.elapsed*3+k)*2,0,Math.PI*2);ctx.fill()}
+   ctx.restore()
+  }
+ });
  ctx.globalAlpha=1;ctx.restore()
 }

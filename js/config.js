@@ -14,8 +14,15 @@ faust:{name:'FAUSTKÄMPFER',hp:100,damage:10,cool:.5,range:70,speed:260,icon:'�
  healer:{name:'HEALER',hp:100,damage:0,cool:0,range:0,speed:235,icon:'💚'},
  ember:{name:'EMBER',hp:200,damage:5,cool:0,range:800,speed:235,icon:'🐲🔥'},
  gunner:{name:'GUNNER',hp:200,damage:40,cool:0,range:900,speed:235,icon:'🔫'},
+ /* SECRET-KLASSEN (Hugo #81, SUPERADMIN): nur fuer DUDEDUDEDUDE.OFFICIALADMIN
+    sichtbar/waehlbar (Konsole + Online-Klassenwahl) - nie im normalen Unlocks */
+ phantom:{name:'PHANTOM',hp:80,damage:14,cool:.3,range:80,speed:420,icon:'\ud83d\udc7b'},
+ titan:{name:'TITAN',hp:600,damage:55,cool:2.2,range:120,speed:150,icon:'\ud83d\udcaa'},
  /* ADMIN (Hugo #42): echte Klasse, eigener Skin (schwarz + dunkelblauer Hammer), erstmal kein Angriff */
 };
+
+/* SECRET-KLASSEN-Liste (Hugo #81): Guard in console.js + ui.js showClassPick */
+export const SECRET_CLASSES = ['phantom', 'titan'];
 
 export const SLIME_HP=[1600,680,330,150,65];
 export const SLIME_R=[76,53,39,27,17];
