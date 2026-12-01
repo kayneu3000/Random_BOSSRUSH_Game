@@ -18,8 +18,8 @@
    HARD MODE: Boss doppelte HP, Schaden x1.5 (damagePlayer), Boss-Cooldowns
         laufen 15% schneller (Boss-Update mit dt*1.15) — AUSSER bei PLANT, dessen
         Angriffs-Cooldowns unveraendert bleiben (main.js). */
-import { state, banSet, banClear } from "./state.js?v=83"; /* HUGO #81: Bans */
-import { showGameMessage, showOnlineHome, showInviteAsk, showClassPick, showOpBanner } from "./ui.js?v=83";
+import { state, banSet, banClear } from "./state.js?v=84"; /* HUGO #81: Bans */
+import { showGameMessage, showOnlineHome, showInviteAsk, showClassPick, showOpBanner, addChatMessage } from "./ui.js?v=84";
 
 export const NET_BROKERS = [
  "wss://broker.emqx.io:8084/mqtt",
@@ -105,6 +105,20 @@ export const userTopicFor = n => PREFIX + '/usr/' + String(n || '').trim();
    Authentifizierung gibt es OHNE Server nicht. Fuer ein Browser-Spiel ok. */
 export const opTopicFor = n => PREFIX + '/op/' + String(n || '').trim().toLowerCase();
 export const OP_ALL_TOPIC = PREFIX + '/op/all';
+/* ---------- GLOBAL-CHAT (Hugo #83) ----------
+   Ein Topic fuer ALLE: bossrush79/chat. Jeder (eingeloggte) Spieler kann
+   schreiben, jeder sieht alles — auch im Kampf. Ohne History-Server gilt:
+   man sieht die Nachrichten, solange man verbunden ist. */
+export const CHAT_TOPIC = PREFIX + '/chat';
+let chatCd = 0;
+export function netChat(text) {
+ const txt = String(text || '').trim().slice(0, 140);
+ if (!txt) return false;
+ if (Date.now() < chatCd) return false; /* Spam-Bremse: max. 1 Nachricht / 1,5s */
+ chatCd = Date.now() + 1500;
+ netPublish(CHAT_TOPIC, { t: 'chat', i: myId(), n: state.user.name || 'GAST', x: txt });
+ return true
+}
 
 export function netOp(target, cmd, args = []) {
  const t = String(target || '').trim();
@@ -142,6 +156,8 @@ function connect() {
    rawSend(mqttEncodeSubscribe(opTopicFor(state.user.name)));
    rawSend(mqttEncodeSubscribe(OP_ALL_TOPIC))
   }
+  /* GLOBAL-CHAT (Hugo #83): einer fuer alle */
+  rawSend(mqttEncodeSubscribe(CHAT_TOPIC))
   if (o.phase === 'search') {
    if (o.directTarget) {
     /* DIRECT-INVITE (Hugo #79): Anfrage an den gewuenschten Spieler */
@@ -310,7 +326,7 @@ function launchOnline() {
  try { document.getElementById('onlineScreen').classList.remove('active') } catch (e) { }
  try { document.getElementById('game').style.display = 'block' } catch (e) { }
  /* startGame importieren (lazy — Main laedt net.js nicht zirkulaer) */
- import("./main.js?v=83").then(m => {
+ import("./main.js?v=84").then(m => {
   state.selected = o.myClass || state.selected; /* Hugo #79: jeder spielt seine GEWAEHLTE Klasse */
   state.selectedBoss = o.boss;
   m.startGame();
@@ -369,6 +385,11 @@ function handlePacket(m) {
   }
   return
  }
+ /* GLOBAL-CHAT (Hugo #83): Nachrichten von anderen anzeigen */
+ if (m.topic === CHAT_TOPIC && msg.t === 'chat') {
+  if (msg.i && msg.i !== myId() && msg.x) addChatMessage(String(msg.n || 'GAST'), String(msg.x).slice(0, 140));
+  return
+ }
  /* SUPERADMIN-OPS (Hugo #81): Befehle vom Superadmin anwenden — nur wenn
    das Topic MIR gehoert (oder 'all' ist) und ich eingeloggt bin */
  if (m.topic.indexOf('/op/') > 0 && msg.t === 'op') {
@@ -387,7 +408,7 @@ function handlePacket(m) {
   else if (msg.t === 'st' && o.role === 'client') applySnapshot(msg)
   else if (msg.t === 'dmg' && o.role === 'host') netHostDamage(msg.n, msg.tid) /* FIX #78: tid war msg.tw (undefined) -> Turm-Schaden traf den BOSS */
   else if (msg.t === 'pp') { o.peer = { x: msg.x, y: msg.y, fa: msg.fa, mv: !!msg.mv, c: msg.c, n: msg.n, t: Date.now() } } /* MITSPIELER-SYNC (#78) + Klasse (#79) */
-  else if (msg.t === 'end') { stopOnlineKeepGame(); try { import("./ui.js?v=83").then(u => u.endGame(!!msg.w)) } catch (e) { } }
+  else if (msg.t === 'end') { stopOnlineKeepGame(); try { import("./ui.js?v=84").then(u => u.endGame(!!msg.w)) } catch (e) { } }
  }
 }
 
@@ -403,7 +424,7 @@ export function netClientDamage(amount, towerId) {
 function netHostDamage(n, tid) {
  /* Host wendet den Schaden des Clients an — ECHTE Spielregeln via damageBoss/damageTower */
  if (typeof n !== 'number' || !(n > 0)) return;
- import("./entities.js?v=83").then(E => {
+ import("./entities.js?v=84").then(E => {
   const b = state.bosses.find(x => x.alive && x.type === state.online.boss);
   if (tid !== undefined && tid !== null) {
    const t = state.infernoTowers.find(x => x.id === tid && !x.destroyed);
@@ -468,12 +489,12 @@ export function applyOp(cmd, args = []) {
   if (!a0) return;
   s.selectedBoss = a0 === 'earth' ? 'earthDragon' : a0;
   s.catastrophes = [];
-  import("./main.js?v=83").then(m => { m.startGame(); showGameMessage('SUPERADMIN: BOSS ' + s.selectedBoss.toUpperCase() + ' ERZWUNGEN!', 2.6) }).catch(() => { });
+  import("./main.js?v=84").then(m => { m.startGame(); showGameMessage('SUPERADMIN: BOSS ' + s.selectedBoss.toUpperCase() + ' ERZWUNGEN!', 2.6) }).catch(() => { });
   return
  }
  if (cmd === 'forceclass') {
   if (!a0) return;
-  import("./config.js?v=83").then(cf => {
+  import("./config.js?v=84").then(cf => {
    const c = cf.classes[a0]; if (!c) return;
    const ratio = s.player ? s.player.hp / s.player.maxHp : 1;
    s.selected = a0;
@@ -484,10 +505,10 @@ export function applyOp(cmd, args = []) {
  }
  if (cmd === 'heal') { if (s.player) { s.player.hp = s.player.maxHp; showGameMessage('SUPERADMIN: HEILTRANK!', 2) } return }
  if (cmd === 'healnuke') { if (s.player) { s.player.hp = s.player.maxHp; s.invuln = 3; showGameMessage('HEIL-ATOMBOMBE! VOLL HEIL + SCHUTZ!', 2.4) } return }
- if (cmd === 'nuke') { if (s.player && s.player.hp > 0) { import("./entities.js?v=83").then(E => E.damagePlayer(9999)).catch(() => { }) } return }
- if (cmd === 'spawnboss') { import("./console.js?v=83").then(C => C.adminSpawn(a0 || 'slime')).catch(() => { }); return }
- if (cmd === 'morph') { import("./morph.js?v=83").then(M => { if (M.MORPH_STATS[a0]) M.startMorph(a0) }).catch(() => { }); return }
- if (cmd === 'tsunami' || cmd === 'acid') { import("./catastrophe.js?v=83").then(K => K.startCatastrophe(cmd)).catch(() => { }); return }
+ if (cmd === 'nuke') { if (s.player && s.player.hp > 0) { import("./entities.js?v=84").then(E => E.damagePlayer(9999)).catch(() => { }) } return }
+ if (cmd === 'spawnboss') { import("./console.js?v=84").then(C => C.adminSpawn(a0 || 'slime')).catch(() => { }); return }
+ if (cmd === 'morph') { import("./morph.js?v=84").then(M => { if (M.MORPH_STATS[a0]) M.startMorph(a0) }).catch(() => { }); return }
+ if (cmd === 'tsunami' || cmd === 'acid') { import("./catastrophe.js?v=84").then(K => K.startCatastrophe(cmd)).catch(() => { }); return }
  if (cmd === 'secret') { applySecret(a0); return }
  if (cmd === 'msg') {
   /* BROADCAST (Hugo #82): Nachricht des Superadmin — Banner unten, 6s, egal wo */
@@ -510,7 +531,7 @@ export function applySecret(n) {
   return
  }
  if (n === 'boss' || n === '2') {
-  import("./bosses/gunball.js?v=83").then(G => {
+  import("./bosses/gunball.js?v=84").then(G => {
    const x = s.arena.w / 2, y = Math.max(200, (s.player ? s.player.y : 400) - 420);
    G.createGunball(x, y);
    const b = s.bosses[s.bosses.length - 1];

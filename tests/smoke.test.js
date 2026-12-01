@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 function makeElement(id) {
+  const __cls = new Set();
   return {
     id,
     textContent: '',
@@ -18,7 +19,12 @@ function makeElement(id) {
     height: 0,
     clientWidth: 800,
     clientHeight: 600,
-    classList: { add() {}, remove() {}, toggle() {} },
+    classList: {
+      add(...ks) { ks.forEach(k => __cls.add(k)); },
+      remove(...ks) { ks.forEach(k => __cls.delete(k)); },
+      toggle(k, force) { if (force === undefined) { if (__cls.has(k)) { __cls.delete(k); } else { __cls.add(k); } } else if (force) { __cls.add(k); } else { __cls.delete(k); } },
+      contains(k) { return __cls.has(k); }
+    },
     setAttribute(k, v) { this['attr:' + k] = String(v); },
     getAttribute(k) { return this['attr:' + k] !== undefined ? this['attr:' + k] : null; },
     addEventListener() {},
@@ -49,6 +55,10 @@ function makeCtx() {
 }
 
 const canvasEl = () => document.getElementById('canvas');
+
+/* Stub-Elemente aggregieren textContent NICHT aus Kindern (echtes DOM tut es)
+   -> Helper fuer zusammengesetzte Zeilen (z. B. Chat-Log <div><b>NAME:</b><span>text</span></div>) */
+const rowText = r => r.children.map(c => c.textContent).join('');
 
 const store = new Map();
 const elements = new Map();
@@ -2174,7 +2184,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83)/.test(html), 'Build-Marker 70-83');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84)/.test(html), 'Build-Marker 70-84');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2209,7 +2219,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 83'), 'Build-Marker 83');
+  assert.ok(html.includes('SNAKE-EDITON 84'), 'Build-Marker 84');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2454,7 +2464,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 83'), 'Build-Marker 83');
+  assert.ok(html.includes('SNAKE-EDITON 84'), 'Build-Marker 84');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -2988,7 +2998,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 83'), 'Build-Marker 83');
+  assert.ok(html.includes('SNAKE-EDITON 84'), 'Build-Marker 84');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3058,4 +3068,120 @@ test('COMMANDS #82: Broadcast ueber Konsole (msg) — nur Superadmin, Text mit L
   assert.equal(state.message.text, 'NACHRICHT GESENDET', 'Konsole bestaetigt');
   assert.equal(state.superAdmin, true);
   state.superAdmin = false;
+});
+
+/* ===== HUGO #83: GLOBAL-CHAT (alle schreiben, alle sehen) ===== */
+
+test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Marker 84', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const id of ['chatBtn', 'chatScreen', 'chatLog', 'chatInput', 'chatSend', 'chatBack', 'chatStatus', 'chatToast']) {
+    assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
+  }
+  assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
+  assert.ok(html.includes('SNAKE-EDITON 84'), 'Build-Marker 84');
+});
+
+test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.user.name = 'CHATTESTER';
+  state.online.id = 'aaaaaa';
+  N.startOnline('slime');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  assert.equal(N.netChat('  hallo zusammen  '), true);
+  assert.equal(N.netChat('zu schnell danach'), false, 'Spam-Bremse: zu frueh');
+  assert.equal(N.netChat(''), false, 'leerer Text abgelehnt');
+  const all = ws.sent.map(b => N.mqttParse(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b)).flat();
+  const chats = all.filter(m => m.topic === 'bossrush79/chat').map(m => JSON.parse(m.payload));
+  assert.equal(chats.length, 1);
+  assert.equal(chats[0].t, 'chat');
+  assert.equal(chats[0].n, 'CHATTESTER');
+  assert.equal(chats[0].x, 'hallo zusammen', 'Text getrimmt');
+  /* nach 1,6s wieder erlaubt */
+  await new Promise(r => setTimeout(r, 1600));
+  assert.equal(N.netChat('zweite nachricht'), true, 'nach Cooldown wieder erlaubt');
+  N.stopOnline();
+  state.user.name = null;
+});
+
+test('GLOBAL-CHAT #83: Empfang — Chat-Paket landet im Log + Toast, eigene nicht doppelt', async () => {
+  const N = await import(vv('../js/net.js'));
+  const U = await import(vv('../js/ui.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.online.id = 'aaaaaa';
+  N.startOnline('slime');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  const log = document.getElementById('chatLog');
+  log.replaceChildren();
+  const toast = document.getElementById('chatToast');
+  toast.style.display = 'none';
+  /* fremde Nachricht */
+  ws.deliver(N.mqttEncodePublish(N.CHAT_TOPIC, JSON.stringify({ t: 'chat', i: 'zzzzzz', n: 'FREUND', x: 'servus!' })));
+  assert.equal(log.children.length, 1, 'Nachricht im Log');
+  assert.equal(rowText(log.children[0]), 'FREUND: servus!');
+  assert.equal(toast.style.display, 'block', 'Toast kurz sichtbar (Chat-Screen zu)');
+  /* eigene ID -> KEIN doppelter Eintrag, kein Toast */
+  toast.style.display = 'none';
+  ws.deliver(N.mqttEncodePublish(N.CHAT_TOPIC, JSON.stringify({ t: 'chat', i: 'aaaaaa', n: 'ICH', x: 'selbst' })));
+  assert.equal(log.children.length, 1, 'eigene Nachricht nicht doppelt');
+  assert.equal(toast.style.display, 'none', 'kein Toast fuer eigene');
+  /* Chat-Screen offen -> KEIN Toast (man liest es direkt) */
+  const { showScreen } = U;
+  document.getElementById('chatScreen').classList.add('active');
+  toast.style.display = 'none';
+  ws.deliver(N.mqttEncodePublish(N.CHAT_TOPIC, JSON.stringify({ t: 'chat', i: 'bbbbbb', n: 'ANDERER', x: 'im chat offen' })));
+  assert.equal(toast.style.display, 'none', 'kein Toast wenn Chat offen');
+  assert.equal(log.children.length, 2);
+  document.getElementById('chatScreen').classList.remove('active');
+  N.stopOnline();
+});
+
+test('GLOBAL-CHAT #83: Log kappt bei 60 Nachrichten (kein Endlos-Wachstum)', async () => {
+  const U = await import(vv('../js/ui.js'));
+  const log = document.getElementById('chatLog');
+  log.replaceChildren();
+  for (let k = 0; k < 65; k++) U.addChatMessage('SPIELER' + k, 'nachricht ' + k);
+  assert.equal(log.children.length, 60, 'max. 60 Eintraege');
+  assert.equal(rowText(log.children[0]), 'SPIELER5: nachricht 5', 'aelteste geflogen');
+  assert.equal(rowText(log.children[59]), 'SPIELER64: nachricht 64', 'neueste zuletzt');
+  log.replaceChildren();
+});
+
+test('GLOBAL-CHAT #83: UI-Wiring — chatBtn oeffnet den Chat, ohne Login Hinweis, mit Login senden', async () => {
+  const U = await import(vv('../js/ui.js'));
+  const btn = document.getElementById('chatBtn');
+  assert.ok(typeof btn.onclick === 'function', 'chatBtn verdrahtet');
+  btn.onclick();
+  assert.ok(document.getElementById('chatScreen').classList.contains('active'), 'Chat-Screen offen');
+  /* ohne Login -> Hinweis, nichts senden */
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.online.id = 'aaaaaa';
+  N.startOnline('slime');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  const inp = document.getElementById('chatInput');
+  inp.value = 'meine nachricht';
+  state.user.name = null;
+  document.getElementById('chatSend').onclick();
+  assert.ok(document.getElementById('chatStatus').textContent.includes('EINLOGGEN'), 'Hinweis ohne Account');
+  /* mit Login -> sendet + eigenes Log + Feld leer */
+  state.user.name = 'CHATTESTER';
+  state.online.id = 'aaaaaa';
+  await new Promise(r => setTimeout(r, 1700)); /* Spam-Bremse (1,5s) aus Test 2 ablaufen lassen */
+  document.getElementById('chatSend').onclick();
+  const all = ws.sent.map(b => N.mqttParse(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b)).flat();
+  const chats = all.filter(m => m.topic === 'bossrush79/chat').map(m => JSON.parse(m.payload));
+  assert.ok(chats.some(c => c.x === 'meine nachricht' && c.n === 'CHATTESTER'), 'Nachricht gesendet');
+  assert.equal(inp.value, '', 'Eingabefeld geleert');
+  N.stopOnline();
+  state.user.name = null;
+  document.getElementById('chatBack').onclick();
+  assert.ok(document.getElementById('lobby').classList.contains('active'), 'Zurueck in die Lobby');
 });
