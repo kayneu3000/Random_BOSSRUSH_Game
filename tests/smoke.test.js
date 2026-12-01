@@ -2184,7 +2184,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86)/.test(html), 'Build-Marker 70-84');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87)/.test(html), 'Build-Marker 70-84');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2219,7 +2219,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 86'), 'Build-Marker 86');
+  assert.ok(html.includes('SNAKE-EDITON 87'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2464,7 +2464,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 86'), 'Build-Marker 86');
+  assert.ok(html.includes('SNAKE-EDITON 87'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3013,7 +3013,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 86'), 'Build-Marker 86');
+  assert.ok(html.includes('SNAKE-EDITON 87'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3094,7 +3094,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 86'), 'Build-Marker 86');
+  assert.ok(html.includes('SNAKE-EDITON 87'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3253,7 +3253,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 86'), 'Build-Marker 86');
+  assert.ok(html.includes('SNAKE-EDITON 87'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -3466,4 +3466,28 @@ test('COMMANDS IM SPIEL #86: gameCommands-Knopf + ZURUECK kehrt in den Kampf zur
   document.getElementById('commandsBack').onclick();
   assert.ok(document.getElementById('lobby').classList.contains('active'), 'Lobby-Rueckkehr unveraendert');
   state.superAdmin = false;
+});
+
+/* ===== HUGO #87: SECRET-BOSS-Knopf beschwoert NEXUS (nicht mehr VOID GUNBALL) ===== */
+
+test('SECRET-BOSS #87: "secret boss" (Panel-Knopf) = NEXUS, VOID GUNBALL nur noch per gunball', async () => {
+  const N = await import(vv('../js/net.js'));
+  state.selected = 'faust'; state.selectedBoss = 'slime';
+  startGame();
+  const before = state.bosses.length;
+  N.applySecret('boss'); /* das sendet der SECRET-BOSS-Knopf im COMMANDS-PANEL */
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  await new Promise(r => setImmediate(r));
+  assert.equal(state.bosses.length, before + 1, 'ein Boss beschworen');
+  assert.equal(state.bosses[state.bosses.length - 1].type, 'nexus', 'SECRET-BOSS-Knopf = NEXUS');
+  assert.ok(!state.bosses.some(b => b.type === 'gunball' && b.void), 'VOID GUNBALL kommt NICHT mehr vom Knopf');
+  /* VOID GUNBALL bleibt erreichbar (per Konsole / Kompatibilitaet) */
+  const before2 = state.bosses.length;
+  N.applySecret('gunball');
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  await new Promise(r => setImmediate(r));
+  const gb = state.bosses[state.bosses.length - 1];
+  assert.equal(gb.type, 'gunball', 'secret boss gunball = VOID GUNBALL');
+  assert.equal(gb.void, true, 'VOID GUNBALL hat Void-Aura + doppelte HP');
+  assert.equal(gb.hp, 2000, 'VOID GUNBALL 2x1000 HP');
 });
