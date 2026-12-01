@@ -1,8 +1,8 @@
-import { state } from "./state.js?v=84";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=84";
-import { ctx, canvas } from "./canvas.js?v=84";
-import { rayMapLength } from "./utils.js?v=84";
-import { headRadiusOf } from "./bosses/snake.js?v=84";
+import { state } from "./state.js?v=85";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=85";
+import { ctx, canvas } from "./canvas.js?v=85";
+import { rayMapLength } from "./utils.js?v=85";
+import { headRadiusOf } from "./bosses/snake.js?v=85";
 
 function drawBackground(){
  const s=state;
@@ -63,6 +63,37 @@ function drawBackground(){
   for(let i=0;i<95;i++){const x=(i*317+83)%s.arena.w,y=(i*193+127)%s.arena.h;ctx.fillStyle='#c5fbff88';ctx.beginPath();ctx.arc(x,y,2+(i%3),0,Math.PI*2);ctx.fill()}
   ctx.fillStyle='#2caacb';ctx.fillRect(0,0,s.arena.w,25);ctx.fillRect(0,s.arena.h-25,s.arena.w,25);ctx.fillRect(0,0,25,s.arena.h);ctx.fillRect(s.arena.w-25,0,25,s.arena.h);ctx.strokeStyle='#b8f7ff';ctx.lineWidth=4;ctx.strokeRect(25,25,s.arena.w-50,s.arena.h-50)
  }
+}
+
+/* NEXUS (Hugo #84, SECRETS-PAKET 2): schwebender Kristall-Waechter mit
+   BLINK-Teleport, kreisenden SCHERBEN und rotierendem VORGEWARNTEM STRAHL */
+export function drawNexus(b){
+ const s=state;
+ ctx.save();
+ /* STRAHL: erst VORWARNUNG (blinkend), dann aktiver Laser */
+ if(b.beamWarn>0){
+  ctx.save();ctx.globalAlpha=.25+Math.sin(s.elapsed*18)*.2;ctx.strokeStyle='#ff4b6e';ctx.lineWidth=4;ctx.setLineDash([14,10]);
+  ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+Math.cos(b.beamAngle)*1600,b.y+Math.sin(b.beamAngle)*1600);ctx.stroke();ctx.restore()
+ }
+ if(b.beamActive>0){
+  ctx.save();const g=ctx.createLinearGradient(b.x,b.y,b.x+Math.cos(b.beamAngle)*1600,b.y+Math.sin(b.beamAngle)*1600);
+  g.addColorStop(0,'#ffd7de');g.addColorStop(1,'#ff4b6e00');ctx.strokeStyle=g;ctx.lineWidth=22;ctx.shadowColor='#ff4b6e';ctx.shadowBlur=24;
+  ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+Math.cos(b.beamAngle)*1600,b.y+Math.sin(b.beamAngle)*1600);ctx.stroke();ctx.restore()
+ }
+ /* SCHERBEN: kleine Diamanten, kreisen um den Koerper */
+ for(const sh of b.shards){
+  const sx=b.x+Math.cos(sh.ang)*(b.r+46),sy=b.y+Math.sin(sh.ang)*(b.r+46);
+  ctx.save();ctx.translate(sx,sy);ctx.rotate(sh.ang*2);ctx.fillStyle='#b98aff';ctx.strokeStyle='#e6d4ff';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(9,0);ctx.lineTo(0,14);ctx.lineTo(-9,0);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
+ }
+ /* KOERPER: rotierender Kristall-Diamant + Schwebe */
+ ctx.translate(b.x,b.y+(b.wobble||0));ctx.rotate(b.rotation);
+ const g2=ctx.createLinearGradient(0,-b.r,0,b.r);g2.addColorStop(0,'#e0b3ff');g2.addColorStop(.5,'#8a3fd8');g2.addColorStop(1,'#4a1a86');
+ ctx.fillStyle=g2;ctx.strokeStyle='#f0e2ff';ctx.lineWidth=3;ctx.shadowColor='#a24bff';ctx.shadowBlur=30;
+ ctx.beginPath();ctx.moveTo(0,-b.r);ctx.lineTo(b.r*.62,0);ctx.lineTo(0,b.r);ctx.lineTo(-b.r*.62,0);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.shadowBlur=0;ctx.fillStyle='#f5ebff';ctx.beginPath();ctx.arc(0,0,b.r*.2,0,Math.PI*2);ctx.fill();
+ if(b.flash>0){ctx.globalAlpha=b.flash*.6;ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,-b.r);ctx.lineTo(b.r*.62,0);ctx.lineTo(0,b.r);ctx.lineTo(-b.r*.62,0);ctx.closePath();ctx.fill()}
+ ctx.restore()
 }
 
 export function drawSlime(b){
@@ -1211,6 +1242,7 @@ export function draw(){
   ctx.restore()
  }});
  safeDraw('bosse',()=>{for(const b of s.bosses)if(b.alive){
+  if(b.hidden)continue; /* DUNGEON (Hugo #84): verschwundener Boss wird NICHT gezeichnet */
   /* SAUGER-BOGEN-Flug (Hugo #56): SCHATTEN am Boden (wird groesser und dann
      wieder kleiner), KOERPER steigt im Bogen (arcLift hebt beim Zeichnen an) */
   if(b.flinging&&b.arcLift>=0&&b.flingV0){
@@ -1230,6 +1262,7 @@ export function draw(){
   else if(b.type==='snake')drawSnake(b);
   else if(b.type==='snakeSkin')drawSkin(b);
   else if(b.type==='plant')drawPlant(b);
+  else if(b.type==='nexus')drawNexus(b);
   else drawSlime(b);
   if(lift){ctx.restore()}
  }});
@@ -1446,6 +1479,58 @@ export function draw(){
    ctx.fillStyle='#c77dff22';for(let k=0;k<7;k++){const sx=(k*331+40)%s.arena.w,sy=(k*197+60)%s.arena.h;ctx.beginPath();ctx.arc(sx,sy,3+Math.sin(s.elapsed*3+k)*2,0,Math.PI*2);ctx.fill()}
    ctx.restore()
   }
+  /* ===== SECRETS-PAKET 2 (Hugo #84): die neuen SECRET-MAPS ===== */
+  safeDraw('secretmap2',()=>{
+   /* LABYRINTH + BAU-MAP: solide Waende */
+   for(const w of s.mapWalls){
+    ctx.save();ctx.fillStyle='#2b2f3d';ctx.fillRect(w.x,w.y,w.w,w.h);
+    ctx.fillStyle='#3d4356';ctx.fillRect(w.x+4,w.y+4,w.w-8,w.h-8);ctx.restore()
+   }
+   if(s.secretMap==='build')for(const w of s.buildWalls){
+    ctx.save();ctx.globalAlpha=s.buildMode&&s.buildMode.testing?.9:.55;ctx.fillStyle='#2f5f8a';ctx.fillRect(w.x,w.y,w.w,w.h);
+    ctx.strokeStyle='#7ec3ff';ctx.lineWidth=2;ctx.strokeRect(w.x,w.y,w.w,w.h);ctx.restore()
+   }
+   /* DUNGEON: Raeume + Tueren + Status */
+   for(const room of s.dungeonRooms){
+    ctx.save();ctx.strokeStyle=room.cleared?'#8cf838':'#ff8b28';ctx.lineWidth=4;ctx.setLineDash([16,10]);
+    ctx.strokeRect(room.x,room.y,room.w,room.h);ctx.setLineDash([]);
+    ctx.fillStyle=room.cleared?'#8cf838':'#ff8b28';ctx.font='bold 20px monospace';
+    ctx.fillText((room.cleared?'\u2713 ':'')+room.label,room.x+12,room.y+28);ctx.restore()
+   }
+   /* JUNGLE: Baeume (sway) */
+   for(const t of s.jungleTrees){
+    ctx.save();const sw=Math.sin(s.elapsed*1.3+t.sway)*4;
+    ctx.fillStyle='#5b3a1e';ctx.fillRect(t.x-6+sw*.3,t.y-10,12,22);
+    ctx.fillStyle='#1e7a3c';ctx.beginPath();ctx.arc(t.x+sw,t.y-26,t.r,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#2fa357';ctx.beginPath();ctx.arc(t.x+sw-t.r*.3,t.y-26-t.r*.3,t.r*.55,0,Math.PI*2);ctx.fill();ctx.restore()
+   }
+   /* JUNGLE: FRESSPFLANZEN (schnappen zu) */
+   for(const p of s.mapHazards){
+    ctx.save();const open=1+Math.sin(s.elapsed*4+p.x)*.14+(p.snap>0?.5:0);
+    ctx.fillStyle='#2fa357';ctx.beginPath();ctx.ellipse(p.x,p.y,p.r*.7,p.r*.4,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#c9ff5e';ctx.beginPath();ctx.ellipse(p.x,p.y-8,p.r*.5*open,p.r*.34*open,0,Math.PI,0);ctx.fill();
+    ctx.fillStyle='#fff';for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(p.x+k*10-4,p.y-8);ctx.lineTo(p.x+k*10,p.y-2);ctx.lineTo(p.x+k*10+4,p.y-8);ctx.closePath();ctx.fill()}
+    ctx.restore()
+   }
+   /* Lebewesen (Jungle-Tiere, Dungeon-Skelette, Build-Gegner) */
+   const critters=s.secretMap==='build'?s.buildEnemies:s.mapCritters;
+   for(const c of critters){
+    if(c.hp<=0)continue;
+    ctx.save();ctx.translate(c.x,c.y+Math.sin(s.elapsed*6+c.x)*2);
+    if(c.kind==='skeleton'){ctx.fillStyle='#e8e8e0';ctx.beginPath();ctx.arc(0,-4,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#111';ctx.beginPath();ctx.arc(-3,-6,2,0,Math.PI*2);ctx.arc(3,-6,2,0,Math.PI*2);ctx.fill();ctx.fillStyle='#cfcfc2';ctx.fillRect(-6,6,12,10)}
+    else{ctx.fillStyle='#7ec850';ctx.beginPath();ctx.arc(0,0,c.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#0a3d14';ctx.beginPath();ctx.arc(-4,-2,2.4,0,Math.PI*2);ctx.arc(4,-2,2.4,0,Math.PI*2);ctx.fill()}
+    ctx.restore()
+   }
+   /* FALLING ATOMBOMBE (Hugo #84): Schatten am Boden + Bombe fällt vom Himmel */
+   for(const b of s.bombs){
+    ctx.save();ctx.globalAlpha=.4;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(b.x,b.y,26,10,0,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=1;ctx.translate(b.x,b.py);
+    ctx.fillStyle=b.kind==='heal'?'#2f8a3c':'#22252e';ctx.beginPath();ctx.ellipse(0,0,12,20,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=b.kind==='heal'?'#8cf838':'#ff8b28';ctx.fillRect(-12,-2,24,4);
+    if(b.kind==='heal'){ctx.fillStyle='#c9ffb0';ctx.fillRect(-3,-14,6,28);ctx.fillRect(-10,-7,20,6)}
+    ctx.restore()
+   }
+  });
  });
  ctx.globalAlpha=1;ctx.restore()
 }

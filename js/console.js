@@ -1,16 +1,16 @@
-import { state, banSet, banClear, SUPERADMIN_NAME } from "./state.js?v=84";
-import { netOp, applyOp } from "./net.js?v=84"; /* SUPERADMIN (Hugo #81) */
-import { MAP, classes, SECRET_CLASSES } from "./config.js?v=84";
-import { $ } from "./utils.js?v=84";
-import { showGameMessage } from "./ui.js?v=84";
-import { createSlime } from "./bosses/slime.js?v=84";
-import { createDragon, createTowers } from "./bosses/dragon.js?v=84";
-import { createGunball } from "./bosses/gunball.js?v=84";
-import { createShadow } from "./bosses/shadow.js?v=84";
-import { createSnake } from "./bosses/snake.js?v=84";
-import { createPlant } from "./bosses/plant.js?v=84";
-import { createEarthDragon, createEarthTowers } from "./bosses/earthDragon.js?v=84";
-import { startMorph, resetMorph, MORPH_STATS } from "./morph.js?v=84";
+import { state, banSet, banClear, SUPERADMIN_NAME } from "./state.js?v=85";
+import { netOp, applyOp } from "./net.js?v=85"; /* SUPERADMIN (Hugo #81) */
+import { MAP, classes, SECRET_CLASSES } from "./config.js?v=85";
+import { $ } from "./utils.js?v=85";
+import { showGameMessage } from "./ui.js?v=85";
+import { createSlime } from "./bosses/slime.js?v=85";
+import { createDragon, createTowers } from "./bosses/dragon.js?v=85";
+import { createGunball } from "./bosses/gunball.js?v=85";
+import { createShadow } from "./bosses/shadow.js?v=85";
+import { createSnake } from "./bosses/snake.js?v=85";
+import { createPlant } from "./bosses/plant.js?v=85";
+import { createEarthDragon, createEarthTowers } from "./bosses/earthDragon.js?v=85";
+import { startMorph, resetMorph, MORPH_STATS } from "./morph.js?v=85";
 
 const ARENA_MIN_W=600, ARENA_MIN_H=450, ARENA_MAX_W=5000, ARENA_MAX_H=3600;
 
@@ -162,6 +162,7 @@ export function runCommand(text, startGame){
   }
   /* lokale Direktformen (Selbsttest / dich selbst betreffen) */
   if(c==='nuke'||c==='heal'||c==='healnuke'||c==='tsunami'||c==='acid'||c==='secret'||c==='forceboss'||c==='forceclass'){applyOp(c,parts.slice(1));return}
+  if(c==='build'){import("./maps.js?v=85").then(M=>M.buildCmd(parts.slice(1))).catch(()=>{});return} /* BAU-MAP (Hugo #84) */
   if(c==='msg'||c==='broadcast'){
    const txt=parts.slice(1).join(' ').trim();
    if(!txt){showGameMessage('USAGE: msg <text> \u2014 geht an ALLE Spieler',2.4);return}
@@ -179,7 +180,7 @@ function cmdHelp(page){
   'KOMMANDOS: slime dragon gunball shadow snake plant earth(erddrache)  \u00b7  "a vs b vs c" oder TEAMS "slime dragon vs gunball plant", auch mit "me"  \u00b7  MORPH: "morph slime" = DU bist der Boss, "morph normal" zurueck  \u00b7  klassen: faust ember gunner sword archer tank assassin healer  \u00b7  help 2',
   'ARENA: arena slime|dragon|gunball|shrink|grow|infinite|reset  \u00b7  hp 500  \u00b7  dmg 2  \u00b7  speed 300  \u00b7  cooldown 0.5  \u00b7  help 3',
   'MODUS: peace  \u00b7  brutal  \u00b7  friendly fire  \u00b7  not me  \u00b7  invincible  \u00b7  time freeze / time normal / time speed 2|-3  \u00b7  bossrush',
-  'SUPERADMIN (nur DUDEDUDEDUDE.OFFICIALADMIN): msg <text> = NACHRICHT AN ALLE (Banner unten)  \u00b7  op <name|all> <cmd> [args], cmd = forceboss forceclass heal healnuke nuke spawnboss morph tsunami acid secret  \u00b7  ban <name> <minuten>  \u00b7  unban <name>  \u00b7  COMMANDS-PANEL in der LOBBY  \u00b7  lokale Tests: nuke heal healnuke tsunami acid secret map|boss forceboss forceclass spawnboss'
+  'SUPERADMIN (nur DUDEDUDEDUDE.OFFICIALADMIN): msg <text> = NACHRICHT AN ALLE (Banner unten)  \u00b7  op <name|all> <cmd> [args], cmd = forceboss forceclass heal healnuke nuke spawnboss morph tsunami acid secret  \u00b7  ban <name> <minuten>  \u00b7  unban <name>  \u00b7  COMMANDS-PANEL in der LOBBY  \u00b7  SECRETS-PAKET 2: secret map void|jungle|labyrinth|dungeon|build \u00b7 secret boss nexus \u00b7 build wall|enemy|test|clear  \u00b7  lokale Tests: nuke heal healnuke tsunami acid secret map|boss forceboss forceclass spawnboss'
  ];
  const p=Math.max(0,Math.min(pages.length-1,(Number(page)||1)-1));
  showGameMessage(pages[p],2.6)
@@ -249,6 +250,7 @@ function cmdSpawn(kind){
  else if(kind==='snake')createSnake(spot.x,spot.y);
  else if(kind==='plant')createPlant(spot.x,spot.y);
  else if(kind==='earthDragon'){createEarthDragon(spot.x,spot.y);createEarthTowers()} /* EARTH DRAGON (Hugo #70): Tuerme machen ihn unsterblich */
+ else if(kind==='nexus'){import("./bosses/nexus.js?v=85").then(N=>N.createNexus(spot.x,spot.y)).catch(()=>{})} /* NEXUS (Hugo #84) */
  showGameMessage('BOSS BESCHWOREN: '+kind.toUpperCase())
 }
 

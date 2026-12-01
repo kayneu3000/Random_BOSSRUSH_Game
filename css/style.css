@@ -226,30 +226,39 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 
 /* MOBILE-POLISH (Hugo #81): alles etwas KLEINER, damit man am Handy alles
    gut erkennen kann (Joystick, Bossleiste, HUD, Buttons — alles kompakter) */
+/* BAU-MAP (Hugo #84): AUSTESTEN-Knopf */
+#buildTest{position:fixed;right:12px;top:70px;z-index:60;background:linear-gradient(145deg,#0f2a12,#06150a);border:2px solid #8cf838;border-radius:10px;color:#c9ffb0;font-weight:bold;letter-spacing:1px;padding:9px 14px;font-size:13px;cursor:pointer;box-shadow:0 0 18px #58c94766}
+
 @media(max-width:520px){
- .panel{padding:12px}
- .logo{font-size:clamp(22px,7vw,34px);letter-spacing:3px}
- .classCard{padding:8px;min-height:108px}
- .classCard h3{font-size:14px}
- .mainButton{font-size:13px;padding:11px;letter-spacing:1px;margin-top:9px}
- #stickArea{width:104px;height:104px;left:8px;bottom:10px}
- #stickBase{inset:7px}
- #stickKnob{width:42px;height:42px;left:26px;top:26px}
- .actionButtons{right:7px;bottom:10px;gap:5px}
- .action{width:54px;height:54px;font-size:8px}
- #attackBtn{width:66px;height:66px}
- .hudBox{padding:6px 9px;min-width:96px}
- .hudTitle{font-size:8px;margin-bottom:4px}
- #playerHPText{font-size:10px}
- #attackCooldownText{font-size:10px}
- #bossName{font-size:11px}
- #bossCount{font-size:9px;margin-top:3px}
- .bossBarRow{margin-top:5px}
- .bossBarLabel{font-size:8px;letter-spacing:1px;margin-bottom:2px}
- .bossHP{height:9px}
- #gameMessage{font-size:clamp(15px,3.4vw,22px)}
- #kills{font-size:10px}
- #pauseBtn{padding:6px 10px;font-size:11px;top:78px}
+ .panel{padding:9px}
+ .logo{font-size:clamp(19px,6vw,28px);letter-spacing:2px}
+ .classCard{padding:6px;min-height:88px}
+ .classCard h3{font-size:12px}
+ .classCard p{font-size:10px}
+ .mainButton{font-size:11px;padding:8px;letter-spacing:1px;margin-top:7px}
+ #stickArea{width:88px;height:88px;left:6px;bottom:8px}
+ #stickBase{inset:6px}
+ #stickKnob{width:34px;height:34px;left:23px;top:23px}
+ .actionButtons{right:5px;bottom:8px;gap:4px}
+ .action{width:44px;height:44px;font-size:7px}
+ #attackBtn{width:56px;height:56px}
+ .hudBox{padding:4px 7px;min-width:78px}
+ .hudTitle{font-size:7px;margin-bottom:3px}
+ #playerHPText{font-size:9px}
+ #attackCooldownText{font-size:9px}
+ #bossName{font-size:9px}
+ #bossCount{font-size:8px;margin-top:2px}
+ .bossBarRow{margin-top:3px}
+ .bossBarLabel{font-size:7px;letter-spacing:1px;margin-bottom:1px}
+ .bossHP{height:7px}
+ #gameMessage{font-size:clamp(12px,3vw,17px)}
+ #kills{font-size:9px}
+ #pauseBtn{padding:5px 8px;font-size:10px;top:64px}
+ #buildTest{padding:6px 10px;font-size:11px;top:98px;right:8px}
+ #commandBar{padding:6px 10px;bottom:56px}
+ #commandInput{font-size:13px}
+ #opBanner{font-size:11px;padding:7px 10px}
+ #chatToast{font-size:11px}
 }
 
 #commandHint{position:fixed;bottom:8px;left:12px;font-size:10px;letter-spacing:2px;color:#ffffff55;font-family:ui-monospace,monospace;z-index:30;pointer-events:none}

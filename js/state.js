@@ -18,6 +18,15 @@ export const state = {
  earthFX: [], /* EARTH DRAGON (Hugo #70): Steine, Risse, Wurzeln, Felsen, Stampfer, Riesenwurzel */
  catastrophes: [], /* KATASTROPHEN (Hugo #81): Saeureregen + Tsunami (Superadmin) */
  secretMap: null, /* SECRET MAP (Hugo #81): 'void' = VOID ARENA */
+ /* SECRETS-PAKET 2 (Hugo #84): JUNGLE + LABYRINTH + DUNGEON + BAU-MAP + fallende ATOMBOMBE */
+ bombs: [], /* fallende Atombomben (nuke/heal) */
+ mapWalls: [], /* LABYRINTH: feste Wand-Rechtecke */
+ mapHazards: [], /* JUNGLE: Fresspflanzen */
+ mapCritters: [], /* JUNGLE/DUNGEON: Lebewesen */
+ jungleTrees: [], /* JUNGLE: Baeume (Deko) */
+ dungeonRooms: [], /* DUNGEON: Raeume mit Gegnern */
+ buildMode: null, /* BAU-MAP: {active, testing} */
+ buildWalls: [], buildEnemies: [], /* BAU-MAP: gebaute Wände/Gegner */
 
  camera: { x: 0, y: 0 },
  keys: {},

@@ -2184,7 +2184,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84)/.test(html), 'Build-Marker 70-84');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85)/.test(html), 'Build-Marker 70-84');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2219,7 +2219,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 84'), 'Build-Marker 84');
+  assert.ok(html.includes('SNAKE-EDITON 85'), 'Build-Marker 85');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2464,7 +2464,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 84'), 'Build-Marker 84');
+  assert.ok(html.includes('SNAKE-EDITON 85'), 'Build-Marker 85');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -2795,11 +2795,11 @@ test('MOBILE #81: kleinerer Joystick + kleinere Bossleiste + kompaktere UI (max-
   const block = css.match(/@media\(max-width:520px\)\{[\s\S]*?\n\}/);
   assert.ok(block, '520px-Media-Query existiert');
   const b = block[0];
-  assert.ok(b.includes('#stickArea{width:104px'), 'Joystick kleiner (104px, vorher 125px)');
-  assert.ok(b.includes('#stickKnob{width:42px'), 'Knob kleiner (42px, vorher 55px)');
-  assert.ok(b.includes('.bossHP{height:9px}'), 'Bossleiste schmaler (9px, vorher 13px)');
-  assert.ok(b.includes('.mainButton{font-size:13px'), 'Buttons kleiner');
-  assert.ok(b.includes('.hudBox{padding:6px 9px'), 'HUD kompakter');
+  assert.ok(b.includes('#stickArea{width:88px'), 'Joystick kleiner (88px, Hugo #84: NOCH kleiner)');
+  assert.ok(b.includes('#stickKnob{width:34px'), 'Knob kleiner (34px, Hugo #84)');
+  assert.ok(b.includes('.bossHP{height:7px}'), 'Bossleiste schmaler (7px, Hugo #84)');
+  assert.ok(b.includes('.mainButton{font-size:11px'), 'Buttons kleiner (Hugo #84)');
+  assert.ok(b.includes('.hudBox{padding:4px 7px'), 'HUD kompakter (Hugo #84)');
 });
 
 /* ===== HUGO #81: SUPERADMIN (DUDEDUDEDUDE.OFFICIALADMIN) + BANS + KATASTROPHEN + SECRETS ===== */
@@ -2890,7 +2890,13 @@ test('SUPERADMIN #81: applyOp — heal/healnuke/nuke/forceclass wirken auf den S
   assert.equal(p.hp, 100, 'heil = volle HP (Heiltrank)');
   p.hp = 30;
   N.applyOp('healnuke');
-  assert.equal(p.hp, 100, 'Heil-Atombombe heilt voll');
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r)); /* async Bomb-Import abwarten */
+  assert.equal(state.bombs.length, 1, 'Heil-ATOMBOMBE faellt sichtbar vom Himmel (Hugo #84)');
+  assert.equal(state.bombs[0].kind, 'heal');
+  const K = await import(vv('../js/catastrophe.js'));
+  K.updateBombs(5); /* Fall zuende -> IMPACT */
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  assert.equal(p.hp, 100, 'Heil-Atombombe heilt voll (beim Impact)');
   assert.ok(state.invuln > 0, 'Heil-Atombombe gibt kurzen Schutz');
   /* forceclass: Klasse zwangsweise wechseln (HP-Verhaeltnis bleibt) */
   await N.applyOp('forceclass', ['tank']);
@@ -2898,6 +2904,15 @@ test('SUPERADMIN #81: applyOp — heal/healnuke/nuke/forceclass wirken auf den S
   assert.equal(state.selected, 'tank', 'forceclass setzt die Klasse');
   assert.equal(state.player.maxHp, 350, 'Tank-HP uebernommen');
   assert.equal(state.player.hp, 350, 'healnuke hatte auf 100/100 geheilt -> Verhaeltnis 1:1');
+  /* nuke: fallende ATOMBOMBE -> Impact toetet (Hugo #84: man SIEHT sie fallen) */
+  p.hp = 100; state.invuln = 0; /* Heil-Bomben-Schutz aus, sonst blockt er die Bombe */
+  N.applyOp('nuke');
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r)); /* async Bomb-Import abwarten */
+  assert.equal(state.bombs.length, 1, 'ATOMBOMBE faellt sichtbar');
+  assert.equal(state.bombs[0].kind, 'nuke');
+  K.updateBombs(5);
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  assert.ok(p.hp <= 0, 'Atombomben-Impact trifft');
   state.superAdmin = false; state.selected = 'faust';
 });
 
@@ -2998,7 +3013,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 84'), 'Build-Marker 84');
+  assert.ok(html.includes('SNAKE-EDITON 85'), 'Build-Marker 85');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3079,7 +3094,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 84'), 'Build-Marker 84');
+  assert.ok(html.includes('SNAKE-EDITON 85'), 'Build-Marker 85');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3184,4 +3199,217 @@ test('GLOBAL-CHAT #83: UI-Wiring — chatBtn oeffnet den Chat, ohne Login Hinwei
   state.user.name = null;
   document.getElementById('chatBack').onclick();
   assert.ok(document.getElementById('lobby').classList.contains('active'), 'Zurueck in die Lobby');
+});
+
+/* ===== HUGO #84: SECRETS-PAKET 2 — staerkere Secret-Klassen, NEXUS, JUNGLE/LABYRINTH/DUNGEON/BAU-MAP, fallende ATOMBOMBE, MOBILE ===== */
+
+test('SECRETS 2 #84: Secret-Klassen sind DEUTLICH staerker (PHANTOM + TITAN)', async () => {
+  const C = await import(vv('../js/config.js'));
+  assert.equal(C.classes.phantom.hp, 140, 'PHANTOM 140 HP (war 80)');
+  assert.equal(C.classes.phantom.damage, 22, 'PHANTOM 22 dmg (war 14)');
+  assert.equal(C.classes.titan.hp, 900, 'TITAN 900 HP (war 600)');
+  assert.equal(C.classes.titan.damage, 70, 'TITAN 70 dmg (war 55)');
+  assert.equal(C.classes.titan.cool, 1.6, 'TITAN schnellere Angriffe (1.6s, war 2.2)');
+});
+
+test('SECRETS 2 #84: NEXUS — neuer Secret-Boss mit BLINK, SCHERBEN und STRAHL', async () => {
+  const C = await import(vv('../js/config.js'));
+  assert.equal(C.NEXUS_HP, 900, 'NEXUS 900 HP');
+  const N = await import(vv('../js/bosses/nexus.js'));
+  state.selected = 'faust'; state.selectedBoss = 'slime';
+  startGame();
+  N.createNexus(600, 400);
+  const b = state.bosses[state.bosses.length - 1];
+  assert.equal(b.type, 'nexus');
+  assert.equal(b.hp, 900);
+  /* BLINK: Timer ablaufen lassen -> Position springt in Spielernaehe */
+  state.player.x = 1200; state.player.y = 800;
+  b.blinkTimer = 0.001;
+  N.updateNexus(b, 0.01);
+  assert.ok(b.blinkTimer > 3, 'Blink-Timer neu gestellt');
+  assert.ok(Math.hypot(b.x - 1200, b.y - 800) < 500, 'NEXUS blinkt zum Spieler');
+  /* SCHERBEN: spawnen und feuern nexusBolts */
+  b.shardTimer = 0.001;
+  const before = state.enemyProjectiles.length;
+  N.updateNexus(b, 0.02);
+  assert.equal(b.shards.length, 3, '3 Scherben kreisen');
+  N.updateNexus(b, 1.0);
+  assert.ok(state.enemyProjectiles.length > before, 'Scherben feuern nexusBolts');
+  assert.ok(state.enemyProjectiles.some(p => p.type === 'nexusBolt'), 'nexusBolt-Projektil');
+  /* STRAHL: Vorwarnung -> aktiv -> Schaden */
+  b.beamTimer = 0.001;
+  N.updateNexus(b, 0.01);
+  assert.ok(b.beamWarn > 0, 'Strahl warnt VOR (blinkende Linie)');
+  const hp0 = state.player.hp;
+  state.player.x = b.x + 100; state.player.y = b.y; /* direkt im Strahl */
+  b.beamWarn = 0.001; b.beamAngle = 0; b.beamHitCd = 0;
+  N.updateNexus(b, 0.02);
+  N.updateNexus(b, 0.02);
+  assert.ok(b.beamActive > 0, 'Strahl aktiv');
+  assert.ok(state.player.hp < hp0, 'Strahl macht Schaden');
+});
+
+test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekommen', async () => {
+  const C = await import(vv('../js/console.js'));
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('SNAKE-EDITON 85'), 'Build-Marker 85');
+  const ctx = canvasEl().getContext('2d');
+  const R = await import(vv('../js/render.js'));
+  const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
+  R.drawNexus(b);
+  assert.equal(ctx.__stackDepth, 0, 'drawNexus laesst den Canvas-Stack balanciert');
+});
+
+test('SECRETS 2 #84: JUNGLE — Fresspflanzen schnappen zu (voll bewachsen) + Lebewesen', async () => {
+  const M = await import(vv('../js/maps.js'));
+  state.selected = 'faust'; state.selectedBoss = 'slime';
+  startGame();
+  M.startSecretMap('jungle');
+  assert.equal(state.secretMap, 'jungle');
+  assert.ok(state.jungleTrees.length >= 20, 'voller Baeume');
+  assert.equal(state.mapHazards.length, 6, 'Fresspflanzen da');
+  assert.ok(state.mapCritters.length >= 8, 'Lebewesen streunen');
+  /* Fresspflanze schnappt zu: Spieler daneben + Timer abgelaufen */
+  const p = state.player, hz = state.mapHazards[0];
+  p.x = hz.x + 60; p.y = hz.y; p.hp = 100; p.stuckTimer = 0;
+  hz.cd = 0.001;
+  M.updateSecretMap(0.02);
+  assert.ok(hz.cd > 3, 'Pflanze hat zugeschlagen (CD neu)');
+  assert.ok(p.stuckTimer > 0, 'VOLL BEWACHSEN — festgehalten');
+  assert.ok(p.hp < 100, 'Biss macht Schaden');
+  /* Critter verfolgen und bei Kontakt Schaden */
+  const c = state.mapCritters[0];
+  c.x = p.x + 30; c.y = p.y; c.cd = 0; p.hp = 100;
+  M.updateSecretMap(0.02);
+  assert.ok(c.cd > 0, 'Critter hat gebissen');
+  M.startSecretMap('aus');
+  assert.equal(state.secretMap, null, 'aus schaltet ab');
+});
+
+test('SECRETS 2 #84: LABYRINTH — die Map IST ein Labyrinth, Waende sind SOLIDE', async () => {
+  const M = await import(vv('../js/maps.js'));
+  startGame();
+  M.startSecretMap('labyrinth');
+  assert.equal(state.secretMap, 'labyrinth');
+  assert.ok(state.mapWalls.length > 60, 'Labyrinth-Waende gebaut');
+  const p = state.player;
+  p.x = 65; p.y = 65; /* mitten in der Ecken-Wand (0..130) */
+  M.resolvePlayerWalls(p);
+  assert.ok(p.x < 0 || p.x > 130 || p.y < 0 || p.y > 130 || !M.resolvePlayerWalls, 'aus der Wand herausgedrueckt');
+  const inside = state.mapWalls.some(w => p.x + 20 > w.x && p.x - 20 < w.x + w.w && p.y + 20 > w.y && p.y - 20 < w.y + w.h);
+  assert.equal(inside, false, 'Spieler steht nach resolve NICHT mehr in einer Wand');
+  M.startSecretMap('aus');
+});
+
+test('SECRETS 2 #84: DUNGEON — Boss VERSCHWINDET, 3 Raeume mit Gegnern, dann kommt er zurueck', async () => {
+  const M = await import(vv('../js/maps.js'));
+  startGame(); /* spawnt den Slime-Boss */
+  const boss = state.bosses.find(b => b.alive);
+  assert.ok(boss, 'Boss existiert');
+  M.startSecretMap('dungeon');
+  assert.equal(state.secretMap, 'dungeon');
+  assert.equal(state.dungeonRooms.length, 3, '3 Raeume');
+  assert.equal(boss.hidden, true, 'BOSS IST VERSCHWUNDEN');
+  assert.equal(state.mapCritters.filter(c => c.kind === 'skeleton').length, 12, '4 Gegner pro Raum');
+  /* hidden Boss: kein Schaden, kein HUD, kein Draw, kein Update */
+  const E = await import(vv('../js/entities.js'));
+  E.damageBoss(boss, 100);
+  assert.equal(boss.hp, boss.maxHp, 'versteckter Boss ist nicht angreifbar');
+  /* alle Gegner toeten -> Raeume gesaeubert -> Boss zurueck */
+  for (const c of state.mapCritters) c.hp = 0;
+  M.updateSecretMap(0.02);
+  assert.ok(state.dungeonRooms.every(r => r.cleared), 'alle Raeume gesaeubert');
+  assert.equal(boss.hidden, false, 'DER BOSS IST ZURUECK');
+  M.startSecretMap('aus');
+});
+
+test('SECRETS 2 #84: BAU-MAP — unsterblich bauen, AUSTESTEN macht alles feindlich', async () => {
+  const M = await import(vv('../js/maps.js'));
+  startGame();
+  M.startSecretMap('build');
+  assert.equal(state.secretMap, 'build');
+  assert.ok(state.buildMode && state.buildMode.active, 'BAU-MAP aktiv');
+  const p = state.player;
+  p.hp = 100;
+  /* bauen: Wand + Gegner an der Spieler-Position */
+  M.buildCmd(['wall']); M.buildCmd(['enemy']);
+  assert.equal(state.buildWalls.length, 1, 'WAND gebaut');
+  assert.equal(state.buildEnemies.length, 1, 'GEGNER gebaut');
+  /* Wand ist solide */
+  p.x = state.buildWalls[0].x + 65; p.y = state.buildWalls[0].y + 18;
+  M.resolvePlayerWalls(p);
+  const w = state.buildWalls[0];
+  const inWall = p.x + 20 > w.x && p.x - 20 < w.x + w.w && p.y + 20 > w.y && p.y - 20 < w.y + w.h;
+  assert.equal(inWall, false, 'aus der Bau-Wand herausgedrueckt');
+  /* vor dem Test: Gegner ruhig, kein Schaden */
+  const e = state.buildEnemies[0];
+  p.hp = 100; e.x = p.x + 30; e.y = p.y; e.cd = 0;
+  M.updateSecretMap(0.02);
+  assert.equal(p.hp, 100, 'BAU-MAP: unsterblich vor dem Test');
+  /* AUSTESTEN (Knopf/Konsole): Gegner feindlich + Schaden
+     (der Gegner hat in der Bau-Phase bei Beruehrung schon seine Beiss-CD
+     gesetzt — die lassen wir fuer den Test ablaufen) */
+  M.buildCmd(['test']);
+  assert.ok(state.buildMode.testing, 'AUSTESTEN aktiv');
+  e.cd = 0;
+  M.updateSecretMap(0.02);
+  assert.ok(p.hp < 100, 'im Test tun Gegner weh');
+  M.buildCmd(['test']);
+  assert.equal(state.buildMode.testing, false, 'WEITER-BAUEN schaltet zurueck');
+  M.startSecretMap('aus');
+  assert.equal(state.buildMode, null, 'Map aus = Bau-Modus weg');
+});
+
+test('SECRETS 2 #84: fallende ATOMBOMBE — man sieht sie hinabfallen, Impact wirkt', async () => {
+  const K = await import(vv('../js/catastrophe.js'));
+  startGame();
+  const p = state.player;
+  p.hp = 100;
+  K.startBomb('nuke');
+  assert.equal(state.bombs.length, 1);
+  const b = state.bombs[0];
+  assert.ok(b.py < 0, 'Bombe startet UBER der Map (Himmel)');
+  K.updateBombs(0.1);
+  assert.ok(b.py > -90, 'Bombe FAELLT (y waechst)');
+  assert.ok(state.bombs.length === 1, 'noch kein Impact');
+  K.updateBombs(3);
+  await new Promise(r => setImmediate(r));
+  assert.equal(state.bombs.length, 0, 'Bombe eingeschlagen + entfernt');
+  /* Heil-Variante */
+  p.hp = 20; state.invuln = 0;
+  K.startBomb('heal');
+  K.updateBombs(5);
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  assert.equal(p.hp, p.maxHp, 'Heil-Bombe heilt voll');
+  assert.ok(state.invuln > 0, 'Heil-Bombe gibt Schutz');
+});
+
+test('SECRETS 2 #84: Konsole + COMMANDS-PANEL kennen die neuen Maps/Bosse (secret <name>)', async () => {
+  const N = await import(vv('../js/net.js'));
+  const M = await import(vv('../js/maps.js'));
+  startGame();
+  N.applySecret('labyrinth');
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  assert.equal(state.secretMap, 'labyrinth', 'secret map labyrinth per Konsole');
+  N.applySecret('build');
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  assert.equal(state.secretMap, 'build', 'secret map build per Konsole');
+  N.applySecret('nexus');
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  await new Promise(r => setImmediate(r));
+  assert.ok(state.bosses.some(b => b.type === 'nexus'), 'NEXUS per Konsole beschworen');
+  N.applySecret('aus');
+  await new Promise(r => setImmediate(r));
+  assert.equal(state.secretMap, null, 'secret map aus');
+});
+
+test('SECRETS 2 #84: index.html — AUSTESTEN-Knopf + Handy-UIs NOCH kleiner', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="buildTest"'), 'AUSTESTEN-Knopf vorhanden');
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('#buildTest'), 'AUSTESTEN-Knopf gestylt');
+  const mq = css.match(/@media\(max-width:520px\)\{[\s\S]*?\n\}/);
+  assert.ok(mq[0].includes('#commandBar'), 'Handy: auch Chat-/Kommando-Leiste kompakter');
 });
