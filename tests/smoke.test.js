@@ -2184,7 +2184,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85)/.test(html), 'Build-Marker 70-84');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86)/.test(html), 'Build-Marker 70-84');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2219,7 +2219,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 85'), 'Build-Marker 85');
+  assert.ok(html.includes('SNAKE-EDITON 86'), 'Build-Marker 86');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2464,7 +2464,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 85'), 'Build-Marker 85');
+  assert.ok(html.includes('SNAKE-EDITON 86'), 'Build-Marker 86');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3013,7 +3013,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 85'), 'Build-Marker 85');
+  assert.ok(html.includes('SNAKE-EDITON 86'), 'Build-Marker 86');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3094,7 +3094,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 85'), 'Build-Marker 85');
+  assert.ok(html.includes('SNAKE-EDITON 86'), 'Build-Marker 86');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3253,7 +3253,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 85'), 'Build-Marker 85');
+  assert.ok(html.includes('SNAKE-EDITON 86'), 'Build-Marker 86');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -3412,4 +3412,58 @@ test('SECRETS 2 #84: index.html — AUSTESTEN-Knopf + Handy-UIs NOCH kleiner', a
   assert.ok(css.includes('#buildTest'), 'AUSTESTEN-Knopf gestylt');
   const mq = css.match(/@media\(max-width:520px\)\{[\s\S]*?\n\}/);
   assert.ok(mq[0].includes('#commandBar'), 'Handy: auch Chat-/Kommando-Leiste kompakter');
+});
+
+/* ===== HUGO #86: COMMANDS AUCH IM LAUFENDEN SPIEL ===== */
+
+test('COMMANDS IM SPIEL #86: gameCommands-Knopf + ZURUECK kehrt in den Kampf zurueck', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="gameCommands"'), 'COMMANDS-Knopf im Spiel vorhanden');
+  assert.ok(html.includes('id="cmdMap"'), 'MAP-Auswahl im Panel');
+  assert.ok(html.includes('opLoadMap'), 'MAP-LADEN-Knopf im Panel');
+  assert.ok(html.includes('value="nexus"'), 'NEXUS in der BOSS-Auswahl');
+  const U = await import(vv('../js/ui.js'));
+  state.superAdmin = true;
+  state.selected = 'faust'; state.selectedBoss = 'slime';
+  startGame();
+  /* updateHUD zeigt den Knopf nur im laufenden Spiel + Superadmin */
+  U.updateHUD();
+  assert.equal(document.getElementById('gameCommands').style.display, 'block', 'Knopf sichtbar im Kampf (Superadmin)');
+  state.superAdmin = false;
+  U.updateHUD();
+  assert.equal(document.getElementById('gameCommands').style.display, 'none', 'unsichtbar ohne Superadmin');
+  state.superAdmin = true;
+  /* Klick: pausiert + oeffnet DASSELBE Panel */
+  document.getElementById('gameCommands').onclick();
+  assert.ok(document.getElementById('commandsScreen').classList.contains('active'), 'Panel offen mitten im Spiel');
+  assert.equal(state.paused, true, 'Kampf ist pausiert waehrend das Panel offen ist');
+  /* MAP LADEN schickt das secret-Op mit der gewaehlten Map (ueber den Op-Channel) */
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.user.name = 'DUDEDUDEDUDE.OFFICIALADMIN';
+  state.online.id = 'aaaaaa';
+  N.startOnline('slime');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  document.getElementById('cmdMap').value = 'jungle';
+  document.getElementById('opLoadMap').onclick();
+  await new Promise(r => setImmediate(r));
+  const allP = ws.sent.map(b => N.mqttParse(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b)).flat();
+  const mapOps = allP.map(m => ({ topic: m.topic, p: JSON.parse(m.payload) })).filter(x => x.p.t === 'op');
+  assert.ok(mapOps.some(x => x.p.cmd === 'secret' && Array.isArray(x.p.args) && x.p.args[0] === 'jungle'), 'MAP LADEN sendet secret jungle');
+  N.stopOnline();
+  state.user.name = null;
+  /* ZURUECK: zurueck in den Kampf, Pause aus */
+  document.getElementById('commandsBack').onclick();
+  assert.ok(document.getElementById('game').style.display === 'block', 'Spiel wieder sichtbar');
+  assert.equal(state.paused, false, 'Pause aufgehoben');
+  assert.ok(!document.getElementById('commandsScreen').classList.contains('active'), 'Panel zu');
+  /* aus der Lobby geoeffnet geht ZURUECK in die Lobby (altes Verhalten) */
+  state.gameRunning = false; state.secretMap = null;
+  document.getElementById('commandsBtn').onclick();
+  document.getElementById('commandsBack').onclick();
+  assert.ok(document.getElementById('lobby').classList.contains('active'), 'Lobby-Rueckkehr unveraendert');
+  state.superAdmin = false;
 });
