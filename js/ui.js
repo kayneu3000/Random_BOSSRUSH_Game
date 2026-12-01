@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=83";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=83";
-import { toggleMute, sfx } from "./audio.js?v=83";
-import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=83";
-import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=83";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=83";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=83";
-import { netOp, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=83"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=84";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=84";
+import { toggleMute, sfx } from "./audio.js?v=84";
+import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=84";
+import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=84";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=84";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=84";
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=84"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -68,6 +68,42 @@ export function applyUnlocksToUI() {
  if (state.unlocks.ember) $('emberCard').classList.add('emberUnlocked');
  if (state.unlocks.gunner) $('gunnerCard').classList.add('gunnerUnlocked');
  $('selectSnake').classList.toggle('snakeLocked', !(state.unlocks.healer && state.unlocks.ember && state.unlocks.gunner));
+}
+
+/* ===== GLOBAL-CHAT (Hugo #83) ===== */
+const CHAT_MAX = 60;
+let chatToastTimer = 0;
+function showChatToast(name, text) {
+ try {
+  const el = document.getElementById('chatToast');
+  if (!el) return;
+  el.textContent = String(name).toUpperCase() + ': ' + String(text).slice(0, 90);
+  el.style.display = 'block';
+  if (chatToastTimer) clearTimeout(chatToastTimer);
+  chatToastTimer = setTimeout(() => { el.style.display = 'none' }, 4000)
+ } catch (e) { }
+}
+/* Von net.js gerufen (fremde Nachrichten) + von der UI selbst (eigene).
+   Immer in das Chat-Log; wenn der Chat-Screen zu ist, kurz unten einblenden. */
+export function addChatMessage(name, text, own) {
+ try {
+  const log = document.getElementById('chatLog');
+  if (log) {
+   const row = document.createElement('div');
+   row.className = 'chatMsg' + (own ? ' chatOwn' : '');
+   const who = document.createElement('b');
+   who.textContent = String(name).toUpperCase() + ': ';
+   row.appendChild(who);
+   const tx = document.createElement('span');
+   tx.textContent = String(text);
+   row.appendChild(tx);
+   log.appendChild(row);
+   while (log.children.length > CHAT_MAX) log.removeChild(log.children[0]);
+   log.scrollTop = log.scrollHeight
+  }
+  const chatOpen = document.getElementById('chatScreen') && document.getElementById('chatScreen').classList.contains('active');
+  if (!chatOpen && !own) showChatToast(name, text)
+ } catch (e) { }
 }
 
 /* SUPERADMIN-BROADCAST (Hugo #82): Nachricht erscheint UNTEN bei ALLEN
@@ -229,7 +265,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=83").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=84").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -517,6 +553,23 @@ export function attachUI({ startGame }) {
   $('opSendMsg').onclick = guard(sendMsg);
   $('msgText').addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter') { e.preventDefault(); guard(sendMsg)() } })
  } catch (e) { }
+ /* ===== GLOBAL-CHAT (Hugo #83) ===== */
+ try {
+  const sendChat = () => {
+   const inp = $('chatInput'), st = $('chatStatus');
+   const txt = ((inp && inp.value) || '').trim().slice(0, 140);
+   if (st) st.textContent = '';
+   if (!txt) return;
+   if (!state.user.name) { if (st) st.textContent = 'ERST EINLOGGEN (ACCOUNT) — SONST HAST DU KEINEN NAMEN'; return }
+   if (netChat(txt)) { addChatMessage(state.user.name, txt, true); if (inp) inp.value = '' }
+   else if (st) st.textContent = 'ZU SCHNELL — WARTE EINE SEKUNDE!'
+  };
+  $('chatBtn').onclick = () => { if ($('chatStatus')) $('chatStatus').textContent = ''; showScreen('chatScreen') };
+  $('chatBack').onclick = () => showScreen('lobby');
+  $('chatSend').onclick = sendChat;
+  $('chatInput').addEventListener('keydown', e => { e.stopPropagation(); if (e.code === 'Enter') { e.preventDefault(); sendChat() } })
+ } catch (e) { }
+
  /* ACCOUNTS (Hugo #79): Account erstellen / einloggen */
  try {
   $('accCreate').onclick = () => doAccount(accountCreate($('accUser').value, $('accPass').value))
