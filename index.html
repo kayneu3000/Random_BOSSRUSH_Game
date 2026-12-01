@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Random bossrush Game</title>
-<link rel="stylesheet" href="css/style.css?v=85">
+<link rel="stylesheet" href="css/style.css?v=86">
 <body>
 
 <div id="lobby" class="screen active">
@@ -41,7 +41,7 @@
   <button class="mainButton onlineButton" id="onlineGunball" style="display:none">ONLINE 🌐</button>
 
   <div class="levelDivider">level 2</div>
- <div class="levelDivider" style="letter-spacing:2px;color:#5fae37;font-size:10px">BUILD: SNAKE-EDITON 85 · SECRETS-PAKET 2</div>
+ <div class="levelDivider" style="letter-spacing:2px;color:#5fae37;font-size:10px">BUILD: SNAKE-EDITON 86 · SECRETS-PAKET 2</div>
 
  <div class="bossCard snakeCard">
    <div class="snakePreview"></div>
@@ -156,7 +156,7 @@
   <div class="onlineVoteRow">
    <select id="cmdBoss" class="cmdSelect">
     <option value="slime">SLIME</option><option value="shadow">SHADOW</option><option value="dragon">DRACHE</option>
-    <option value="gunball">GUNBALL</option><option value="snake">SNAKE</option><option value="plant">PLANT</option><option value="earthDragon">ERDDRACHE</option>
+    <option value="gunball">GUNBALL</option><option value="snake">SNAKE</option><option value="plant">PLANT</option><option value="earthDragon">ERDDRACHE</option><option value="nexus">NEXUS</option>
    </select>
    <select id="cmdClass" class="cmdSelect">
     <option value="faust">FAUST</option><option value="archer">BOGEN</option><option value="sword">SCHWERT</option>
@@ -164,6 +164,13 @@
     <option value="sauger">SAUGER</option><option value="healer">HEALER</option><option value="ember">EMBER</option>
     <option value="gunner">GUNNER</option><option value="phantom">PHANTOM</option><option value="titan">TITAN</option>
    </select>
+  </div>
+  <div class="onlineVoteRow">
+   <select id="cmdMap" class="cmdSelect">
+    <option value="void">VOID ARENA</option><option value="jungle">JUNGLE</option><option value="labyrinth">LABYRINTH</option>
+    <option value="dungeon">DUNGEON</option><option value="build">BAU-MAP</option><option value="aus">MAP AUS</option>
+   </select>
+   <button class="mainButton opBtn" id="opLoadMap">MAP LADEN 🗺</button>
   </div>
   <div class="opGrid">
    <button class="mainButton opBtn" id="opForceBoss">BOSS ERZWINGEN</button>
@@ -257,6 +264,7 @@
  <div id="commandHint">ENTER / CMD = KONSOLE</div>
  <div id="commandBar"><span id="commandPrompt">CMD&gt;</span><input id="commandInput" autocomplete="off" spellcheck="false" placeholder="help"><button id="commandSend" type="button">▶</button></div>
  <button id="pauseBtn">Ⅱ PAUSE</button>
+ <button id="gameCommands" style="display:none">👑 COMMANDS</button>
  <button id="buildTest" style="display:none">▶ AUSTESTEN</button>
  <button id="muteBtn" title="Musik &amp; Sounds">🔊</button>
  <div id="controls">
@@ -272,4 +280,4 @@
 <div id="opBanner" style="display:none"></div>
 <div id="chatToast" style="display:none"></div>
 
-<script type="module" src="js/main.js?v=85"></script>
+<script type="module" src="js/main.js?v=86"></script>

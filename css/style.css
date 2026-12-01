@@ -129,6 +129,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 #dashBtn{background:linear-gradient(145deg,#444,#222)}
 #healBtn{background:linear-gradient(145deg,#333,#111);display:none}
 #pauseBtn{position:absolute;right:12px;top:95px;pointer-events:auto;padding:8px 13px;background:#222;border-color:#aaa}
+#gameCommands{position:absolute;right:12px;top:132px;pointer-events:auto;padding:8px 13px;background:linear-gradient(145deg,#180d2a,#0a0612);border:2px solid #ff8b28;border-radius:9px;color:#ffb165;font-weight:bold;letter-spacing:1px;font-size:12px;cursor:pointer;box-shadow:0 0 14px #ff5a1444}
 #gameMessage{position:absolute;top:24%;left:50%;transform:translateX(-50%);font-size:clamp(20px,4.4vw,38px);font-weight:1000;letter-spacing:3px;color:#eee;text-shadow:0 0 20px #777;text-align:center;pointer-events:none;white-space:normal;max-width:94vw}
 /* KAMPF-TEXTE IN ZEILEN (Hugo #58): nichts laeuft mehr aus dem Bildschirm */
 .fightLine{display:block;line-height:1.3}
@@ -254,6 +255,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
  #gameMessage{font-size:clamp(12px,3vw,17px)}
  #kills{font-size:9px}
  #pauseBtn{padding:5px 8px;font-size:10px;top:64px}
+ #gameCommands{padding:5px 8px;font-size:10px;top:98px}
  #buildTest{padding:6px 10px;font-size:11px;top:98px;right:8px}
  #commandBar{padding:6px 10px;bottom:56px}
  #commandInput{font-size:13px}

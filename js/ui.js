@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=85";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=85";
-import { toggleMute, sfx } from "./audio.js?v=85";
-import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=85";
-import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=85";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=85";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=85";
-import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=85"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=86";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=86";
+import { toggleMute, sfx } from "./audio.js?v=86";
+import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=86";
+import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=86";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=86";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=86";
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=86"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -69,6 +69,9 @@ export function applyUnlocksToUI() {
  if (state.unlocks.gunner) $('gunnerCard').classList.add('gunnerUnlocked');
  $('selectSnake').classList.toggle('snakeLocked', !(state.unlocks.healer && state.unlocks.ember && state.unlocks.gunner));
 }
+
+/* COMMANDS IM LAUFENDEN SPIEL (Hugo #86): merkt sich, ob das Panel aus dem Kampf geoeffnet wurde */
+let commandsFromGame = false;
 
 /* ===== GLOBAL-CHAT (Hugo #83) ===== */
 const CHAT_MAX = 60;
@@ -265,7 +268,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=85").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=86").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -415,6 +418,10 @@ export function updateHUD() {
   setText($('playerHPText'), Math.ceil(p.hp) + ' / ' + p.maxHp + ' HP');
  }
 
+ /* COMMANDS IM KAMPF (Hugo #86): Knopf nur fuer den Superadmin waehrend des Spiels */
+ const gc = $('gameCommands');
+ if (gc) gc.style.display = (state.superAdmin && state.gameRunning) ? 'block' : 'none';
+
  /* BAU-MAP (Hugo #84): AUSTESTEN-Knopf nur sichtbar, wenn die BAU-MAP aktiv ist */
  const bt = $('buildTest');
  if (bt) {
@@ -526,8 +533,19 @@ export function attachUI({ startGame }) {
   const cmdNote = t => { const el = $('cmdMsg'); if (el) el.textContent = t };
   const opTarget = () => (($('cmdTarget') && $('cmdTarget').value) || '').trim() || 'all';
   const guard = fn => () => { if (!state.superAdmin) { cmdNote('NUR FUER DEN SUPERADMIN!'); return } fn() };
-  $('commandsBtn').onclick = () => { cmdNote(''); showScreen('commandsScreen') };
-  $('commandsBack').onclick = () => showScreen('lobby');
+  /* COMMANDS AUCH IM LAUFENDEN SPIEL (Hugo #86): der Knopf im Kampf pausiert
+     und oeffnet DASSELBE Panel — ZURUECK kehrt dann in den Pausierten Kampf zurueck */
+  $('commandsBtn').onclick = () => { commandsFromGame = false; cmdNote(''); showScreen('commandsScreen') };
+  $('gameCommands').onclick = () => { if (!state.superAdmin) return; commandsFromGame = true; setPause(true); cmdNote(''); showScreen('commandsScreen') };
+  $('commandsBack').onclick = () => {
+   if (commandsFromGame) {
+    commandsFromGame = false;
+    $('commandsScreen').classList.remove('active');
+    $('game').style.display = 'block';
+    setPause(false);
+   } else showScreen('lobby')
+  };
+  $('opLoadMap').onclick = guard(() => { const mp = $('cmdMap').value; netOp(opTarget(), 'secret', [mp]); cmdNote('MAP ' + mp.toUpperCase() + ' \u2192 ' + opTarget().toUpperCase()) });
   $('opForceBoss').onclick = guard(() => { const b = $('cmdBoss').value; netOp(opTarget(), 'forceboss', [b]); cmdNote('BOSS ERZWUNGEN: ' + b.toUpperCase() + ' \u2192 ' + opTarget().toUpperCase()) });
   $('opForceClass').onclick = guard(() => { const c = $('cmdClass').value; netOp(opTarget(), 'forceclass', [c]); cmdNote('KLASSE ERZWUNGEN: ' + c.toUpperCase() + ' \u2192 ' + opTarget().toUpperCase()) });
   $('opSpawnBoss').onclick = guard(() => { const b = $('cmdBoss').value; netOp(opTarget(), 'spawnboss', [b]); cmdNote('BOSS BESCHWOREN: ' + b.toUpperCase() + ' \u2192 ' + opTarget().toUpperCase()) });
@@ -624,7 +642,7 @@ export function attachUI({ startGame }) {
  $('pkEnter').onclick = () => { try { showScreen('parkourScreen'); startParkour() } catch (e) { } }; /* SLIME-PARKOUR (Hugo #60) */
  $('sgEnter').onclick = () => { try { showScreen('snakeGameScreen'); startSnakeGame() } catch (e) { } }; /* SNAKE-SPIEL (Hugo #61) */
  $('pauseBtn').onclick = () => setPause(true);
- const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=85").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
+ const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=86").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
  $('resume').onclick = () => setPause(false);
  $('restart').onclick = startGame;
  $('toLobby').onclick = backToLobby;
