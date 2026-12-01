@@ -6,9 +6,9 @@
      Spieler ist SCHNELLER als die Welle und kann wegrennen; ein Kontakt gibt
      Schaden + Rueckstoss (Knockback), danach klebt man nicht daran (Hit-CD).
    Update: main.js update() -> updateCatastrophes(dt). Rendering: render.js. */
-import { state } from "./state.js?v=84";
-import { showGameMessage } from "./ui.js?v=84";
-import { damagePlayer } from "./entities.js?v=84";
+import { state } from "./state.js?v=85";
+import { showGameMessage } from "./ui.js?v=85";
+import { damagePlayer, particle } from "./entities.js?v=85";
 
 const ACID_DURATION = 12, ACID_EVERY = .16, ACID_SPEED = 230, ACID_R = 18, ACID_DMG = 15;
 const TSUNAMI_SPEED = 250, TSUNAMI_DMG = 30, TSUNAMI_W = 90;
@@ -27,6 +27,35 @@ export function startCatastrophe(kind) {
   });
   showGameMessage('KATASTROPHE: TSUNAMI! RENN DAVON!', 2.8)
  }
+}
+
+export function startBomb(kind) {
+ /* FALLING ATOMBOMBE (Hugo #84): man SIEHT die Bombe auf die Map hinabfallen
+    (nuke = schwarz/orange, heal = gruen + Kreuz), dann IMPACT. */
+ const s = state;
+ if (!s.player) return;
+ s.bombs.push({ kind: kind === 'heal' ? 'heal' : 'nuke', x: s.player.x, y: s.player.y, py: -90, vy: 0 });
+ showGameMessage(kind === 'heal' ? 'HEIL-ATOMBOMBE KOMMT HERAB!' : 'ATOMBOMBE KOMMT HERAB!', 2.2)
+}
+
+export function updateBombs(dt) {
+ const s = state;
+ if (!s.bombs.length) return;
+ for (const b of s.bombs) {
+  b.vy += 1500 * dt; /* beschleunigter Fall */
+  b.py += b.vy * dt;
+  if (b.py >= b.y) {
+   b.done = true;
+   s.screenShake = b.kind === 'nuke' ? 26 : 10;
+   for (let i = 0; i < 26; i++) particle(b.x, b.y, b.kind === 'nuke' ? '#ff8b28' : '#8cf838', 7)
+   import("./entities.js?v=85").then(E => {
+    if (b.kind === 'nuke') { if (s.player && s.player.hp > 0) E.damagePlayer(9999) }
+    else { if (s.player) { s.player.hp = s.player.maxHp; s.invuln = 3 } }
+   }).catch(() => { });
+   showGameMessage(b.kind === 'nuke' ? 'ATOMBOMBEN-IMPACT!' : 'HEIL-ATOMBOMBE! VOLL HEIL + SCHUTZ!', 2.2)
+  }
+ }
+ s.bombs = s.bombs.filter(b => !b.done)
 }
 
 export function updateCatastrophes(dt) {

@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=84";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=84";
-import { toggleMute, sfx } from "./audio.js?v=84";
-import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=84";
-import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=84";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=84";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=84";
-import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=84"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=85";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=85";
+import { toggleMute, sfx } from "./audio.js?v=85";
+import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=85";
+import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=85";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=85";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=85";
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=85"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -265,7 +265,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=84").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=85").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -415,13 +415,21 @@ export function updateHUD() {
   setText($('playerHPText'), Math.ceil(p.hp) + ' / ' + p.maxHp + ' HP');
  }
 
+ /* BAU-MAP (Hugo #84): AUSTESTEN-Knopf nur sichtbar, wenn die BAU-MAP aktiv ist */
+ const bt = $('buildTest');
+ if (bt) {
+  const show = !!(s.secretMap === 'build' && s.buildMode && s.gameRunning);
+  bt.style.display = show ? 'block' : 'none';
+  if (show && s.buildMode.testing) bt.textContent = '■ WEITER-BAUEN'; else bt.textContent = '▶ AUSTESTEN'
+ }
+
  const msg = $('gameMessage');
  if (s.message.until !== Infinity && s.elapsed >= s.message.until && msg.textContent !== '') msg.textContent = '';
 
  setText(getCooldownEl(s), getCooldownText(s));
 
- const living = s.bosses.filter(b => b.alive);
- const BOSS_NAMES = { slime: 'SLIME', dragon: 'DRACHE', gunball: 'GUNBALL', shadow: 'SCHATTEN', snake: 'Snake', snakeSkin: 'DIE HAUT', plant: 'PFLANZE', earthDragon: 'ERDDRACHE' };
+ const living = s.bosses.filter(b => b.alive && !b.hidden); /* DUNGEON (Hugo #84): verschwundener Boss keine Leiste */
+ const BOSS_NAMES = { slime: 'SLIME', dragon: 'DRACHE', gunball: 'GUNBALL', shadow: 'SCHATTEN', snake: 'Snake', snakeSkin: 'DIE HAUT', plant: 'PFLANZE', earthDragon: 'ERDDRACHE', nexus: 'NEXUS' };
  const barsArea = $('bossBars');
  // HAUT-HUD (Hugo-Fix 'unsterbliche Haut'): Die Haut bekommt ihre EIGENE Leiste,
  // damit ihr Schaden sichtbar ist — vorher wirkte sie unsterblich, weil ihre 500
@@ -616,6 +624,7 @@ export function attachUI({ startGame }) {
  $('pkEnter').onclick = () => { try { showScreen('parkourScreen'); startParkour() } catch (e) { } }; /* SLIME-PARKOUR (Hugo #60) */
  $('sgEnter').onclick = () => { try { showScreen('snakeGameScreen'); startSnakeGame() } catch (e) { } }; /* SNAKE-SPIEL (Hugo #61) */
  $('pauseBtn').onclick = () => setPause(true);
+ const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=85").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
  $('resume').onclick = () => setPause(false);
  $('restart').onclick = startGame;
  $('toLobby').onclick = backToLobby;

@@ -1,32 +1,34 @@
-import { state } from "./state.js?v=84";
-import { MAP, classes } from "./config.js?v=84";
-import { $ } from "./utils.js?v=84";
-import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=84";
-import { attachInput, getInput } from "./input.js?v=84";
-import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=84";
-import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=84";
-import { netTick } from "./net.js?v=84"; /* ONLINE CO-OP (Hugo #75) */
-import { updateCatastrophes } from "./catastrophe.js?v=84"; /* KATASTROPHEN (Hugo #81) */
-import { createSlime, updateSlime } from "./bosses/slime.js?v=84";
-import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=84";
-import { createGunball, updateGunball } from "./bosses/gunball.js?v=84";
-import { createShadow, updateShadow } from "./bosses/shadow.js?v=84";
-import { createSnake, updateSnake } from "./bosses/snake.js?v=84";
-import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=84";
-import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=84";
-import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=84";
-import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=84";
-import { resizeCanvas, canvas } from "./canvas.js?v=84";
-import { draw } from "./render.js?v=84";
-import { initBossPreviews } from "./previews.js?v=84";
-import { initAudio } from "./audio.js?v=84";
-import { replayStart, replayWin, replayDiscard } from "./replay.js?v=84";
-import { stopParkour } from "./parkour.js?v=84";
-import { stopSnakeGame } from "./snakegame.js?v=84";
-import { updateMorph, morphAbility } from "./morph.js?v=84";
-import { showTutorialPause } from "./ui.js?v=84";
-import { attachConsole, spawnNextBossRush } from "./console.js?v=84";
-import { showErrBox } from "./ui.js?v=84";
+import { state } from "./state.js?v=85";
+import { MAP, classes } from "./config.js?v=85";
+import { $ } from "./utils.js?v=85";
+import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=85";
+import { attachInput, getInput } from "./input.js?v=85";
+import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=85";
+import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=85";
+import { netTick } from "./net.js?v=85"; /* ONLINE CO-OP (Hugo #75) */
+import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=85"; /* KATASTROPHEN (Hugo #81) */
+import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=85"; /* SECRETS-PAKET 2 (Hugo #84) */
+import { updateNexus } from "./bosses/nexus.js?v=85"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
+import { createSlime, updateSlime } from "./bosses/slime.js?v=85";
+import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=85";
+import { createGunball, updateGunball } from "./bosses/gunball.js?v=85";
+import { createShadow, updateShadow } from "./bosses/shadow.js?v=85";
+import { createSnake, updateSnake } from "./bosses/snake.js?v=85";
+import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=85";
+import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=85";
+import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=85";
+import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=85";
+import { resizeCanvas, canvas } from "./canvas.js?v=85";
+import { draw } from "./render.js?v=85";
+import { initBossPreviews } from "./previews.js?v=85";
+import { initAudio } from "./audio.js?v=85";
+import { replayStart, replayWin, replayDiscard } from "./replay.js?v=85";
+import { stopParkour } from "./parkour.js?v=85";
+import { stopSnakeGame } from "./snakegame.js?v=85";
+import { updateMorph, morphAbility } from "./morph.js?v=85";
+import { showTutorialPause } from "./ui.js?v=85";
+import { attachConsole, spawnNextBossRush } from "./console.js?v=85";
+import { showErrBox } from "./ui.js?v=85";
 
 window.addEventListener('resize', resizeCanvas);
 window.addEventListener('orientationchange', () => { setTimeout(resizeCanvas, 120) });
@@ -74,6 +76,7 @@ function startGame() {
  s.vineSweeps = []; s.craters = []; /* HUGO #49: Ranken-Schwaenge + Krater */
  s.earthFX = []; /* EARTH DRAGON (Hugo #70) */
  s.catastrophes = []; s.secretMap = null; /* KATASTROPHEN + SECRET MAP (Hugo #81) */
+ s.bombs = []; s.mapWalls = []; s.mapHazards = []; s.mapCritters = []; s.jungleTrees = []; s.dungeonRooms = []; s.buildMode = null; s.buildWalls = []; s.buildEnemies = []; /* SECRETS-PAKET 2 (Hugo #84) */
  s.frozenT = 0; /* EARTH DRAGON: Einfrieren zuruecksetzen */
  s.kills = 0; $('kills').textContent = '0 besiegt';
  s.elapsed = 0; s.attackTimer = 0; s.dashTimer = 0; s.dashDuration = 0; s.invuln = 0; s.screenShake = 0; s.spawnId = 0;
@@ -214,7 +217,8 @@ function movePlayer(dt) {
     moving nur im Normal-Fall setzen, sonst Laufe-Animation einfrieren */
  if (s.dashDuration > 0 || s.player.flingT > 0 || s.player.stuckTimer > 0) s.player.moving = false;
  s.player.x = Math.max(30, Math.min(s.arena.w-30, s.player.x));
- s.player.y = Math.max(30, Math.min(s.arena.h-30, s.player.y))
+ s.player.y = Math.max(30, Math.min(s.arena.h-30, s.player.y));
+ resolvePlayerWalls(s.player) /* LABYRINTH + BAU-MAP (Hugo #84): Waende sind solide */
 }
 
 function updateCamera() {
@@ -262,6 +266,7 @@ function update(dt) {
 
  for (const b of s.bosses) {
   if (!b.alive) continue;
+  if (b.hidden) continue; /* DUNGEON (Hugo #84): Boss verschwunden, bis alle Raeume gesaeubert sind */
   /* SAUGER-GRIFF (Hugo #47): frisch gegriffene Gegner sind kurz kampfunfaehig.
      HUGO-BUG #63: dabei wurde das GESAMTE Boss-Update uebersprungen — auch seine
      Angriffs-Cooldowns standen still ("der cooldown wird angehalten"). Jetzt
@@ -277,6 +282,7 @@ function update(dt) {
   const bdt = (s.hardMode && b.type !== 'plant') ? dt * 1.15 : dt;
   if (b.type === 'plant') { updatePlant(b, dt); continue }
  if (b.type === 'earthDragon') { updateEarthDragon(b, bdt); continue }
+  if (b.type === 'nexus') { updateNexus(b, bdt); continue } /* SECRETS-PAKET 2 (Hugo #84) */
   if (b.type === 'dragon') { updateDragon(b, bdt); continue }
   if (b.type === 'gunball') { updateGunball(b, bdt); continue }
   if (b.type === 'shadow') { updateShadow(b, bdt); continue }
@@ -311,6 +317,8 @@ function update(dt) {
  updateEarthFX(dt); /* EARTH DRAGON (Hugo #70): Steine/Risse/Wurzeln/Felsen/Stampfer */
  updateVisualEffects(dt);
  updateCatastrophes(dt); /* KATASTROPHEN (Hugo #81): Saeureregen + Tsunami */
+ updateBombs(dt); /* FALLING ATOMBOMBE (Hugo #84) */
+ updateSecretMap(dt); /* SECRETS-PAKET 2 (Hugo #84): Jungle/Labyrinth/Dungeon/Build */
  netTick(dt); /* ONLINE CO-OP (Hugo #75): Heartbeat + Host-Snapshots */
 
  updateCamera();

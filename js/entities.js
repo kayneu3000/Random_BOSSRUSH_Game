@@ -1,10 +1,10 @@
-import { state } from "./state.js?v=84";
-import { createSlime } from "./bosses/slime.js?v=84";
-import { exhaustDragon } from "./bosses/dragon.js?v=84";
-import { exhaustShadow } from "./bosses/shadow.js?v=84";
-import { endGame, showGameMessage } from "./ui.js?v=84";
-import { $ } from "./utils.js?v=84";
-import { netClientDamage } from "./net.js?v=84";
+import { state } from "./state.js?v=85";
+import { createSlime } from "./bosses/slime.js?v=85";
+import { exhaustDragon } from "./bosses/dragon.js?v=85";
+import { exhaustShadow } from "./bosses/shadow.js?v=85";
+import { endGame, showGameMessage } from "./ui.js?v=85";
+import { $ } from "./utils.js?v=85";
+import { netClientDamage } from "./net.js?v=85";
 
 export function createHealerSlimes(){
  for(let i=0;i<2;i++)state.companions.push({x:state.player.x+(i===0?-55:55),y:state.player.y+35,r:20,hp:Infinity,maxHp:Infinity,side:i===0?-1:1,attackCooldown:2,wobble:Math.random()*6.28,type:'healerCompanion'})
@@ -61,10 +61,11 @@ export function particle(x,y,color,size){
  state.particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.4+Math.random()*.6,max:.8,color,size})
 }
 
-import { sfx } from "./audio.js?v=84";
+import { sfx } from "./audio.js?v=85";
 
 export function damageBoss(b,amount,ignoreGuard){
  if(!b.alive)return;
+ if(b.hidden)return; /* DUNGEON (Hugo #84): verschwundener Boss ist nicht angreifbar */
  /* ONLINE CO-OP (Hugo #75): als CLIENT schickst du deinen Schaden an den
    HOST und wendest lokal NICHTS an — der Host ist die Wahrheit. */
  if(state.online&&state.online.role==='client'&&state.online.phase==='playing'){netClientDamage(amount);return}
