@@ -1,10 +1,10 @@
-import { state } from "./state.js?v=88";
-import { createSlime } from "./bosses/slime.js?v=88";
-import { exhaustDragon } from "./bosses/dragon.js?v=88";
-import { exhaustShadow } from "./bosses/shadow.js?v=88";
-import { endGame, showGameMessage } from "./ui.js?v=88";
-import { $ } from "./utils.js?v=88";
-import { netClientDamage } from "./net.js?v=88";
+import { state } from "./state.js?v=89";
+import { createSlime } from "./bosses/slime.js?v=89";
+import { exhaustDragon } from "./bosses/dragon.js?v=89";
+import { exhaustShadow } from "./bosses/shadow.js?v=89";
+import { endGame, showGameMessage } from "./ui.js?v=89";
+import { $ } from "./utils.js?v=89";
+import { netClientDamage } from "./net.js?v=89";
 
 export function createHealerSlimes(){
  for(let i=0;i<2;i++)state.companions.push({x:state.player.x+(i===0?-55:55),y:state.player.y+35,r:20,hp:Infinity,maxHp:Infinity,side:i===0?-1:1,attackCooldown:2,wobble:Math.random()*6.28,type:'healerCompanion'})
@@ -61,7 +61,7 @@ export function particle(x,y,color,size){
  state.particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.4+Math.random()*.6,max:.8,color,size})
 }
 
-import { sfx } from "./audio.js?v=88";
+import { sfx } from "./audio.js?v=89";
 
 export function damageBoss(b,amount,ignoreGuard){
  if(!b.alive)return;
@@ -112,7 +112,7 @@ export function damageTower(t,amount){
  if(state.online&&state.online.role==='client'&&state.online.phase==='playing')netClientDamage(amount,t.id);
  t.hp-=amount*(state.dmgMultiplier||1);
  for(let i=0;i<5;i++)particle(t.x,t.y,'#ff4d24',4+Math.random()*4);
- if(t.hp<=0){t.hp=0;t.destroyed=true;t.eyeOn=false;state.screenShake=10;for(let i=0;i<30;i++)particle(t.x,t.y,'#ff632d',Math.random()*8+2);state.effects.push({type:'towerDestroy',x:t.x,y:t.y,life:1});/* MORPH (Hugo #67): im Morph-Modus sind die Tuerme DEINE — morph.js meldet
+ if(t.hp<=0){t.hp=0;t.destroyed=true;t.eyeOn=false;state.screenShake=10;/* TUTORIAL-TUERME (Hugo #89): violette Partikel statt orange */const tCol=t.violet?'#a855f7':'#ff632d';for(let i=0;i<30;i++)particle(t.x,t.y,tCol,Math.random()*8+2);state.effects.push({type:'towerDestroy',x:t.x,y:t.y,life:1,col:tCol});/* MORPH (Hugo #67): im Morph-Modus sind die Tuerme DEINE — morph.js meldet
    selbst, wenn der Gegner sie zerstoert hat (kein Exhaust/Verwundbar). */
 if(state.infernoTowers.every(q=>q.destroyed)&&!state.morphKind){
 if(state.bosses.some(b=>b.type==='dragon'&&b.alive))exhaustDragon();

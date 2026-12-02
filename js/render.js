@@ -1,8 +1,8 @@
-import { state } from "./state.js?v=88";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=88";
-import { ctx, canvas } from "./canvas.js?v=88";
-import { rayMapLength } from "./utils.js?v=88";
-import { headRadiusOf } from "./bosses/snake.js?v=88";
+import { state } from "./state.js?v=89";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=89";
+import { ctx, canvas } from "./canvas.js?v=89";
+import { rayMapLength } from "./utils.js?v=89";
+import { headRadiusOf } from "./bosses/snake.js?v=89";
 
 function drawBackground(){
  const s=state;
@@ -825,17 +825,23 @@ function drawSauronTower(t){
  /* EARTH-TUERME (Hugo #70): gleiche Form wie die Drachen-Tuerme, aber in
    GRUENLICHEN Toenen (Wurzel-Tuerme) statt rot */
  const E=!!t.earth;
- const x=t.x,y=t.y,r=t.r;ctx.save();ctx.translate(x,y);ctx.fillStyle=E?'#04120a66':'#080504aa';ctx.beginPath();ctx.ellipse(0,37,40,13,0,0,Math.PI*2);ctx.fill();
+ /* TUTORIAL-TUERME (Hugo #89): violette Toene fuer die Schatten-Tuerme —
+   passend zu den violetten Strahlen (render.js Beam-Farben) */
+ const V=!E&&!!t.violet;
+ const x=t.x,y=t.y,r=t.r;ctx.save();ctx.translate(x,y);ctx.fillStyle=V?'#0c0616aa':E?'#04120a66':'#080504aa';ctx.beginPath();ctx.ellipse(0,37,40,13,0,0,Math.PI*2);ctx.fill();
  const armor=ctx.createLinearGradient(-r,-r,r,r);
- if(E){armor.addColorStop(0,'#4c6b3a');armor.addColorStop(.35,'#243a1c');armor.addColorStop(.7,'#0b1408');armor.addColorStop(1,'#33512a')}
+ if(V){armor.addColorStop(0,'#6b4a8f');armor.addColorStop(.35,'#2c1a44');armor.addColorStop(.7,'#12081f');armor.addColorStop(1,'#4a2d68')}
+ else if(E){armor.addColorStop(0,'#4c6b3a');armor.addColorStop(.35,'#243a1c');armor.addColorStop(.7,'#0b1408');armor.addColorStop(1,'#33512a')}
  else{armor.addColorStop(0,'#514139');armor.addColorStop(.35,'#201714');armor.addColorStop(.7,'#090808');armor.addColorStop(1,'#3c2119')}
- ctx.fillStyle=armor;ctx.beginPath();ctx.moveTo(-23,4);ctx.lineTo(-29,32);ctx.lineTo(-16,38);ctx.lineTo(16,38);ctx.lineTo(29,32);ctx.lineTo(23,4);ctx.closePath();ctx.fill();ctx.strokeStyle=E?'#5f8f42':'#75432a';ctx.lineWidth=2;ctx.stroke();
- ctx.fillStyle=E?'#12200c':'#1a1110';ctx.beginPath();ctx.moveTo(-23,8);ctx.lineTo(-27,-15);ctx.lineTo(-39,-37);ctx.lineTo(-22,-30);ctx.lineTo(-13,-49);ctx.lineTo(-5,-30);ctx.lineTo(0,-54);ctx.lineTo(7,-30);ctx.lineTo(18,-48);ctx.lineTo(21,-29);ctx.lineTo(39,-38);ctx.lineTo(26,-13);ctx.lineTo(23,8);ctx.closePath();ctx.fill();ctx.strokeStyle=E?'#6fae4a':'#8d5637';ctx.stroke();
+ ctx.fillStyle=armor;ctx.beginPath();ctx.moveTo(-23,4);ctx.lineTo(-29,32);ctx.lineTo(-16,38);ctx.lineTo(16,38);ctx.lineTo(29,32);ctx.lineTo(23,4);ctx.closePath();ctx.fill();ctx.strokeStyle=V?'#8a5fc0':E?'#5f8f42':'#75432a';ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle=V?'#1c1030':E?'#12200c':'#1a1110';ctx.beginPath();ctx.moveTo(-23,8);ctx.lineTo(-27,-15);ctx.lineTo(-39,-37);ctx.lineTo(-22,-30);ctx.lineTo(-13,-49);ctx.lineTo(-5,-30);ctx.lineTo(0,-54);ctx.lineTo(7,-30);ctx.lineTo(18,-48);ctx.lineTo(21,-29);ctx.lineTo(39,-38);ctx.lineTo(26,-13);ctx.lineTo(23,8);ctx.closePath();ctx.fill();ctx.strokeStyle=V?'#9a6fd4':E?'#6fae4a':'#8d5637';ctx.stroke();
  /* ERD: Moos-Bewuchs auf der Spitze */
  if(E){ctx.fillStyle='#4a7a2a';ctx.beginPath();ctx.ellipse(-13,-49,9,4,-.5,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(18,-48,8,3.5,.5,0,Math.PI*2);ctx.fill()}
- ctx.fillStyle=E?'#2c4a1e':'#332019';ctx.beginPath();ctx.moveTo(-17,-24);ctx.lineTo(17,-24);ctx.lineTo(20,4);ctx.lineTo(0,14);ctx.lineTo(-20,4);ctx.closePath();ctx.fill();ctx.strokeStyle=E?'#7fc952':'#9a6038';ctx.stroke();
- if(!t.destroyed&&t.eyeOn){ctx.shadowColor=E?'#39ff6a':'#ff3517';ctx.shadowBlur=30;ctx.fillStyle=E?'#39ff6a':'#ff260b';ctx.beginPath();ctx.ellipse(0,-9,12,5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=E?'#eaffe1':'#fff3a1';ctx.beginPath();ctx.ellipse(0,-9,5,2,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}else{ctx.fillStyle='#050303';ctx.beginPath();ctx.ellipse(0,-9,10,3,0,0,Math.PI*2);ctx.fill()}
- ctx.restore();if(!t.destroyed){ctx.fillStyle='#140706';ctx.fillRect(x-32,y+47,64,7);ctx.fillStyle=E?'#5fce47':'#ff4b20';ctx.fillRect(x-32,y+47,64*(t.hp/t.maxHp),7)}
+ /* VIOLETT (Hugo #89): Kristall-Splitter auf der Spitze */
+ if(V){ctx.fillStyle='#b79aff';ctx.beginPath();ctx.moveTo(-13,-49);ctx.lineTo(-9,-58);ctx.lineTo(-5,-49);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(9,-49);ctx.lineTo(13,-57);ctx.lineTo(17,-49);ctx.closePath();ctx.fill()}
+ ctx.fillStyle=V?'#2a183f':E?'#2c4a1e':'#332019';ctx.beginPath();ctx.moveTo(-17,-24);ctx.lineTo(17,-24);ctx.lineTo(20,4);ctx.lineTo(0,14);ctx.lineTo(-20,4);ctx.closePath();ctx.fill();ctx.strokeStyle=V?'#a97fe0':E?'#7fc952':'#9a6038';ctx.stroke();
+ if(!t.destroyed&&t.eyeOn){ctx.shadowColor=V?'#b366ff':E?'#39ff6a':'#ff3517';ctx.shadowBlur=30;ctx.fillStyle=V?'#a64dff':E?'#39ff6a':'#ff260b';ctx.beginPath();ctx.ellipse(0,-9,12,5,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=V?'#f3e6ff':E?'#eaffe1':'#fff3a1';ctx.beginPath();ctx.ellipse(0,-9,5,2,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}else{ctx.fillStyle='#050303';ctx.beginPath();ctx.ellipse(0,-9,10,3,0,0,Math.PI*2);ctx.fill()}
+ ctx.restore();if(!t.destroyed){ctx.fillStyle='#140706';ctx.fillRect(x-32,y+47,64,7);ctx.fillStyle=V?'#a855f7':E?'#5fce47':'#ff4b20';ctx.fillRect(x-32,y+47,64*(t.hp/t.maxHp),7)}
 }
 
 /* #88: parameterisiert (x, y, Winkel, Klasse, Angriffs-Timer) — damit der
@@ -1411,7 +1417,7 @@ export function draw(){
    }
   }
   if(e.type==='weapon'){ctx.globalAlpha=e.life/.22;ctx.strokeStyle='#ffbd91';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,35,e.angle-.4,e.angle+.4);ctx.stroke()}
-  if(e.type==='towerDestroy'){ctx.globalAlpha=e.life;ctx.strokeStyle='#ff632d';ctx.lineWidth=7;ctx.beginPath();ctx.arc(e.x,e.y,60*(1-e.life)+15,0,Math.PI*2);ctx.stroke()}
+  if(e.type==='towerDestroy'){ctx.globalAlpha=e.life;ctx.strokeStyle=e.col||'#ff632d';ctx.lineWidth=7;ctx.beginPath();ctx.arc(e.x,e.y,60*(1-e.life)+15,0,Math.PI*2);ctx.stroke()}
   if(e.type==='suckWind'){
    /* SAUG-WIND-WELLE (Hugo #49): wirbelt Richtung Spielerin */
    ctx.save();ctx.globalAlpha=e.life/.32*.7;ctx.strokeStyle='#c9ffe0';ctx.lineWidth=2.5;
