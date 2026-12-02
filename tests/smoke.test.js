@@ -2184,7 +2184,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87)/.test(html), 'Build-Marker 70-84');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88)/.test(html), 'Build-Marker 70-84');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2219,7 +2219,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 87'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 88'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2414,7 +2414,9 @@ test('ONLINE #75: Client-Interception — damageBoss/damageTower senden dmg stat
   assert.ok(dmg.some(p => p.n === 50), 'dmg-Paket an Host gesendet');
   const tower = { id: 'tw9', destroyed: false, hp: 300, x: 0, y: 0 };
   damageTower(tower, 25);
-  assert.equal(tower.hp, 300, 'Turm lokal NICHTS angewendet');
+  /* FIX #88: OPTIMISTISCH — der Client sieht seinen Turm-Schaden SOFORT lokal
+     (der Host bleibt via Snapshot die Wahrheit). Vorher: hp blieb 300. */
+  assert.equal(tower.hp, 275, 'Turm-Schaden wird lokal OPTIMISTISCH angewendet');
   const all2 = ws.sent.map(b => N.mqttParse(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b)).flat();
   const dmg2 = all2.map(m => JSON.parse(m.payload)).filter(p => p.t === 'dmg');
   assert.ok(dmg2.some(p => p.n === 25 && p.tid === 'tw9'), 'Turm-dmg mit tid gesendet');
@@ -2464,7 +2466,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 87'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 88'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -2745,11 +2747,12 @@ test('MITSPIELER #79: pp-Paket traegt Klasse + Name — peer bekommt beides', as
   N.stopOnline();
 });
 
-test('MITSPIELER #79: render.js — echte Klassenfigur (Farben-Map, Smoothing, kein Geist-Alpha)', async () => {
+test('MITSPIELER #79: render.js — echte Klassenfigur (seit #88: Solo-Figur + netTick-Smoothing)', async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
-  assert.ok(src.includes('PEER_CLASS_COLORS'), 'Klassenfarben-Map existiert');
-  assert.ok(src.includes('*.22'), 'Smoothing-Lerp .22');
+  assert.ok(src.includes('drawPlayerFigure(pr.sx,pr.sy'), 'Peer nutzt die gemeinsame Solo-Klassenfigur (#88)');
+  const net = readFileSync(new URL('../js/net.js', import.meta.url), 'utf8');
+  assert.ok(net.includes('ONLINE-FIX #88: SMOOTHING'), 'Smoothing laeuft dt-normalisiert im netTick (vorher: Lerp .22 pro Frame, ruckartig)');
   assert.ok(!src.includes('globalAlpha=.82'), 'kein Geist-Alpha mehr');
   assert.ok(src.includes('drawPlayer();drawPeerPlayer();'), 'weiterhin hinter dem eigenen Spieler gezeichnet');
 });
@@ -2995,8 +2998,9 @@ test('SUPERADMIN #81: Online-Klassenwahl zeigt Secret-Klassen NUR dem Superadmin
   U.showClassPick();
   const superCount = box.children.length;
   assert.equal(superCount, normalCount + 2, 'genau PHANTOM + TITAN kommen dazu');
-  assert.ok(box.children.some(c => String(c.textContent).includes('PHANTOM')), 'PHANTOM-Button da');
-  assert.ok(box.children.some(c => String(c.textContent).includes('TITAN')), 'TITAN-Button da');
+  /* seit #88: echte KLASSENKARTEN (wie im Solo) — Name steht in der <h3>-Zeile der Karte */
+  assert.ok(box.children.some(c => c.children.some(g => String(g.textContent).includes('PHANTOM'))), 'PHANTOM-Karte da');
+  assert.ok(box.children.some(c => c.children.some(g => String(g.textContent).includes('TITAN'))), 'TITAN-Karte da');
   state.superAdmin = false;
 });
 
@@ -3013,7 +3017,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 87'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 88'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3094,7 +3098,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 87'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 88'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3253,7 +3257,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 87'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 88'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -3490,4 +3494,142 @@ test('SECRET-BOSS #87: "secret boss" (Panel-Knopf) = NEXUS, VOID GUNBALL nur noc
   assert.equal(gb.type, 'gunball', 'secret boss gunball = VOID GUNBALL');
   assert.equal(gb.void, true, 'VOID GUNBALL hat Void-Aura + doppelte HP');
   assert.equal(gb.hp, 2000, 'VOID GUNBALL 2x1000 HP');
+});
+
+/* ===== HUGO #88: ONLINE-BUGS (Tuerme, Exhaust-Phase, Hard-Vote-Race, Peer-Smoothing, Klassen-Look, Landscape) ===== */
+
+test('ONLINE-FIX #88: Raum-Topic wird bei RECONNECT neu abonniert (Tuerme/Exhaust nach Verbindungsabbruch)', async () => {
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.selected = 'faust'; state.selectedBoss = 'dragon';
+  state.online.id = 'aaaaaa';
+  N.startOnline('dragon');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  state.online.role = 'host'; state.online.phase = 'playing';
+  state.online.roomId = N.roomIdFor('aaaaaa', 'zzzzzz');
+  /* WebSocket stirbt mitten im Kampf -> onclose triggert Reconnect */
+  ws.onclose();
+  const ws2 = FakeWS.instances[FakeWS.instances.length - 1];
+  assert.ok(ws2 && ws2 !== ws, 'Reconnect laeuft (naechster Broker)');
+  ws2.open();
+  const sub = Array.from(N.mqttEncodeSubscribe(state.online.roomId));
+  const got = ws2.sent.some(b => {
+    const arr = Array.from(new Uint8Array(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b));
+    return arr.join(',') === sub.join(',')
+  });
+  assert.ok(got, 'RAUM-Topic nach Reconnect erneut subscribed (vorher: Snapshots/dmg tot)');
+  N.stopOnline();
+  state.online.role = null; state.online.phase = 'off'; state.online.active = false;
+});
+
+test('ONLINE-FIX #88: Snapshot synchronisiert exhaustedTimer (Erschoepfungs-Phase beim Client)', async () => {
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.selected = 'faust'; state.selectedBoss = 'dragon';
+  startGame();
+  state.online.id = 'zzzzzz';
+  N.startOnline('dragon');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1]; ws.open();
+  state.online.role = 'client'; state.online.phase = 'playing';
+  state.online.roomId = N.roomIdFor('aaaaaa', 'zzzzzz');
+  const b = state.bosses.find(x => x.type === 'dragon');
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'st', i: 'aaaaaa', hp: 700, mhp: 700, al: true, x: 400, y: 200, a: 1, m: 'exhausted', ex: 9.4, tw: [[0, 0, 1], [1, 0, 1], [2, 0, 1], [3, 0, 1]] })));
+  assert.equal(b.mode, 'exhausted', 'Modus uebernommen');
+  assert.equal(b.exhaustedTimer, 9.4, 'exhaustedTimer mitsynchronisiert (vorher: undefined -> NaN-Festhaenger, keine Angriffs-Phase)');
+  const { updateDragon } = await import(vv('../js/bosses/dragon.js'));
+  updateDragon(b, 0.4);
+  assert.ok(Math.abs(b.exhaustedTimer - 9) < 1e-9, 'Timer tickt lokal sauber runter (kein NaN)');
+  N.stopOnline();
+  state.online.role = null; state.online.phase = 'off'; state.online.active = false;
+});
+
+test('ONLINE-FIX #88: Vote-Race — h=null ist KEINE Stimme, HARD+HARD startet sicher hard', async () => {
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.selected = 'faust'; state.selectedBoss = 'dragon';
+  state.beaten.dragon = true; /* Nicht-forced: echter Vote-Pfad */
+  state.online.id = 'aaaaaa';
+  N.startOnline('dragon');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1]; ws.open();
+  ws.deliver(N.mqttEncodePublish('bossrush79/mm/dragon', JSON.stringify({ i: 'zzzzzz', b: 'dragon', n: 'PEER' })));
+  assert.equal(state.online.phase, 'class');
+  state.online.myForced = false; state.online.peerForced = false;
+  N.sendClass('faust');
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'cls', i: 'zzzzzz', c: 'tank', n: 'PEER' })));
+  assert.equal(state.online.phase, 'vote');
+  /* Mitspieler sendet ZUERST einen h=null-Vote (altes sendVote(null)-Verhalten) */
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'vote', i: 'zzzzzz', h: null, f: 0 })));
+  assert.equal(state.online.peerVote, null, 'null-Vote bleibt UNGEWAEHLT (vorher: false = NORMAL -> Zufalls-Start)');
+  /* echte Stimme: HARD */
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'vote', i: 'zzzzzz', h: true, f: 0 })));
+  assert.equal(state.online.peerVote, true);
+  /* Host waehlt auch HARD -> MUSS hard starten (kein Zufall mehr) */
+  N.sendVote(true);
+  assert.equal(state.online.hard, true, 'beide HARD -> HARD (Vote-Race behoben)');
+  assert.equal(state.online.phase, 'playing');
+  /* keine h:null-Stimmen mehr im Aether */
+  const all = ws.sent.map(b => N.mqttParse(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b)).flat();
+  const votes = all.map(m => JSON.parse(m.payload)).filter(p => p.t === 'vote');
+  assert.ok(votes.length >= 1, 'Votes wurden gesendet');
+  assert.ok(votes.every(p => p.h === true || p.h === false), 'keine null-Stimmen mehr (sendVote(null)-Fix)');
+  N.stopOnline();
+  state.online.role = null; state.online.phase = 'off'; state.online.active = false;
+});
+
+test('ONLINE-FIX #88: Peer-SMOOTHING — Position zieht sanft nach (kein Vorwaerts-Teleport)', async () => {
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.selected = 'faust'; state.selectedBoss = 'slime';
+  startGame();
+  state.online.id = 'aaaaaa';
+  N.startOnline('slime');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1]; ws.open();
+  state.online.role = 'host'; state.online.phase = 'playing';
+  state.online.roomId = N.roomIdFor('aaaaaa', 'zzzzzz');
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'pp', i: 'zzzzzz', x: 100, y: 100, fa: 0, mv: 1, c: 'tank', v: N.NET_PROTO })));
+  assert.ok(state.online.peer && state.online.peer.sx === 100, 'Startposition uebernommen');
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'pp', i: 'zzzzzz', x: 140, y: 100, fa: 0, mv: 1, c: 'tank', v: N.NET_PROTO })));
+  const pr = state.online.peer;
+  assert.equal(pr.x, 140, 'Ziel-Position aktualisiert');
+  assert.ok(pr.sx === 100, 'Render-Position springt NICHT sofort');
+  N.netTick(1 / 60);
+  assert.ok(pr.sx > 100 && pr.sx < 140, 'Render-Position zieht SANFT nach (vorher: Sprung auf Ziel)');
+  assert.ok(pr.vx > 0, 'Geschwindigkeit aus den Paketen gemessen (Extrapolation)');
+  /* eigene pp traegt Protokoll-Version (Warnung bei alter Version des Mitspielers) */
+  N.netTick(0.2);
+  const all = ws.sent.map(b => N.mqttParse(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b)).flat();
+  const pps = all.map(m => JSON.parse(m.payload)).filter(p => p.t === 'pp');
+  assert.ok(pps.length >= 1 && pps[0].v === N.NET_PROTO, 'pp mit Protokoll-Version');
+  N.stopOnline();
+  state.online.role = null; state.online.phase = 'off'; state.online.active = false;
+});
+
+test('ONLINE-FIX #88: Mitspieler sieht aus wie seine KLASSE (gleiche Figur + Waffe wie im Solo)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('function drawPlayerFigure('), 'gemeinsame Klassenfigur existiert');
+  assert.ok(src.includes('drawPlayerFigure(pr.sx,pr.sy,ang,!!pr.mv,pr.wt||0,cls,false);'), 'Peer nutzt die Solo-Figur');
+  assert.ok(src.includes('drawWeapon(pr.sx,pr.sy,ang,cls,0);'), 'Peer bekommt die KLASSENWAFFE gezeichnet');
+  assert.ok(!src.includes('PEER_CLASS_COLORS'), 'alter Farbklecks-Mitspieler entfernt');
+  const ui = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
+  assert.ok(ui.includes("card.className = 'classCard onlineClassBtn'"), 'Online-Klassenwahl nutzt Solo-KARTEN (wie alleine spielen)');
+  assert.ok(ui.includes('ONLINE_CLASS_DESC'), 'Karten mit HP/Schaden + Beschreibung');
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('.onlineClassBtns { display: grid; grid-template-columns: repeat(2, 1fr)'), 'Kartengrid wie im Solo-Klassenscreen');
+});
+
+test('ONLINE-FIX #88: MOBILE LANDSCAPE + HARD-MODE-Badge', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('@media (orientation:landscape) and (max-height:520px)'), 'Landscape-Media-Query (Handy quer: kompakte Buttons)');
+  assert.ok(css.includes('#hardBadge{'), 'HARD-MODE-Badge CSS');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="hardBadge"'), 'Badge im HUD');
+  const ui = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
+  assert.ok(ui.includes("hb.style.display = (s.hardMode && s.gameRunning) ? 'block' : 'none'"), 'Badge zeigt den echten Modus');
 });

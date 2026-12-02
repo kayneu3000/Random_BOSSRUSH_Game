@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=87";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=87";
-import { toggleMute, sfx } from "./audio.js?v=87";
-import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=87";
-import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=87";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=87";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=87";
-import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=87"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=88";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=88";
+import { toggleMute, sfx } from "./audio.js?v=88";
+import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=88";
+import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=88";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=88";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=88";
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=88"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -268,7 +268,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=87").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=88").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -376,14 +376,39 @@ export function showClassPick() {
  const unlocked = ['faust'].concat(Object.keys(state.unlocks).filter(k => state.unlocks[k] && classes[k]));
  /* SECRET-KLASSEN (Hugo #81): nur der Superadmin sieht + waehlt sie */
  if (state.superAdmin) for (const sc of SECRET_CLASSES) if (!unlocked.includes(sc)) unlocked.push(sc);
+ /* ONLINE-AUSWAHL WIE IM SOLO (Hugo #88): echte KLASSENKARTEN (Icon, Name,
+    HP/Schaden, Beschreibung) statt einfacher Buttons — exakt derselbe Look
+    wie im KLASSENWAHL-Screen, wenn man alleine spielt. */
  for (const cls of unlocked) {
-  const b = document.createElement('button');
-  b.className = 'mainButton onlineClassBtn';
-  b.textContent = (classes[cls].icon || '') + ' ' + classes[cls].name;
-  b.onclick = () => { showClassPickDone(cls); sendClass(cls) };
-  box.appendChild(b)
+  const c = classes[cls];
+  const card = document.createElement('div');
+  card.className = 'classCard onlineClassBtn' + (state.selected === cls ? ' selected' : '');
+  const ic = document.createElement('div'); ic.className = 'classIcon'; ic.textContent = c.icon || '';
+  const h = document.createElement('h3'); h.textContent = c.name;
+  const st = document.createElement('p'); st.className = 'stats';
+  st.textContent = c.hp + ' HP \u00b7 ' + (cls === 'healer' ? 'Heiltrank +75' : cls === 'ember' ? 'Feuerstrahl 5s' : cls === 'gunner' ? '5 Patronen \u00b7 ' + c.damage + ' Schaden' : c.damage + ' Schaden');
+  const d = document.createElement('p'); d.textContent = ONLINE_CLASS_DESC[cls] || '';
+  card.appendChild(ic); card.appendChild(h); card.appendChild(st); card.appendChild(d);
+  card.onclick = () => { showClassPickDone(cls); sendClass(cls) };
+  box.appendChild(card)
  }
 }
+
+/* Kurz-Beschreibungen fuer die Online-Klassenkarten (Solo-Texte, kompakt) */
+const ONLINE_CLASS_DESC = {
+ faust: 'Pure Faeuste. 0,5 Sekunden Cooldown.',
+ archer: 'Fernkampf. 2 Sekunden Angriffscooldown.',
+ sword: '1 Sekunde Cooldown. Schneller Dash.',
+ tank: 'Langsam und robust. 50% Resistenz.',
+ assassin: 'Sehr schnell. Kurze Reichweite.',
+ whip: 'Langer Linien-Peitschenschlag. Weiter Dash.',
+ sauger: 'Zunge zieht Gegner an. Kaut beim Angriff.',
+ healer: 'Heilung alle 30 Sekunden. Kein Angriff.',
+ ember: 'Drachenkopf: 5s Feuerstrahl, 4s Aufladung.',
+ gunner: 'Schießt in Blickrichtung. 5s Nachladen.',
+ phantom: 'SECRET (Superadmin): sehr schnell, Doppelmesser.',
+ titan: 'SECRET (Superadmin): 900 HP, brachial.'
+};
 
 function showClassPickDone(cls) {
  try { $('onlineClassPick').style.display = 'none' } catch (e) { }
@@ -412,6 +437,9 @@ let barCache = []; // { boss, row, label, fill }
 
 export function updateHUD() {
  const s = state, p = s.player;
+ /* HARD-MODE-BADGE (Hugo #88): man sieht IMMER, ob der Kampf hard ist —
+    online war vorher unklar, welcher Modus wirklich läuft. */
+ try { const hb = $('hardBadge'); if (hb) hb.style.display = (s.hardMode && s.gameRunning) ? 'block' : 'none' } catch (e) { }
  if (p) {
   const pw = p.hp / p.maxHp * 100 + '%';
   if ($('playerHPFill').style.width !== pw) $('playerHPFill').style.width = pw;
@@ -642,7 +670,7 @@ export function attachUI({ startGame }) {
  $('pkEnter').onclick = () => { try { showScreen('parkourScreen'); startParkour() } catch (e) { } }; /* SLIME-PARKOUR (Hugo #60) */
  $('sgEnter').onclick = () => { try { showScreen('snakeGameScreen'); startSnakeGame() } catch (e) { } }; /* SNAKE-SPIEL (Hugo #61) */
  $('pauseBtn').onclick = () => setPause(true);
- const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=87").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
+ const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=88").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
  $('resume').onclick = () => setPause(false);
  $('restart').onclick = startGame;
  $('toLobby').onclick = backToLobby;

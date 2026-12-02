@@ -5,7 +5,7 @@
    sind liebevoll gezeichnet (gekrummelter Koerper, Kopf, Auge, Zunge), die
    Spieler-Schlange im Boss-Snake-Look (dunkelgruen, gelbe Bauchplatten).
    Steuerung: WISCHEN auf dem iPad + Pfeiltasten/WASD. Logik DOM-frei testbar. */
-import { sfx } from "./audio.js?v=87";
+import { sfx } from "./audio.js?v=88";
 
 export const SG_COLS = 28;
 export const SG_ROWS = 18;
