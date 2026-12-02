@@ -1,10 +1,10 @@
-import { state } from "./state.js?v=87";
-import { createSlime } from "./bosses/slime.js?v=87";
-import { exhaustDragon } from "./bosses/dragon.js?v=87";
-import { exhaustShadow } from "./bosses/shadow.js?v=87";
-import { endGame, showGameMessage } from "./ui.js?v=87";
-import { $ } from "./utils.js?v=87";
-import { netClientDamage } from "./net.js?v=87";
+import { state } from "./state.js?v=88";
+import { createSlime } from "./bosses/slime.js?v=88";
+import { exhaustDragon } from "./bosses/dragon.js?v=88";
+import { exhaustShadow } from "./bosses/shadow.js?v=88";
+import { endGame, showGameMessage } from "./ui.js?v=88";
+import { $ } from "./utils.js?v=88";
+import { netClientDamage } from "./net.js?v=88";
 
 export function createHealerSlimes(){
  for(let i=0;i<2;i++)state.companions.push({x:state.player.x+(i===0?-55:55),y:state.player.y+35,r:20,hp:Infinity,maxHp:Infinity,side:i===0?-1:1,attackCooldown:2,wobble:Math.random()*6.28,type:'healerCompanion'})
@@ -61,7 +61,7 @@ export function particle(x,y,color,size){
  state.particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.4+Math.random()*.6,max:.8,color,size})
 }
 
-import { sfx } from "./audio.js?v=87";
+import { sfx } from "./audio.js?v=88";
 
 export function damageBoss(b,amount,ignoreGuard){
  if(!b.alive)return;
@@ -103,8 +103,13 @@ export function damageBoss(b,amount,ignoreGuard){
 
 export function damageTower(t,amount){
  if(t.destroyed)return;
- /* ONLINE CO-OP (Hugo #75): Client-Schaden an Tuermen geht auch an den HOST. */
- if(state.online&&state.online.role==='client'&&state.online.phase==='playing'){netClientDamage(amount,t.id);return}
+ /* ONLINE CO-OP (Hugo #75 + FIX #88): Client-Schaden an Tuermen geht an den
+   HOST (der Host bleibt die Wahrheit, der Snapshot gleicht aus) — ABER der
+   Schaden wird jetzt ZUSAETZLICH LOKAL angewendet (optimistisch). Vorher sah
+   der Client seine Tuerme-Treffer GAR NICHT (HP fiel erst 0,12s spaeter bzw.
+   nie, wenn das QoS0-Paket verloren ging) — "der andere kann den Tuermen kein
+   Schaden machen". */
+ if(state.online&&state.online.role==='client'&&state.online.phase==='playing')netClientDamage(amount,t.id);
  t.hp-=amount*(state.dmgMultiplier||1);
  for(let i=0;i<5;i++)particle(t.x,t.y,'#ff4d24',4+Math.random()*4);
  if(t.hp<=0){t.hp=0;t.destroyed=true;t.eyeOn=false;state.screenShake=10;for(let i=0;i<30;i++)particle(t.x,t.y,'#ff632d',Math.random()*8+2);state.effects.push({type:'towerDestroy',x:t.x,y:t.y,life:1});/* MORPH (Hugo #67): im Morph-Modus sind die Tuerme DEINE — morph.js meldet

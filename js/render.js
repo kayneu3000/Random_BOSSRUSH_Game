@@ -1,8 +1,8 @@
-import { state } from "./state.js?v=87";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=87";
-import { ctx, canvas } from "./canvas.js?v=87";
-import { rayMapLength } from "./utils.js?v=87";
-import { headRadiusOf } from "./bosses/snake.js?v=87";
+import { state } from "./state.js?v=88";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=88";
+import { ctx, canvas } from "./canvas.js?v=88";
+import { rayMapLength } from "./utils.js?v=88";
+import { headRadiusOf } from "./bosses/snake.js?v=88";
 
 function drawBackground(){
  const s=state;
@@ -247,9 +247,8 @@ export function drawShadow(b){
 }
 
 /* Drachenkopf als Ember-Hand */
-function drawEmberHand(){
- const p=state.player;
- ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);
+function drawEmberHand(px,py,ang){
+ ctx.save();ctx.translate(px,py);ctx.rotate(ang);
  ctx.fillStyle='#4a1a0b';ctx.strokeStyle='#ff7c2c';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(11,-9,28,18,6);ctx.fill();ctx.stroke();
  const head=ctx.createLinearGradient(25,-24,66,24);head.addColorStop(0,'#ffb34c');head.addColorStop(.35,'#f05a1b');head.addColorStop(.7,'#a52610');head.addColorStop(1,'#4a0d08');
  ctx.fillStyle=head;ctx.strokeStyle='#ff8b35';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(20,-16);ctx.lineTo(42,-24);ctx.lineTo(55,-17);ctx.lineTo(70,-9);ctx.lineTo(77,0);ctx.lineTo(70,9);ctx.lineTo(55,17);ctx.lineTo(42,24);ctx.lineTo(20,16);ctx.closePath();ctx.fill();ctx.stroke();
@@ -839,33 +838,35 @@ function drawSauronTower(t){
  ctx.restore();if(!t.destroyed){ctx.fillStyle='#140706';ctx.fillRect(x-32,y+47,64,7);ctx.fillStyle=E?'#5fce47':'#ff4b20';ctx.fillRect(x-32,y+47,64*(t.hp/t.maxHp),7)}
 }
 
-function drawWeapon(){
- const s=state,p=s.player;
- if(s.selected==='ember'){drawEmberHand();return}
- ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle);
- const swing=s.attackTimer>0?Math.sin((s.attackTimer/classes[s.selected].cool)*Math.PI)*.8:0;
- if(s.selected==='gunner'){
+/* #88: parameterisiert (x, y, Winkel, Klasse, Angriffs-Timer) — damit der
+   MITSPIELER dieselbe Waffe seiner Klasse bekommt wie man selbst im Solo. */
+function drawWeapon(px,py,ang,cls,atkT=0){
+ const s=state;
+ if(cls==='ember'){drawEmberHand(px,py,ang);return}
+ ctx.save();ctx.translate(px,py);ctx.rotate(ang);
+ const swing=atkT>0?Math.sin((atkT/classes[cls].cool)*Math.PI)*.8:0;
+ if(cls==='gunner'){
   ctx.fillStyle='#282536';ctx.strokeStyle='#d7c4ff';ctx.lineWidth=2;
   ctx.beginPath();ctx.roundRect(12,-8,42,16,4);ctx.fill();ctx.stroke();
   ctx.fillStyle='#9994aa';ctx.fillRect(43,-5,19,10);
   ctx.fillStyle='#51406f';ctx.fillRect(20,7,12,15);
   ctx.fillStyle='#c9aaff';ctx.fillRect(51,-4,8,8)
- }else if(s.selected==='archer'){
+ }else if(cls==='archer'){
   ctx.save();ctx.rotate(-swing*.25);ctx.strokeStyle='#7c431d';ctx.lineWidth=7;ctx.beginPath();ctx.arc(23,0,25,-1.42,1.42);ctx.stroke();ctx.strokeStyle='#d99a4c';ctx.lineWidth=3;ctx.beginPath();ctx.arc(23,0,22,-1.42,1.42);ctx.stroke();ctx.strokeStyle='#ffe8c7';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(29,-24);ctx.lineTo(29,24);ctx.stroke();ctx.fillStyle='#e5b66b';ctx.fillRect(18,-5,10,10);ctx.restore()
- }else if(s.selected==='tank'){
+ }else if(cls==='tank'){
   ctx.save();ctx.rotate(-swing);ctx.fillStyle='#5e3519';ctx.fillRect(15,-5,48,10);ctx.fillStyle='#c38a4d';ctx.fillRect(20,-4,8,8);const hg=ctx.createLinearGradient(45,-23,70,23);hg.addColorStop(0,'#e0e3e7');hg.addColorStop(.35,'#87939c');hg.addColorStop(.65,'#4c5962');hg.addColorStop(1,'#252e35');ctx.fillStyle=hg;ctx.strokeStyle='#171e23';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(48,-24);ctx.lineTo(72,-19);ctx.lineTo(72,19);ctx.lineTo(48,24);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
- }else if(s.selected==='sword'){
+ }else if(cls==='sword'){
   ctx.save();ctx.rotate(-swing);const blade=ctx.createLinearGradient(15,-6,68,6);blade.addColorStop(0,'#8196a7');blade.addColorStop(.35,'#f4fbff');blade.addColorStop(.7,'#d9e7f0');blade.addColorStop(1,'#788d9e');ctx.fillStyle=blade;ctx.strokeStyle='#536b7e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(16,-6);ctx.lineTo(59,-4);ctx.lineTo(70,0);ctx.lineTo(59,4);ctx.lineTo(16,6);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#e8b65c';ctx.fillRect(14,-10,8,20);ctx.fillStyle='#59351c';ctx.fillRect(3,-4,12,8);ctx.restore()
- }else if(s.selected==='assassin'){
+ }else if(cls==='assassin'){
   ctx.save();ctx.rotate(-swing);for(const side of [-1,1]){ctx.save();ctx.translate(19,side*15);ctx.rotate(side*.23);const knife=ctx.createLinearGradient(0,-4,31,4);knife.addColorStop(0,'#657789');knife.addColorStop(.45,'#f1f5fa');knife.addColorStop(1,'#a8b8c7');ctx.fillStyle=knife;ctx.strokeStyle='#526576';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-4);ctx.lineTo(25,-2);ctx.lineTo(34,0);ctx.lineTo(25,2);ctx.lineTo(0,4);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#542a20';ctx.fillRect(-8,-3,10,6);ctx.restore()}ctx.restore()
- }else if(s.selected==='whip'){
+ }else if(cls==='whip'){
   /* PEITSCHE (Hugo #44-Redesign): KURZER Griff + LANGE, durchhaengende Peitsche
      mit Verjuengung zur Spitze (Tapering) — keine 'Langstange mit Punkt' mehr.
      Beim Angriff rollt sie weit nach vorne aus (Flick), danach haengt sie relaxt
      in einem Bogen durch. */
   ctx.save();
-  const cool=classes[s.selected].cool||1, ph=s.attackTimer>0?1-s.attackTimer/cool:0;
-  const atk=s.attackTimer>0, flick=atk?Math.sin(ph*Math.PI):0;
+  const cool=classes[cls].cool||1, ph=atkT>0?1-atkT/cool:0;
+  const atk=atkT>0, flick=atk?Math.sin(ph*Math.PI):0;
   ctx.rotate(-swing*.9 - flick*.22);
   /* Griff: KURZ (dunkelgruen, Holz-Wicklung) */
   ctx.fillStyle='#185019';ctx.strokeStyle='#0c2a08';ctx.lineWidth=2;
@@ -897,11 +898,11 @@ function drawWeapon(){
   ctx.fillStyle=atk&&flick>.85?'#fff3b0':'#ffd98a';
   ctx.beginPath();ctx.arc(lx,ly,2.2,0,Math.PI*2);ctx.fill();
   ctx.restore()
- }else if(s.selected==='sauger'){
+ }else if(cls==='sauger'){
   /* SAUGER (Hugo #47): Fresspflanze in der Hand — kaut beim Angriff */
   ctx.save();
-  const cool=classes[s.selected].cool||2, atk=s.attackTimer>0;
-  const chomp=atk?Math.abs(Math.sin((1-s.attackTimer/cool)*Math.PI*3)):.14+Math.sin(s.elapsed*2)*.12;
+  const cool=classes[cls].cool||2, atk=atkT>0;
+  const chomp=atk?Math.abs(Math.sin((1-atkT/cool)*Math.PI*3)):.14+Math.sin(s.elapsed*2)*.12;
   ctx.strokeStyle='#2e7d32';ctx.lineWidth=5;ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(14,2);ctx.quadraticCurveTo(26,-8,34,-14);ctx.stroke();
   ctx.translate(34,-14);ctx.rotate(-.3);
@@ -911,7 +912,7 @@ function drawWeapon(){
   ctx.save();ctx.rotate(chomp*.7);ctx.beginPath();ctx.ellipse(0,1,9,4.5,0,0,Math.PI*2);ctx.fill();ctx.restore();
   ctx.fillStyle='#fff8e0';for(const tx of [-4,0,4]){ctx.beginPath();ctx.moveTo(tx-2,-7);ctx.lineTo(tx,-4.5);ctx.lineTo(tx+2,-7);ctx.closePath();ctx.fill()}
   ctx.restore()
- }else if(s.selected==='faust'){
+ }else if(cls==='faust'){
   ctx.save();ctx.rotate(-swing);ctx.fillStyle='#f0c9a0';ctx.strokeStyle='#8a5a34';ctx.lineWidth=2;
   ctx.beginPath();ctx.roundRect(12+swing*12,-19,19,16,7);ctx.fill();ctx.stroke();
   ctx.beginPath();ctx.roundRect(12-swing*6,3,19,16,7);ctx.fill();ctx.stroke();
@@ -932,28 +933,19 @@ export function facingViewOf(angle){
    mehr!) — Klasse + Name kommen via pp-Paket (netTick, alle 0.12s), 4s
    Gueltigkeit. SMOOTHING: die Position zieht sanft nach (Lerp .22 pro Frame),
    damit er nicht wie buggend teleportiert. */
-const PEER_CLASS_COLORS={faust:'#e8b98a',archer:'#28b78b',tank:'#778b9c',sword:'#c4d8e9',assassin:'#7254bd',healer:'#38a0ff',ember:'#f16a21',gunner:'#b58aff',whip:'#1e6b24',sauger:'#3fae49',phantom:'#9be7ff',titan:'#c9a227'} /* SECRET-KLASSEN (Hugo #81) */;
 function drawPeerPlayer(){
  const s=state,pr=s.online&&s.online.peer;
  if(!pr||!s.player)return;
  if(Date.now()-(pr.t||0)>4000)return;
  if(pr.sx===undefined||!Number.isFinite(pr.sx)){pr.sx=pr.x;pr.sy=pr.y}
- pr.sx+=(pr.x-pr.sx)*.22;pr.sy+=(pr.y-pr.sy)*.22; /* sanftes Nachziehen */
- const cls=pr.c||'faust',col=PEER_CLASS_COLORS[cls]||'#37e0ff';
+ /* SMOOTHING (#88) laeuft jetzt im netTick (dt-normalisiert + Geschwindigkeits-
+   Extrapolation) — hier wird nur noch gezeichnet. */
+ const cls=pr.c||'faust';
  const ang=Number.isFinite(pr.fa)?pr.fa:0; /* Blickrichtung des Mitspielers */
- ctx.save();ctx.translate(pr.sx,pr.sy);
- /* Schatten wie beim eigenen Spieler */
- ctx.fillStyle='#07121e99';
- ctx.beginPath();ctx.ellipse(0,9,20,9,0,0,Math.PI*2);ctx.fill();
- /* Koerper in Klassenfarbe + dunkler Rand — SOLID, kein Alpha-Geist */
- ctx.fillStyle=col;
- ctx.beginPath();ctx.arc(0,0,15,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#0a1c2e';ctx.lineWidth=2.5;ctx.stroke();
- /* Gesicht in Blickrichtung (wie facingView, vereinfacht) */
- ctx.fillStyle='#0a1c2e';
- ctx.beginPath();ctx.arc(Math.cos(ang)*7,Math.sin(ang)*7-2,3.4,0,Math.PI*2);ctx.fill();
- ctx.beginPath();ctx.arc(Math.cos(ang)*7-Math.sin(ang)*5.5,Math.sin(ang)*7+Math.cos(ang)*5.5-2,2.2,0,Math.PI*2);ctx.fill();
- ctx.restore();
+ /* ONLINE-LOOK #88: DIESELBE KLASSENFIGUR wie im Solo + KLASSENWAFFE —
+   kein farbiger Klecks mehr. Lauf-Bob walkt mit (pr.wt aus netTick). */
+ drawPlayerFigure(pr.sx,pr.sy,ang,!!pr.mv,pr.wt||0,cls,false);
+ drawWeapon(pr.sx,pr.sy,ang,cls,0);
  /* Label: Name + Klassenname des Mitspielers */
  const label=(pr.n||'MITSPIELER').toUpperCase()+' \u00b7 '+cls.toUpperCase();
  ctx.save();
@@ -964,14 +956,7 @@ function drawPeerPlayer(){
 
 function drawPlayer(){
  const s=state,p=s.player;
- /* BLICKRICHTUNG statt rotate: Figur bleibt rund, Gesicht/Fuesse wandern in
-    Laufrichtung — schraeg und nach vorne (oben) sieht endlich richtig aus */
  const ang=Number.isFinite(p.angle)?p.angle:-Math.PI/2;
- const fx=Math.cos(ang),fy=Math.sin(ang),view=facingViewOf(ang);
- const moving=!!p.moving;
- const walk=(p.walkT||0);
- const bob=moving?Math.abs(Math.sin(walk*9))*2.4:0; /* Walk-Bob */
- const px=-fy,py=fx; /* Senkrechte zur Blickrichtung */
  const flicker=s.invuln>0&&Math.floor(s.elapsed*18)%2===0;
  /* FIX (Hugo #58, unsichtbarer Spieler): ohne dieses translate wurde die Figur
     am WELTURSPRUNG (0,0) gezeichnet — ausserhalb der Kamera, bewegungslos! */
@@ -1005,6 +990,21 @@ function drawPlayer(){
   ctx.restore(); /* translate(p.x,p.y) — STACK muss ausgeglichen bleiben (#68-Wache) */
   return
  }
+ ctx.restore();
+ drawPlayerFigure(p.x,p.y,ang,!!p.moving,p.walkT||0,s.selected,flicker);
+ drawWeapon(p.x,p.y,ang,s.selected,s.attackTimer)
+}
+
+/* GEMEINSAME KLASSENFIGUR (Hugo #88): EIN Zeichner fuer den eigenen Spieler
+   UND den Mitspieler (online) — der Mitspieler sieht exakt so aus wie die
+   Klasse, die er bei sich selbst sieht: Koerper, Gesicht in Blickrichtung,
+   Fuesse im Schritt-Takt, Walk-Bob, Tank-Kasten, Sauger-Stacheln. */
+function drawPlayerFigure(x,y,ang,moving,walkT,cls,flicker){
+ const s=state;
+ const fx=Math.cos(ang),fy=Math.sin(ang),view=facingViewOf(ang);
+ const bob=moving?Math.abs(Math.sin(walkT*9))*2.4:0; /* Walk-Bob */
+ const px=-fy,py=fx; /* Senkrechte zur Blickrichtung */
+ ctx.save();ctx.translate(x,y);
  /* Schatten aus der entsprechenden Richtung: Ellipse laeuft MIT (gegen die
     Blickrichtung versetzt) und dreht sich mit der Laufrichtung */
  ctx.save();if(flicker)ctx.globalAlpha=.45;
@@ -1013,7 +1013,7 @@ function drawPlayer(){
  ctx.restore();
  /* Fuesse: nur bei Bewegung sichtbar, alternieren im Schritt-Takt */
  if(moving){
-  const stride=Math.sin(walk*11)*7;
+  const stride=Math.sin(walkT*11)*7;
   ctx.save();if(flicker)ctx.globalAlpha=.45;
   ctx.fillStyle='#12314a';
   for(const sgn of[-1,1]){
@@ -1022,7 +1022,7 @@ function drawPlayer(){
   ctx.restore()
  }
  ctx.save();if(flicker)ctx.globalAlpha=.45;
- if(s.selected==='tank'){
+ if(cls==='tank'){
   /* Tank: Panzerkasten dreht in Blickrichtung, Visier-Schlitz zeigt nach vorn */
   ctx.save();ctx.translate(0,-bob);ctx.rotate(ang);
   ctx.fillStyle='#778b9c';ctx.fillRect(-13,-13,26,27);ctx.fillStyle='#c4d5dc';ctx.fillRect(-9,-10,18,13);
@@ -1031,9 +1031,9 @@ function drawPlayer(){
   ctx.restore()
  }else{
   const cy=-bob;
-  ctx.fillStyle=s.selected==='archer'?'#28b78b':s.selected==='assassin'?'#7254bd':s.selected==='healer'?'#38a0ff':s.selected==='ember'?'#f16a21':s.selected==='gunner'?'#b58aff':s.selected==='faust'?'#e8b98a':s.selected==='whip'?'#1e6b24':s.selected==='sauger'?'#3fae49':s.selected==='phantom'?'#9be7ff':s.selected==='titan'?'#c9a227':'#c4d8e9'; /* SECRET (Hugo #81) */
+  ctx.fillStyle=cls==='archer'?'#28b78b':cls==='assassin'?'#7254bd':cls==='healer'?'#38a0ff':cls==='ember'?'#f16a21':cls==='gunner'?'#b58aff':cls==='faust'?'#e8b98a':cls==='whip'?'#1e6b24':cls==='sauger'?'#3fae49':cls==='phantom'?'#9be7ff':cls==='titan'?'#c9a227':'#c4d8e9'; /* SECRET (Hugo #81) */
   ctx.beginPath();ctx.arc(0,cy,15,0,Math.PI*2);ctx.fill();
-  if(s.selected==='sauger'){ /* SAUGER (Hugo #47): gruen mit Stacheln */
+  if(cls==='sauger'){ /* SAUGER (Hugo #47): gruen mit Stacheln */
    ctx.save();ctx.translate(0,cy);
    ctx.fillStyle='#1d5c28';
    for(let k=0;k<8;k++){const a=k*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*13-Math.sin(a)*4,Math.sin(a)*13+Math.cos(a)*4);ctx.lineTo(Math.cos(a)*22,Math.sin(a)*22);ctx.lineTo(Math.cos(a)*13+Math.sin(a)*4,Math.sin(a)*13-Math.cos(a)*4);ctx.closePath();ctx.fill()}
@@ -1061,8 +1061,8 @@ function drawPlayer(){
    }
   }
  }
- ctx.restore();
- ctx.restore();drawWeapon()
+ ctx.restore(); /* Koerper */
+ ctx.restore(); /* translate(x,y) */
 }
 
 // Resilientes Zeichnen: ein kaputter Abschnitt darf nie den ganzen

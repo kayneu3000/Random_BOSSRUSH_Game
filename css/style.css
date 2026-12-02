@@ -263,6 +263,45 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
  #chatToast{font-size:11px}
 }
 
+/* MOBILE LANDSCAPE (Hugo #88): Handy QUER — vorher griffen die kompakten
+   Regeln nur bei schmalen Screens (max-width), im Querformat (breit aber
+   niedrig) blieben alle Buttons/HUD riesig. Gleiche Werte wie hochkant. */
+@media (orientation:landscape) and (max-height:520px){
+ .panel{padding:9px}
+ .logo{font-size:clamp(19px,6vw,28px);letter-spacing:2px}
+ .classCard{padding:8px;min-height:96px}
+ .classCard h3{font-size:12px}
+ .classCard p{font-size:10px}
+ .mainButton{font-size:11px;padding:8px;letter-spacing:1px;margin-top:7px}
+ #stickArea{width:88px;height:88px;left:6px;bottom:8px}
+ #stickBase{inset:6px}
+ #stickKnob{width:34px;height:34px;left:23px;top:23px}
+ .actionButtons{right:5px;bottom:8px;gap:4px}
+ .action{width:44px;height:44px;font-size:7px}
+ #attackBtn{width:56px;height:56px}
+ .hudBox{padding:4px 7px;min-width:78px}
+ .hudTitle{font-size:7px;margin-bottom:3px}
+ #playerHPText{font-size:9px}
+ #attackCooldownText{font-size:9px}
+ #bossName{font-size:9px}
+ #bossCount{font-size:8px;margin-top:2px}
+ .bossBarRow{margin-top:3px}
+ .bossBarLabel{font-size:7px;letter-spacing:1px;margin-bottom:1px}
+ .bossHP{height:7px}
+ #gameMessage{font-size:clamp(12px,3vw,17px)}
+ #kills{font-size:9px}
+ #pauseBtn{padding:5px 8px;font-size:10px;top:64px}
+ #gameCommands{padding:5px 8px;font-size:10px;top:98px}
+ #buildTest{padding:6px 10px;font-size:11px;top:98px;right:8px}
+ #commandBar{padding:6px 10px;bottom:56px}
+ #commandInput{font-size:13px}
+ #opBanner{font-size:11px;padding:7px 10px}
+ #chatToast{font-size:11px}
+}
+
+/* HARD-MODE-BADGE (Hugo #88): man SIEHT immer, ob der Kampf hard ist */
+#hardBadge{position:fixed;left:50%;top:8px;transform:translateX(-50%);display:none;z-index:40;background:linear-gradient(100deg,#4a0d00,#8a1800);border:1px solid #ff5a2a;border-radius:8px;color:#ffb59e;font-weight:bold;letter-spacing:2px;font-size:11px;padding:4px 12px;pointer-events:none;box-shadow:0 0 14px #ff3b0a55}
+
 #commandHint{position:fixed;bottom:8px;left:12px;font-size:10px;letter-spacing:2px;color:#ffffff55;font-family:ui-monospace,monospace;z-index:30;pointer-events:none}
 #commandBar{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);display:none;align-items:center;gap:9px;background:rgba(4,7,14,.94);border:1px solid #ff8b28;border-radius:10px;padding:9px 14px;z-index:70;box-shadow:0 0 26px #ff5a1444}
 #commandPrompt{font-family:ui-monospace,monospace;color:#ff8b28;font-weight:bold;letter-spacing:1px;font-size:12px}
@@ -424,9 +463,10 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 .onlineInviteRow { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap }
 .onlineInviteRow input { flex: 1 1 160px; min-width: 0 }
 .onlineInviteRow .mainButton { flex: 0 0 auto; margin: 0 }
-.onlineClassBtns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0 }
-.onlineClassBtn { flex: 0 1 auto; padding: 9px 12px; font-size: 13px; margin: 0 }
-.onlineClassBtn:active { background: #0f4a63 }
+/* ONLINE-KLASSENWAHL (Hugo #88): Kartengrid WIE IM SOLO (.classCard-Optik) */
+.onlineClassBtns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 6px 0; text-align: left }
+.onlineClassBtn { padding: 15px; font-size: inherit; margin: 0 }
+.onlineClassBtn:active { background: #292929 }
 .accountForm { display: flex; flex-direction: column; gap: 8px; margin-top: 6px }
 .accountForm input { width: 100%; box-sizing: border-box }
 
