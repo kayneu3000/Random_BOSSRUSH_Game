@@ -1,8 +1,8 @@
-import { state } from "../state.js?v=88";
-import { MAP, SHADOW_HP } from "../config.js?v=88";
-import { damageBoss, damagePlayer, duelTargetOf, particle } from "../entities.js?v=88";
-import { showGameMessage, showTutorialPause } from "../ui.js?v=88";
-import { createTowers } from "./dragon.js?v=88";
+import { state } from "../state.js?v=89";
+import { MAP, SHADOW_HP } from "../config.js?v=89";
+import { damageBoss, damagePlayer, duelTargetOf, particle } from "../entities.js?v=89";
+import { showGameMessage, showTutorialPause } from "../ui.js?v=89";
+import { createTowers } from "./dragon.js?v=89";
 
 export function createShadow(x,y){
  state.bosses.push({id:++state.spawnId,type:'shadow',x,y,r:66,hp:SHADOW_HP,maxHp:SHADOW_HP,alive:true,flash:0,wobble:0,mode:'stalking',phase:1,sprintTimer:0,sprintDx:0,sprintDy:0,fireCooldown:1.2,throwTimer:0,vulnerTimer:0,attackCooldown:0,pauseTimer:0})
@@ -34,6 +34,9 @@ function throwShurikens(b,count){
 function spawnShadowTowers(){
  state.infernoTowers=state.infernoTowers.filter(t=>!t.destroyed);
  createTowers()
+ /* TUTORIAL-TUERME (Hugo #89): violette Toene — der Schatten-Turm-Look
+    passend zu seinen violetten Strahlen (Zeichnung in render.js drawSauronTower, t.violet) */
+ ;for(const t of state.infernoTowers)t.violet=true
 }
 
 function clampArena(b){
