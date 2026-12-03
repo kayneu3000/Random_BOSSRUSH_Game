@@ -1,8 +1,8 @@
-import { state } from "./state.js?v=89";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=89";
-import { ctx, canvas } from "./canvas.js?v=89";
-import { rayMapLength } from "./utils.js?v=89";
-import { headRadiusOf } from "./bosses/snake.js?v=89";
+import { state } from "./state.js?v=90";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=90";
+import { ctx, canvas } from "./canvas.js?v=90";
+import { rayMapLength } from "./utils.js?v=90";
+import { headRadiusOf } from "./bosses/snake.js?v=90";
 
 function drawBackground(){
  const s=state;
@@ -286,6 +286,12 @@ export function drawDragon(b){
  ctx.beginPath();ctx.moveTo(-r*.4,-r*.26);ctx.quadraticCurveTo(-r*1.2,-r*.28+sway*.5,-r*1.85,sway);ctx.quadraticCurveTo(-r*1.2,r*.32+sway*.5,-r*.4,r*.26);ctx.closePath();ctx.fill();ctx.stroke();
  ctx.fillStyle='#e8622f';ctx.strokeStyle='#5d120e';ctx.lineWidth=1.5;
  for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(-r*1.7,side*r*.06);ctx.lineTo(-r*2.05,side*r*.3);ctx.lineTo(-r*1.82,side*r*.16);ctx.closePath();ctx.fill();ctx.stroke()}
+ /* SCHWANZ-PFEIL (Hugo #90): Knochen-Pfeilspitze am Schwanzende */
+ ctx.save();ctx.translate(-r*1.95,sway);ctx.rotate(sway*.02);
+ const tipG=ctx.createLinearGradient(-r*.25,0,r*.15,0);tipG.addColorStop(0,'#8a6a44');tipG.addColorStop(1,'#e8d3ae');
+ ctx.fillStyle=tipG;ctx.strokeStyle='#3f0a10';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(-r*.3,0);ctx.lineTo(-r*.06,-r*.17);ctx.lineTo(r*.13,0);ctx.lineTo(-r*.06,r*.17);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.restore()
  for(const side of [-1,1]){
   ctx.save();ctx.scale(1,side);
   const flap=Math.sin(b.wobble*2.4+side)*r*.19; /* KRAEFTIGER Fluegelschlag (Hugo #58) */
@@ -303,6 +309,13 @@ export function drawDragon(b){
   ctx.beginPath();ctx.moveTo(r*.05,-r*.2);ctx.lineTo(r*1.46,-r*1.42+flap);
   ctx.moveTo(r*.1,-r*.16);ctx.lineTo(r*1.24,-r*.76+flap*.6);
   ctx.moveTo(r*.1,-r*.1);ctx.lineTo(r*.86,-r*.3+flap*.3);ctx.stroke();
+  /* FLUEGEL-MEMBRAN (Hugo #90): duenne Haeute zwischen den Knochen glimmen
+     im Gegenlicht — wirkt wie ein echter Fledermaus-Fluegel */
+  ctx.globalAlpha=.3;ctx.fillStyle='#ff9a4a';
+  ctx.beginPath();ctx.moveTo(r*.12,-r*.2);ctx.quadraticCurveTo(r*.5,-r*.66,r*1.4,-r*1.38+flap);ctx.quadraticCurveTo(r*.8,-r*.9,r*.9,-r*.3+flap*.3);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+  /* FLUEGEL-KLAUE (Hugo #90) an der Fluegelspitze */
+  ctx.fillStyle='#e8d3ae';ctx.strokeStyle='#3a1c0e';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(r*1.42,-r*1.4+flap);ctx.quadraticCurveTo(r*1.56,-r*1.52+flap,r*1.62,-r*1.4+flap);ctx.quadraticCurveTo(r*1.52,-r*1.36+flap,r*1.44,-r*1.32+flap);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.restore()
  }
  ctx.fillStyle='#7c5a38';ctx.strokeStyle='#3a1c0e';ctx.lineWidth=2;
@@ -334,6 +347,10 @@ export function drawDragon(b){
  }
  ctx.fillStyle='#b23222';ctx.strokeStyle='#ff5a2c';ctx.lineWidth=2.5;
  ctx.beginPath();ctx.moveTo(r*.25,-r*.42);ctx.quadraticCurveTo(r*.6,-r*.52,r*.85,-r*.38);ctx.lineTo(r*.88,-r*.02);ctx.quadraticCurveTo(r*.6,0,r*.3,r*.1);ctx.closePath();ctx.fill();ctx.stroke();
+ /* HALS-STACHELN (Hugo #90): Knochenkamm laeuft vom Ruecken bis zum Kopf */
+ for(let i=0;i<3;i++){const nx=r*(.3+i*.18),ny=-r*(.42-i*.04);
+  ctx.fillStyle=i%2?'#6e1116':'#98251a';ctx.strokeStyle='#ff8446';ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.moveTo(nx,ny+r*.05);ctx.lineTo(nx+r*.05,ny-r*.16);ctx.lineTo(nx+r*.11,ny+r*.05);ctx.closePath();ctx.fill();ctx.stroke()}
  const mouth=ctx.createRadialGradient(r*1.0,r*.05,2,r*1.0,r*.05,r*.4);
  mouth.addColorStop(0,'#fff3b0');mouth.addColorStop(.35,'#ffb020');mouth.addColorStop(.7,'#e63c0c');mouth.addColorStop(1,'#4d0a04');
  ctx.save();ctx.globalAlpha=dragonFace;if(charging){ctx.shadowColor='#ff3a0a';ctx.shadowBlur=30}ctx.fillStyle=mouth;
@@ -350,16 +367,31 @@ export function drawDragon(b){
   ctx.beginPath();ctx.moveTo(tx,-r*.02);ctx.lineTo(tx+r*.035,r*.07);ctx.lineTo(tx+r*.07,-r*.02);ctx.closePath();ctx.fill();
   ctx.beginPath();ctx.moveTo(tx+r*.02,r*.14);ctx.lineTo(tx+r*.06,r*.06);ctx.lineTo(tx+r*.1,r*.14);ctx.closePath();ctx.fill()}
  ctx.restore();
- ctx.fillStyle='#e8d3ae';ctx.strokeStyle='#3a1c0e';ctx.lineWidth=2;
- ctx.beginPath();ctx.moveTo(r*.62,-r*.4);ctx.quadraticCurveTo(r*.66,-r*.78,r*.34,-r*1.02);ctx.quadraticCurveTo(r*.52,-r*.7,r*.78,-r*.38);ctx.closePath();ctx.fill();ctx.stroke();
- ctx.beginPath();ctx.moveTo(r*1.14,-r*.2);ctx.lineTo(r*1.2,-r*.36);ctx.lineTo(r*1.26,-r*.18);ctx.closePath();ctx.fill();ctx.stroke();
+ /* HOERNER (Hugo #90): zwei geschwungene Knochenhoerner mit Ring-Rillen —
+    der klassische Videospiel-Drachen-Look statt des alten Einzelhorns */
+ const horn=ctx.createLinearGradient(r*.75,-r*.4,r*.3,-r*1.1);
+ horn.addColorStop(0,'#fff2d8');horn.addColorStop(.55,'#d9bd90');horn.addColorStop(1,'#8a6a44');
+ ctx.fillStyle=horn;ctx.strokeStyle='#3a1c0e';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(r*.6,-r*.42);ctx.quadraticCurveTo(r*.66,-r*.82,r*.3,-r*1.08);ctx.quadraticCurveTo(r*.48,-r*.72,r*.76,-r*.38);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(r*.84,-r*.4);ctx.quadraticCurveTo(r*.88,-r*.66,r*.64,-r*.86);ctx.quadraticCurveTo(r*.76,-r*.56,r*.94,-r*.36);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.strokeStyle='#8a6a44';ctx.lineWidth=1.1;
+ for(let k=1;k<4;k++){const kk=k/4;ctx.beginPath();ctx.moveTo(r*(.62-kk*.14),-r*(.42+kk*.5));ctx.lineTo(r*(.74-kk*.1),-r*(.4+kk*.44));ctx.stroke()}
+ /* BRAUEN-KAMM (Hugo #90): finsterer Ueberaugenwulst ueber dem Auge */
+ ctx.fillStyle='#5d120e';
+ ctx.beginPath();ctx.moveTo(r*.76,-r*.32);ctx.quadraticCurveTo(r*.94,-r*.4,r*1.08,-r*.28);ctx.lineTo(r*.94,-r*.25);ctx.closePath();ctx.fill();
  /* Auge nur bei Vorderansicht (dragonFace oben definiert) */
  ctx.save();ctx.globalAlpha=dragonFace;ctx.shadowColor=exhausted?'#4a3512':'#ff2a08';ctx.shadowBlur=18;ctx.fillStyle=exhausted?'#8f7a2a':'#ffd23a';
  ctx.beginPath();ctx.ellipse(r*.92,-r*.2,r*.1,r*.055,-.28,0,Math.PI*2);ctx.fill();ctx.restore();
- /* Pupille + Nasenloch wie das Auge nur bei Vorderansicht */
+ /* Pupille (SCHLITZ, Hugo #90) + glimmendes Nasenloch — nur bei Vorderansicht */
  ctx.save();ctx.globalAlpha=dragonFace;
- ctx.fillStyle='#2a0703';ctx.beginPath();ctx.ellipse(r*.95,-r*.2,r*.02,r*.05,-.28,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#1d0604';ctx.beginPath();ctx.arc(r*1.24,-r*.12,r*.022,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#2a0703';ctx.beginPath();ctx.ellipse(r*.955,-r*.2,r*.013,r*.046,-.28,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=exhausted?'#8a5a10':'#ff7a18';ctx.beginPath();ctx.arc(r*1.24,-r*.12,r*.03,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#1d0604';ctx.beginPath();ctx.arc(r*1.24,-r*.12,r*.016,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+ /* REISSZAEHNE (Hugo #90): zwei lange Faenge vorne im Maul */
+ ctx.save();ctx.globalAlpha=dragonFace;ctx.fillStyle='#fff7e0';
+ ctx.beginPath();ctx.moveTo(r*1.04,-r*.02);ctx.lineTo(r*1.08,r*.1);ctx.lineTo(r*1.13,-r*.02);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.moveTo(r*.84,-r*.02);ctx.lineTo(r*.88,r*.09);ctx.lineTo(r*.92,-r*.02);ctx.closePath();ctx.fill();
  ctx.restore();
  if(exhausted){
   for(let i=0;i<4;i++){

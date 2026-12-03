@@ -2184,7 +2184,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89)/.test(html), 'Build-Marker 70-84');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90)/.test(html), 'Build-Marker 70-84');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2219,7 +2219,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 89'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 90'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2466,7 +2466,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 89'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 90'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3017,7 +3017,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 89'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 90'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3098,7 +3098,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 89'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 90'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3257,7 +3257,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 89'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 90'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -3662,4 +3662,31 @@ test('TUTORIAL-TUERME #89: Schatten-Tuerme in VIOLETTEN Toenen', async () => {
   const { createTowers } = await import(vv('../js/bosses/dragon.js'));
   createTowers();
   assert.ok(state.infernoTowers.every(t => !t.violet), 'Drachen-Tuerme bleiben ROT');
+});
+
+test('DRACHEN-REDESIGN #90: echter Videospiel-Drache (Icon + Kampf-Look)', async () => {
+  const { readFileSync } = await import('node:fs');
+  /* Kampf-Look: drawDragon mit Fledermaus-Fluegeln, Hoernern, Brauen-Kamm,
+     Schlitpupille, Reisszaehnen, Nasenloch-Gluehen, Hals-Stacheln, Schwanz-Pfeil */
+  const render = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(render.includes('FLUEGEL-MEMBRAN (Hugo #90)'), 'Fluegel-Membran glimmt');
+  assert.ok(render.includes('FLUEGEL-KLAUE (Hugo #90)'), 'Fluegel-Klaue an der Spitze');
+  assert.ok(render.includes('HOERNER (Hugo #90)'), 'geschwungene Knochenhoerner mit Rillen');
+  assert.ok(render.includes('BRAUEN-KAMM (Hugo #90)'), 'finsterer Ueberaugenwulst');
+  assert.ok(render.includes('SCHLITZ, Hugo #90'), 'Schlitpupille im Drachen-Auge');
+  assert.ok(render.includes('REISSZAEHNE (Hugo #90)'), 'lange Reisszaehne im Maul');
+  assert.ok(render.includes('HALS-STACHELN (Hugo #90)'), 'Knochenkamm am Hals');
+  assert.ok(render.includes('SCHWANZ-PFEIL (Hugo #90)'), 'Knochen-Pfeilspitze am Schwanz');
+  /* Lobby-Icon: kein Emoji mehr — echtes CSS-Drachen-Icon + Live-Canvas-Span-Sperre */
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(!html.includes('&#128009;') && !html.includes('\u{1F409}'), 'Drachen-Emoji aus der Lobby entfernt');
+  assert.ok(html.includes('<span class="dHead"></span>'), 'CSS-Drachen-Icon im Lobby-Card');
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('.dWing{'), 'Icon-Fluegel vorhanden');
+  assert.ok(css.includes('.dHorn{') && css.includes('.dEye{') && css.includes('.dFire{'), 'Icon mit Hoernern, Auge + Feuer-Atem');
+  assert.ok(css.includes('@keyframes dFireFlick'), 'Feuer-Atem flackert animiert');
+  assert.ok(css.includes('.realPreview span{content:none!important;display:none!important}'), 'Live-Canvas ueberdeckt das CSS-Icon sauber');
+  /* previews.js zeichnet den (verbesserten) In-Game-Drachen ins Lobby-Icon */
+  const prev = readFileSync(new URL('../js/previews.js', import.meta.url), 'utf8');
+  assert.ok(prev.includes("sel:'.dragonPreview'"), 'Lobby-Icon zeigt den echten Drachen (Live-Preview)');
 });
