@@ -1,4 +1,4 @@
-import { state } from "./state.js?v=90";
+import { state } from "./state.js?v=91";
 
 /* KLANG (Hugo-Update): prozedurale Musik + Geraeusche — komplett per
    WebAudio synthetisiert, keine Sound-Dateien. Startet bewusst erst beim
