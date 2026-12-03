@@ -1,8 +1,8 @@
-import { state } from "./state.js?v=90";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=90";
-import { ctx, canvas } from "./canvas.js?v=90";
-import { rayMapLength } from "./utils.js?v=90";
-import { headRadiusOf } from "./bosses/snake.js?v=90";
+import { state } from "./state.js?v=91";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=91";
+import { ctx, canvas } from "./canvas.js?v=91";
+import { rayMapLength } from "./utils.js?v=91";
+import { headRadiusOf } from "./bosses/snake.js?v=91";
 
 function drawBackground(){
  const s=state;
@@ -295,31 +295,33 @@ export function drawDragon(b){
  for(const side of [-1,1]){
   ctx.save();ctx.scale(1,side);
   const flap=Math.sin(b.wobble*2.4+side)*r*.19; /* KRAEFTIGER Fluegelschlag (Hugo #58) */
-  const wing=ctx.createLinearGradient(-r*.2,-r*1.5,r*1.4,r*.2);
+  const wing=ctx.createLinearGradient(r*.2,-r*1.5,-r*1.4,r*.2);
   wing.addColorStop(0,'#c53a20');wing.addColorStop(.45,'#7a180f');wing.addColorStop(1,'#220608');
   ctx.fillStyle=wing;ctx.strokeStyle='#ff5a2c';ctx.lineWidth=3;
+  /* FLUEGEL-RICHTUNG (Hugo #91): die Fluegel laufen vom Koerper nach
+     HINTEN-AUSSEN (ueber dem Ruecken), NICHT nach vorn ueber den Kopf */
   ctx.beginPath();
-  ctx.moveTo(-r*.1,-r*.28);
-  ctx.quadraticCurveTo(r*.3,-r*.85,r*1.5,-r*1.45+flap);
-  ctx.quadraticCurveTo(r*.85,-r*.98,r*1.28,-r*.78+flap*.6);
-  ctx.quadraticCurveTo(r*.7,-r*.5,r*.9,-r*.32+flap*.3);
-  ctx.quadraticCurveTo(r*.45,-r*.18,-r*.1,-r*.28);
+  ctx.moveTo(r*.1,-r*.28);
+  ctx.quadraticCurveTo(-r*.3,-r*.85,-r*1.5,-r*1.45+flap);
+  ctx.quadraticCurveTo(-r*.85,-r*.98,-r*1.28,-r*.78+flap*.6);
+  ctx.quadraticCurveTo(-r*.7,-r*.5,-r*.9,-r*.32+flap*.3);
+  ctx.quadraticCurveTo(-r*.45,-r*.18,r*.1,-r*.28);
   ctx.closePath();ctx.fill();ctx.stroke();
   ctx.strokeStyle='#e0492a';ctx.lineWidth=2.5;
-  ctx.beginPath();ctx.moveTo(r*.05,-r*.2);ctx.lineTo(r*1.46,-r*1.42+flap);
-  ctx.moveTo(r*.1,-r*.16);ctx.lineTo(r*1.24,-r*.76+flap*.6);
-  ctx.moveTo(r*.1,-r*.1);ctx.lineTo(r*.86,-r*.3+flap*.3);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-r*.05,-r*.2);ctx.lineTo(-r*1.46,-r*1.42+flap);
+  ctx.moveTo(-r*.1,-r*.16);ctx.lineTo(-r*1.24,-r*.76+flap*.6);
+  ctx.moveTo(-r*.1,-r*.1);ctx.lineTo(-r*.86,-r*.3+flap*.3);ctx.stroke();
   /* FLUEGEL-MEMBRAN (Hugo #90): duenne Haeute zwischen den Knochen glimmen
      im Gegenlicht — wirkt wie ein echter Fledermaus-Fluegel */
   ctx.globalAlpha=.3;ctx.fillStyle='#ff9a4a';
-  ctx.beginPath();ctx.moveTo(r*.12,-r*.2);ctx.quadraticCurveTo(r*.5,-r*.66,r*1.4,-r*1.38+flap);ctx.quadraticCurveTo(r*.8,-r*.9,r*.9,-r*.3+flap*.3);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+  ctx.beginPath();ctx.moveTo(-r*.12,-r*.2);ctx.quadraticCurveTo(-r*.5,-r*.66,-r*1.4,-r*1.38+flap);ctx.quadraticCurveTo(-r*.8,-r*.9,-r*.9,-r*.3+flap*.3);ctx.closePath();ctx.fill();ctx.globalAlpha=1;
   /* FLUEGEL-KLAUE (Hugo #90) an der Fluegelspitze */
   ctx.fillStyle='#e8d3ae';ctx.strokeStyle='#3a1c0e';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.moveTo(r*1.42,-r*1.4+flap);ctx.quadraticCurveTo(r*1.56,-r*1.52+flap,r*1.62,-r*1.4+flap);ctx.quadraticCurveTo(r*1.52,-r*1.36+flap,r*1.44,-r*1.32+flap);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-r*1.42,-r*1.4+flap);ctx.quadraticCurveTo(-r*1.56,-r*1.52+flap,-r*1.62,-r*1.4+flap);ctx.quadraticCurveTo(-r*1.52,-r*1.36+flap,-r*1.44,-r*1.32+flap);ctx.closePath();ctx.fill();ctx.stroke();
   ctx.restore()
  }
  ctx.fillStyle='#7c5a38';ctx.strokeStyle='#3a1c0e';ctx.lineWidth=2;
- ctx.beginPath();ctx.moveTo(r*.5,-r*.3);ctx.quadraticCurveTo(r*.5,-r*.6,r*.2,-r*.82);ctx.quadraticCurveTo(r*.42,-r*.56,r*.62,-r*.28);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(-r*.5,-r*.3);ctx.quadraticCurveTo(-r*.5,-r*.6,-r*.2,-r*.82);ctx.quadraticCurveTo(-r*.42,-r*.56,-r*.62,-r*.28);ctx.closePath();ctx.fill();ctx.stroke();
  const body=ctx.createRadialGradient(-r*.25,-r*.25,r*.1,r*.05,r*.05,r);
  body.addColorStop(0,'#ffb95e');body.addColorStop(.2,'#f0672f');body.addColorStop(.5,'#c03420');body.addColorStop(.78,'#701114');body.addColorStop(1,'#260608');
  ctx.fillStyle=body;ctx.strokeStyle='#ff6a36';ctx.lineWidth=3;
