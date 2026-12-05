@@ -1,7 +1,7 @@
-import { state } from "../state.js?v=100";
-import { BULLET_STATS, GUNBALL_HP, gunballMedium, gunballStrong, gunballWeak, MAP } from "../config.js?v=100";
-import { damageBoss, damagePlayer, duelTargetOf, particle } from "../entities.js?v=100";
-import { showGameMessage } from "../ui.js?v=100";
+import { state } from "../state.js?v=101";
+import { BULLET_STATS, GUNBALL_HP, gunballMedium, gunballStrong, gunballWeak, MAP } from "../config.js?v=101";
+import { damageBoss, damagePlayer, duelTargetOf, particle } from "../entities.js?v=101";
+import { showGameMessage } from "../ui.js?v=101";
 
 export function createGunball(x,y){
  state.bosses.push({id:++state.spawnId,type:'gunball',x,y,r:82,hp:GUNBALL_HP,maxHp:GUNBALL_HP,alive:true,angle:0,rotation:0,flash:0,mode:'attacking',phaseTimer:10,weaponIndex:0,weaponTimer:0,fireTimer:0,attackCooldown:0,attackName:'',wobble:0})
