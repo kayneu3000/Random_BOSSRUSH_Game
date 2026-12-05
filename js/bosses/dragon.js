@@ -1,8 +1,8 @@
-import { state } from "../state.js?v=93";
-import { DRAGON_HP, MAP, TOWER_HP } from "../config.js?v=93";
-import { damageBoss, damagePlayer, duelTargetOf, particle } from "../entities.js?v=93";
-import { showGameMessage } from "../ui.js?v=93";
-import { pointSegmentDistance, rayMapLength } from "../utils.js?v=93";
+import { state } from "../state.js?v=94";
+import { DRAGON_HP, MAP, TOWER_HP } from "../config.js?v=94";
+import { damageBoss, damagePlayer, duelTargetOf, particle } from "../entities.js?v=94";
+import { showGameMessage } from "../ui.js?v=94";
+import { pointSegmentDistance, rayMapLength } from "../utils.js?v=94";
 
 export function createDragon(x,y){
  state.bosses.push({id:++state.spawnId,type:'dragon',x,y,r:78,hp:DRAGON_HP,maxHp:DRAGON_HP,vx:0,vy:0,angle:0,alive:true,flash:0,wobble:0,mode:'guarded',exhaustedTimer:0,dashTimer:0,dashDirX:0,dashDirY:0,dashAttackTime:0,fireCooldown:1.5,attackCooldown:0,infernoCooldown:5,beamCharge:0,beamTimer:0,beamAngle:0,beamHitCooldown:0})

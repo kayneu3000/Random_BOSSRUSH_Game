@@ -1,4 +1,4 @@
-import { state } from "./state.js?v=93";
+import { state } from "./state.js?v=94";
 
 export const canvas = document.getElementById('canvas');
 export let ctx = canvas.getContext('2d');

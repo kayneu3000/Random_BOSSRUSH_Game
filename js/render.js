@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=93";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=93";
-import { ctx, canvas } from "./canvas.js?v=93";
-import { rayMapLength } from "./utils.js?v=93";
-import { headRadiusOf } from "./bosses/snake.js?v=93";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=93";
+import { state } from "./state.js?v=94";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=94";
+import { ctx, canvas } from "./canvas.js?v=94";
+import { rayMapLength } from "./utils.js?v=94";
+import { headRadiusOf } from "./bosses/snake.js?v=94";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=94";
 
 function drawBackground(){
  const s=state;
@@ -1213,15 +1213,19 @@ export function draw(){
    ctx.restore();continue
   }
   if(f.kind==='root'){
-   /* (Hugo #93) die GANZE Wurzel BIEGT sich: eine Welle laeuft durch den
-      kompletten Koerper (nicht nur die Spitze) */
+   /* (Hugo #93+#94) die GANZE Wurzel BIEGT sich: eine Welle laeuft durch den
+      kompletten Koerper — HINTERER TEIL (Hugo #94) BIEGT JETZT MIT: frueher
+      war die Amplitude hinten fast 0, sodass das Hinterteil starr in
+      Spitzen-Richtung guckte. Jetzt gilt die Welle ueber den GANZEN Koerper
+      (nur direkt am Erd-Anker ruht sie ein bisschen) und die langsame
+      Gross-Welle ist staerker -> echtes Schlangen-Biegen bis zum Schwanz. */
    ctx.save();ctx.lineCap='round';
    const pts=[[f.x,f.y]];
    for(const tp of f.trail)pts.push([tp.x,tp.y]);
    const n=pts.length, wOff=i=>{ /* Wellen-Offset quer zur Laufrichtung */
     const prev=pts[Math.max(0,i-1)],nxt=pts[Math.min(n-1,i+1)];
     let dx=nxt[0]-prev[0],dy=nxt[1]-prev[1];const dd=Math.hypot(dx,dy)||1;dx/=dd;dy/=dd;
-    const o=Math.sin(i*.5+s.elapsed*7+(f.wob||0))*6.5*Math.min(1,(i+2)/14)+Math.sin(i*.21+s.elapsed*2.6+(f.wob||0)*2)*4;
+    const o=(Math.sin(i*.5+s.elapsed*7+(f.wob||0))*6.5+Math.sin(i*.21+s.elapsed*2.6+(f.wob||0)*2)*9)*(.5+.5*Math.min(1,(i+2)/5));
     return [cur_x=pts[i][0]-dy*o, cur_y=pts[i][1]+dx*o]
    };
    let cur_x=0,cur_y=0;
