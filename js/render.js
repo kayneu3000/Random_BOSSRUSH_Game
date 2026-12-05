@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=94";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=94";
-import { ctx, canvas } from "./canvas.js?v=94";
-import { rayMapLength } from "./utils.js?v=94";
-import { headRadiusOf } from "./bosses/snake.js?v=94";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=94";
+import { state } from "./state.js?v=95";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=95";
+import { ctx, canvas } from "./canvas.js?v=95";
+import { rayMapLength } from "./utils.js?v=95";
+import { headRadiusOf } from "./bosses/snake.js?v=95";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=95";
 
 function drawBackground(){
  const s=state;
@@ -1308,32 +1308,44 @@ export function draw(){
     for(let w=0;w<=8;w++){const u=w/8,c=spine(u),xx=c[0]+xo*(1-u*.7)+Math.sin(u*9+q*2)*4;
      w?ctx.lineTo(xx,c[1]):ctx.moveTo(xx,c[1])}
     ctx.stroke()}
-   /* MOOS-Flecken auf der Rinde */
-   ctx.fillStyle='#4a7a2a88';
-   for(let q=0;q<3;q++){const u=.15+q*.3,c=spine(u);
-    ctx.beginPath();ctx.ellipse(c[0]-(q%2?f.r*.38:f.r*.2),c[1],f.r*.22,f.r*.09,.3,0,Math.PI*2);ctx.fill()}
-   /* Spross-Wellen entlang der Wurzel (sofort + mehrfach, an der Spine) */
+   /* MOOS-Flecken auf der Rinde (unten, unauffaellig — kein Augen-Paar) */
+   ctx.fillStyle='#4a7a2a66';
+   for(let q=0;q<3;q++){const u=.1+q*.2,c=spine(u);
+    ctx.beginPath();ctx.ellipse(c[0]+(q%2?f.r*.34:-f.r*.24),c[1],f.r*.2,f.r*.07,.3,0,Math.PI*2);ctx.fill()}
+   /* Spross-Wellen entlang der Wurzel (sofort + mehrfach, an der Spine) —
+      (Hugo #95) nur im UNTEREN Bereich (u max .62) und asymmetrisch, damit
+      oben kein Mund-/Gesichts-Eindruck entsteht, und ohne gruene Punkte */
    for(let wv=0;wv<4;wv++){
     const st=f.warn+.12+wv*.26, pop=(f.t-st)*3.5;
     if(pop<=0)continue;
-    const pk=Math.min(1,pop), c=spine(.28+wv*.2);
-    for(const sd of [-1,1]){
-     const nl=(12+wv*6)*pk, na=sd*1.3+(wv%2)*.5;
-     ctx.strokeStyle='#4a7a2a';ctx.lineWidth=5*pk+.5;
-     ctx.beginPath();ctx.moveTo(c[0],c[1]);ctx.lineTo(c[0]+Math.cos(Math.PI/2-na)*nl*sd,c[1]-Math.sin(na)*nl);ctx.stroke();
-     ctx.fillStyle='#57a639';ctx.beginPath();ctx.arc(c[0]+Math.cos(Math.PI/2-na)*nl*sd,c[1]-Math.sin(na)*nl,3*pk,0,Math.PI*2);ctx.fill()
-    }
+    const pk=Math.min(1,pop), c=spine(.14+wv*.16);
+    const sd=wv%2?1:-1; /* nur EINE Seite pro Welle, versetzt */
+    const nl=(10+wv*5)*pk, na=sd*1.35+(wv%3)*.3;
+    ctx.strokeStyle='#4a7a2a';ctx.lineWidth=5*pk+.5;
+    ctx.beginPath();ctx.moveTo(c[0],c[1]);ctx.lineTo(c[0]+Math.cos(Math.PI/2-na)*nl*sd,c[1]-Math.sin(na)*nl);ctx.stroke();
+    ctx.strokeStyle='#3a2711';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(c[0]+Math.cos(Math.PI/2-na)*nl*.55*sd,c[1]-Math.sin(na)*nl*.55);
+    ctx.lineTo(c[0]+Math.cos(Math.PI/2-na)*nl*.9*sd+sd*4,c[1]-Math.sin(na)*nl*.95);ctx.stroke()
    }
-   /* GABEL-SPITZE (Hugo #93): 2 gewundene Wurzelspitzen statt Kopf */
-   const T=spine(1), pl=f.r*.6;
+   /* GABEL-SPITZE (Hugo #93+#95): ECHTE Wurzelgabel — asymmetrisch (eine
+      Zinke lang, eine kurz), beide SPITZ zulaufend (kein Punkt/Knospe oben,
+      nichts was wie Augen aussieht) + feine Faser-Wuerzchen an den Zinken */
+   const T=spine(1);
    ctx.lineCap='round';
    for(const sd of [-1,1]){
-    const pa=-Math.PI/2+sd*.55, mx=T[0]+Math.cos(pa)*pl+sd*6, my=T[1]+Math.sin(pa)*pl;
-    ctx.lineWidth=9;ctx.strokeStyle='#3a2711';
-    ctx.beginPath();ctx.moveTo(T[0],T[1]);ctx.quadraticCurveTo(T[0]+sd*12,T[1]-pl*.55,mx,my);ctx.stroke();
-    ctx.lineWidth=4;ctx.strokeStyle='#5c4020';
-    ctx.beginPath();ctx.moveTo(T[0],T[1]);ctx.quadraticCurveTo(T[0]+sd*12,T[1]-pl*.55,mx,my);ctx.stroke();
-    ctx.fillStyle='#4a7a2a';ctx.beginPath();ctx.ellipse(mx,my,4.5,2.5,pa,0,Math.PI*2);ctx.fill()
+    const pl=sd===1?f.r*.62:f.r*.4, pw=sd===1?8:5.5; /* rechte Zinke laenger+dicker */
+    const pa=-Math.PI/2+sd*.62, mx=T[0]+Math.cos(pa)*pl+sd*7, my=T[1]+Math.sin(pa)*pl;
+    ctx.lineWidth=pw;ctx.strokeStyle='#3a2711';
+    ctx.beginPath();ctx.moveTo(T[0],T[1]);ctx.quadraticCurveTo(T[0]+sd*13,T[1]-pl*.55,mx,my);ctx.stroke();
+    ctx.lineWidth=pw*.45;ctx.strokeStyle='#5c4020';
+    ctx.beginPath();ctx.moveTo(T[0],T[1]);ctx.quadraticCurveTo(T[0]+sd*13,T[1]-pl*.55,mx,my);ctx.stroke();
+    /* feine Faser-Wuerzchen an den Zinken (dünne braune Haare) */
+    ctx.strokeStyle='#3a2711';ctx.lineWidth=1.6;
+    for(let h=1;h<=2;h++){
+     const hu=h/3, hx=T[0]+(T[0]+sd*13-2*T[0])*hu*hu, hy=T[1]+(T[1]-pl*.55-T[1])*hu;
+     const ha=pa+sd*(.5+h*.35);
+     ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+Math.cos(ha)*7,hy+Math.sin(ha)*7);ctx.stroke()
+    }
    }
    ctx.restore();continue
   }
