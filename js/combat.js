@@ -1,13 +1,13 @@
-import { state } from "./state.js?v=98";
-import { classes, MAP } from "./config.js?v=98";
-import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=98";
-import { damageSmallSnake } from "./bosses/snake.js?v=98";
-import { damageMiniPlant } from "./bosses/plant.js?v=98";
-import { getInput } from "./input.js?v=98";
-import { showGameMessage } from "./ui.js?v=98";
-import { sfx } from "./audio.js?v=98";
-import { pointSegmentDistance, rayMapLength } from "./utils.js?v=98";
-import { morphAttack } from "./morph.js?v=98";
+import { state } from "./state.js?v=99";
+import { classes, MAP } from "./config.js?v=99";
+import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=99";
+import { damageSmallSnake } from "./bosses/snake.js?v=99";
+import { damageMiniPlant } from "./bosses/plant.js?v=99";
+import { getInput } from "./input.js?v=99";
+import { showGameMessage } from "./ui.js?v=99";
+import { sfx } from "./audio.js?v=99";
+import { pointSegmentDistance, rayMapLength } from "./utils.js?v=99";
+import { morphAttack } from "./morph.js?v=99";
 
 function pickRangedTarget(){
  let target=null,dist=Infinity,isSnakeFood=false,isMini=false;
@@ -87,9 +87,15 @@ export function attack(){
      anderen Klassen: check + set. */
   if(state.attackTimer>0)return;
   const pick=pickRangedTarget();
-  const tx=pick.target?pick.target.x:state.player.x+Math.cos(state.player.angle)*c.range*.75;
-  const ty=pick.target?pick.target.y:state.player.y+Math.sin(state.player.angle)*c.range*.75;
-  state.player.angle=Math.atan2(ty-state.player.y,tx-state.player.x);state.player.weaponAngle=state.player.angle;
+  /* Hugo #99: der WURZEL-BAUM spriesst DIREKT VOR DEM SPIELER aus (nicht mehr
+     beim Boss). Geguckt wird trotzdem zum Boss (falls eins da ist), aber die
+     Wurzel kommt aus dem Stab — ca. 95px vor dem Spieler in Blickrichtung.
+     Die Wurzel ist 620px lang: ein Boss bis ca. 700px Entfernung beruehrt sie
+     trotzdem und nimmt Schaden + wird VERLANGSAMT. */
+  if(pick.target){state.player.angle=Math.atan2(pick.target.y-state.player.y,pick.target.x-state.player.x)}
+  state.player.weaponAngle=state.player.angle;
+  const tx=state.player.x+Math.cos(state.player.angle)*95;
+  const ty=state.player.y+Math.sin(state.player.angle)*95;
   sfx('sling');
   state.earthFX.push({kind:'stomp',x:tx,y:ty,a:state.player.angle,L:620,warn:.9,active:2.2,t:0,hitT:0,playerCast:true,dmg:c.damage});
   state.effects.push({type:'weapon',x:state.player.x,y:state.player.y,angle:state.player.angle,life:.22,weapon:'staff'});
