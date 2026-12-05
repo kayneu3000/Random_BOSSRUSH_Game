@@ -2102,7 +2102,7 @@ test('ERDDRACHE (Hugo #70): EINGEFROREN blockt Angriff UND Dash', () => {
   assert.ok(state.dashDuration > 0, 'Dash wieder moeglich');
 });
 
-test('ERDDRACHE (Hugo #70): SCHREI \u2014 4 Felsen in einer Reihe, hintster am KLEINSTEN, alle schleudern', () => {
+test('ERDDRACHE (Hugo #92): SCHREI \u2014 4 Felsen in einer Reihe, naechster am KLEINSTEN, alle schleudern', () => {
   earthStart();
   const b = state.bosses.find(x => x.type === 'earthDragon');
   state.earthFX = [];
@@ -2110,8 +2110,9 @@ test('ERDDRACHE (Hugo #70): SCHREI \u2014 4 Felsen in einer Reihe, hintster am K
   const rocks = state.earthFX.filter(f => f.kind === 'rock');
   assert.equal(rocks.length, 4, '4 Felsen');
   assert.ok(rocks.every(f => f.fling === true), 'alle schleudern weg');
-  assert.ok(rocks[0].r > rocks[1].r && rocks[1].r > rocks[2].r && rocks[2].r > rocks[3].r, 'vorne gross, hinten klein');
-  assert.ok(rocks[0].r === 72 && rocks[3].r === 40, 'Groessen 72 bis 40');
+  /* (Hugo #92) EXAKT UMGEDREHT: nah am Drachen der KLEINSTE, zu dir GROESSER */
+  assert.ok(rocks[0].r < rocks[1].r && rocks[1].r < rocks[2].r && rocks[2].r < rocks[3].r, 'nah klein -> fern gross');
+  assert.ok(rocks[0].r === 40 && rocks[3].r === 74, 'Groessen 40 bis 74');
   /* alle in einer Reihe vom Boss weg */
   const a0 = Math.atan2(rocks[0].y - b.y, rocks[0].x - b.x);
   for (const f of rocks) {
@@ -2184,7 +2185,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91)/.test(html), 'Build-Marker 70-84');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92)/.test(html), 'Build-Marker 70-84');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2219,7 +2220,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 91'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 92'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2466,7 +2467,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 91'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 92'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3017,7 +3018,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 91'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 92'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3098,7 +3099,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 91'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 92'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3257,7 +3258,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 91'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 92'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -3702,4 +3703,53 @@ test('DRACHEN-FLUEGEL-FIX #91: Fluegel zeigen nach HINTEN, nicht ueber den Kopf'
   assert.ok(src.includes('ctx.moveTo(-r*.5,-r*.3);ctx.quadraticCurveTo(-r*.5,-r*.6,-r*.2,-r*.82);'), 'Schulter-Muskel mitgespiegelt');
   /* Reisszaehne/Hoerner bleiben am Kopf (vorne, +x) */
   assert.ok(src.includes('ctx.moveTo(r*1.04,-r*.02);ctx.lineTo(r*1.08,r*.1);ctx.lineTo(r*1.13,-r*.02);'), 'Reisszaehne weiter vorne am Maul');
+});
+
+test('ERDDRACHE #92: Wurzeln ohne Kopf + Biegen, Riesenerdriss, Zielsuche, Schrei ohne Banner', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { earthAttack, updateEarthFX } = await import(vv('../js/bosses/earthDragon.js'));
+  earthStart();
+  const b = state.bosses.find(x => x.type === 'earthDragon');
+  /* (1) STEINSCHLAG zielt: erster Fels direkt am Spieler */
+  state.earthFX = [];
+  const p = state.player; p.x = 600; p.y = 600;
+  earthAttack(b, 'rocks');
+  const rocks = state.earthFX.filter(f => f.kind === 'rock');
+  assert.equal(rocks.length, 4);
+  assert.ok(Math.hypot(rocks[0].x - p.x, rocks[0].y - p.y) < 20, 'erster Fels direkt unter dem Spieler');
+  /* (2) ERDRISS: 1 RIESIGER Riss genau Richtung Spieler + kleinere daneben */
+  state.earthFX = [];
+  earthAttack(b, 'cracks');
+  const cracks = state.earthFX.filter(f => f.kind === 'crack');
+  assert.equal(cracks.length, 5, '1 grosser + 4 kleinere Risse');
+  const big = cracks.find(f => f.big);
+  assert.ok(big && big.len === 520 && big.w === 26, 'RIESIGER Riss (520 lang, breit)');
+  const aim = Math.atan2(p.y - b.y, p.x - b.x);
+  assert.ok(Math.abs(big.a - aim) < .01, 'grosser Riss zielt GENAU auf den Spieler');
+  assert.ok(cracks.filter(f => !f.big).every(f => f.len < 260 && (f.w || 9) < 15), 'kleine Nebenrisse');
+  /* (3) WURZELN: ohne Kopf + schlaengeln (a + wob vorhanden, Bewegung gebogen) */
+  state.earthFX = [];
+  earthAttack(b, 'roots');
+  const roots = state.earthFX.filter(f => f.kind === 'root');
+  assert.ok(roots.every(f => typeof f.a === 'number' && typeof f.wob === 'number'), 'Wurzeln haben Schlaengel-Steuerung');
+  const r0 = roots[0];
+  for (let i = 0; i < 120; i++) updateEarthFX(1 / 60);
+  assert.ok(r0.trail.length > 10, 'Wurzel hinterlaesst eine gebogene Spur');
+  /* (8) RIESENWURZEL groesser */
+  state.earthFX = [];
+  earthAttack(b, 'giantRoot');
+  const giant = state.earthFX.find(f => f.kind === 'giant');
+  assert.equal(giant.r, 62, 'Riesenwurzel DEUTLICH groesser (62 statt 46)');
+  /* (5) SCHREI: Ton ja, Banner NEIN */
+  const src = readFileSync(new URL('../js/bosses/earthDragon.js', import.meta.url), 'utf8');
+  assert.ok(/kind === 'roar'[\s\S]{0,600}sfx\('scream'\)/.test(src), 'der SCHREI wird GEHOERT (sfx scream)');
+  assert.ok(!/kind === 'roar'[\s\S]{0,600}showGameMessage/.test(src), 'kein SCHREI-Text-Banner mehr oben');
+  /* Render-Checks: Kopf weg, Spriessen, Wurzel-Hieb */
+  const render = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(render.includes('WURZEL-SPITZE (Hugo #92)'), 'Wurzelspitze ohne Kopf (spitz + Wuerzchen)');
+  assert.ok(!render.includes("ctx.fillStyle='#57a639';ctx.beginPath();ctx.arc(f.hx-4,f.hy-6,4"), 'alte Kopf-Augen entfernt');
+  assert.ok(render.includes('SPROESS-HILFE'), 'Stampfer spriesst sofort + mehrfach (Wellen)');
+  assert.ok(render.includes('Spross-Wellen entlang der Wurzel'), 'Riesenwurzel spriesst mehrfach');
+  assert.ok(render.includes('WURZEL-HIEB (Hugo #92)'), 'Ranken-Schlag sieht aus wie eine WURZEL');
+  assert.ok(render.includes('f.big = der EINE RIESIGE Riss') || render.includes('f.big = der EINE RIESIGE'), 'Riss-Rendering kennt den Riesenriss');
 });
