@@ -6,9 +6,9 @@
      Schaden (Guard in entities.js damageBoss).
    - 8 Attacken (alle mit Vorwarnung):
      1. STEINSCHLAG     — Steine schießen aus dem Boden (rote Warnkreise)
-     2. ERDRISSE        — Risse brechen Richtung Spieler auf
-     3. WURZELN         — Wurzeln wachsen und VERFOLGEN dich (du bist ein
-                          bisschen schneller!) — 15 dmg + 5s EINGEFROREN
+     2. ERDRISS          — EIN RIESIGER Riss genau Richtung Spieler (+ ein paar kleinere)
+     3. WURZELN         — spitze Wurzeln (KEINE Koepfe!) schlaengeln sich
+                          verfolgend hinter dir her — 15 dmg + 5s EINGEFROREN
      4. RANKEN-SCHLAG   — nah bei dir schlaegt er mit Ranken zu
      5. SCHREI          — 4 ROTE Bereiche in einer Reihe, dann kommen grosse
                           Felsen raus: Beruehrung = Schaden + WEGSCHLEUDERN
@@ -22,12 +22,12 @@
                           kein Dash!)
      8. RIESENWURZEL    — eine riesige fette Wurzel waechst aus dem Boden und
                           schlaegt nach dir (Einschlag schleudert weg) */
-import { state } from "../state.js?v=91";
-import { MAP, EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } from "../config.js?v=91";
-import { damagePlayer, duelTargetOf, particle } from "../entities.js?v=91";
-import { showGameMessage } from "../ui.js?v=91";
-import { sfx } from "../audio.js?v=91";
-import { pointSegmentDistance } from "../utils.js?v=91";
+import { state } from "../state.js?v=92";
+import { MAP, EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } from "../config.js?v=92";
+import { damagePlayer, duelTargetOf, particle } from "../entities.js?v=92";
+import { showGameMessage } from "../ui.js?v=92";
+import { sfx } from "../audio.js?v=92";
+import { pointSegmentDistance } from "../utils.js?v=92";
 
 export function createEarthDragon(x, y) {
  state.bosses.push({
@@ -73,42 +73,47 @@ function flingPlayer(fromX, fromY, power) {
 export function earthAttack(b, kind) {
  const T = duelTargetOf(b);
  if (kind === 'rocks') {
-  /* (1) STEINSCHLAG: Steine schießen mit VORWARNUNG aus dem Boden */
+  /* (1) STEINSCHLAG (Hugo #92): die Steine VERSUCHEN jetzt wirklich zu
+     TREFFEN — der erste Fels kommt direkt unter deinen Fueen hoch, die
+     anderen eng daneben */
   sfx('burrow'); showGameMessage('STEINSCHLAG!', 1.1);
   for (let i = 0; i < 4; i++) {
-   const a = Math.random() * Math.PI * 2, d = 70 + Math.random() * 170;
+   const a = i === 0 ? 0 : Math.random() * Math.PI * 2, d = i === 0 ? 6 : 40 + Math.random() * 110;
    const fx = { kind: 'rock', x: T.x + Math.cos(a) * d, y: T.y + Math.sin(a) * d, r: 26 + Math.random() * 14, warn: .9, rise: .35, life: 2.2, t: 0, dmg: 15, fling: false, hitT: 0, ang: Math.random() * 6.28 };
    clampMap(fx, 60); state.earthFX.push(fx)
   }
   return
  }
  if (kind === 'cracks') {
-  /* (2) ERDRISSE: eine Kette von Rissen bricht Richtung Ziel auf */
-  sfx('burrow'); showGameMessage('ERDRISSE!', 1.1);
+  /* (2) ERDRISS (Hugo #92): EIN RIESIGER Riss bricht GENAU in deine
+     Richtung auf (mit Vorwarnung) — daneben reissen ein paar KLEINERE auf */
+  sfx('burrow'); showGameMessage('ERDRISS!', 1.1);
   const a0 = Math.atan2(T.y - b.y, T.x - b.x);
-  for (let i = 1; i <= 5; i++) {
-   const d = 150 + i * 95, a = a0 + (Math.random() - .5) * .5;
-   state.earthFX.push({ kind: 'crack', x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, a, len: 95, warn: .55, life: 1.6, t: 0, dmg: 12, hitT: 0 })
+  state.earthFX.push({ kind: 'crack', x: b.x + Math.cos(a0) * b.r * .9, y: b.y + Math.sin(a0) * b.r * .9, a: a0, len: 520, w: 26, big: true, warn: .85, life: 1.8, t: 0, dmg: 16, hitT: 0 });
+  for (const off of [-.42, .4, -.8, .78]) {
+   state.earthFX.push({ kind: 'crack', x: b.x + Math.cos(a0) * b.r * .6, y: b.y + Math.sin(a0) * b.r * .6, a: a0 + off + (Math.random() - .5) * .12, len: 120 + Math.random() * 70, w: 9, warn: .55 + Math.random() * .2, life: 1.5, t: 0, dmg: 10, hitT: 0 })
   }
   return
  }
  if (kind === 'roots') {
-  /* (3) WURZELN: wachsen und VERFOLGEN dich (du bist ein bisschen schneller);
-     Treffer = 15 dmg + 5s eingefroren */
+  /* (3) WURZELN (Hugo #92): OHNE Kopf — spitze Wurzeln, die sich beim
+     Laufen SCHLAENGELN und BIEGEN; Treffer = 15 dmg + 5s eingefroren */
   sfx('burrow'); showGameMessage('WURZELN VERFOLGEN DICH — LAUF!', 1.4);
   for (let i = 0; i < 2; i++) {
    const pa = b.angle + Math.PI / 2 * (i ? 1 : -1);
    const rx = b.x + Math.cos(pa) * (b.r * .6), ry = b.y + Math.sin(pa) * (b.r * .6);
-   state.earthFX.push({ kind: 'root', x: rx, y: ry, hx: rx, hy: ry, r: 15, speed: EARTH_ROOT_SPEED, life: 7, t: 0, trail: [], hitT: 0 })
+   state.earthFX.push({ kind: 'root', x: rx, y: ry, hx: rx, hy: ry, r: 15, speed: EARTH_ROOT_SPEED, life: 7, t: 0, trail: [], hitT: 0, a: Math.atan2(T.y - ry, T.x - rx), wob: Math.random() * 6.28 })
   }
   return
  }
  if (kind === 'roar') {
-  /* (5) SCHREI: 4 ROTE Bereiche in einer Reihe, dann grosse Felsen —
-     Beruehrung = Schaden + WEGSCHLEUDERN; der hinterste Fels ist KLEINER */
-  sfx('scream'); showGameMessage('SCHREI! FELSEN KOMMEN!', 1.4);
+  /* (5) SCHREI (Hugo #92): man HOERT den Schrei — der Text-Banner oben
+     bleibt weg! Die Felsen-Reihe ist EXAKT UMGEDREHT: am naechsten am
+     Drachen der KLEINSTE, in deine Richtung immer GROESSER.
+     Beruehrung = Schaden + WEGSCHLEUDERN */
+  sfx('scream');
   const a0 = Math.atan2(T.y - b.y, T.x - b.x);
-  const sizes = [72, 62, 52, 40]; /* vorne (nah) am groessten, hinten kleiner */
+  const sizes = [40, 50, 62, 74]; /* (Hugo #92) nah am Drachen klein -> zu dir gross */
   for (let i = 0; i < 4; i++) {
    const d = 190 + i * 140;
    const fx = { kind: 'rock', x: b.x + Math.cos(a0) * d, y: b.y + Math.sin(a0) * d, r: sizes[i], warn: 1.0, rise: .4, life: 2.4, t: 0, dmg: 20, fling: true, hitT: 0, ang: a0 + (Math.random() - .5) * .4 };
@@ -128,7 +133,7 @@ export function earthAttack(b, kind) {
  if (kind === 'giantRoot') {
   /* (8) RIESENWURZEL: waechst aus dem Boden und SCHLAEGT nach dir */
   sfx('burrow'); showGameMessage('RIESENWURZEL!', 1.2);
-  state.earthFX.push({ kind: 'giant', x: T.x, y: T.y, r: 46, warn: .95, t: 0, life: 2.3, hit: false, ang: Math.random() * 6.28 });
+  state.earthFX.push({ kind: 'giant', x: T.x, y: T.y, r: 62, /* (Hugo #92) GROESSER */ warn: .95, t: 0, life: 2.3, hit: false, ang: Math.random() * 6.28 });
   return
  }
  if (kind === 'shield') {
@@ -213,7 +218,14 @@ export function updateEarthFX(dt) {
    f.life -= dt;
    if (f.life <= 0) { state.earthFX.splice(i, 1); continue }
    const dx = p.x - f.hx, dy = p.y - f.hy, d = Math.hypot(dx, dy) || 1;
-   f.hx += dx / d * f.speed * dt; f.hy += dy / d * f.speed * dt;
+   /* (Hugo #92) Die GANZE Wurzel BIEGT sich: Steuerung in Richtung Ziel +
+      Schlaengel-Schwung — die Spur wird zur gewellten Wurzel */
+   const want = Math.atan2(dy, dx);
+   let diff = want - (f.a || want);
+   while (diff > Math.PI) diff -= Math.PI * 2;
+   while (diff < -Math.PI) diff += Math.PI * 2;
+   f.a = (f.a || want) + Math.max(-2.4 * dt, Math.min(2.4 * dt, diff * 2.6 * dt)) + Math.sin(f.t * 4.6 + f.wob) * 2.2 * dt;
+   f.hx += Math.cos(f.a) * f.speed * dt; f.hy += Math.sin(f.a) * f.speed * dt;
    f.hx = Math.max(40, Math.min(MAP.w - 40, f.hx)); f.hy = Math.max(40, Math.min(MAP.h - 40, f.hy));
    f.trail.push({ x: f.hx, y: f.hy });
    if (f.trail.length > 26) f.trail.shift();

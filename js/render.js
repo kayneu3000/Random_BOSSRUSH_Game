@@ -1,8 +1,8 @@
-import { state } from "./state.js?v=91";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=91";
-import { ctx, canvas } from "./canvas.js?v=91";
-import { rayMapLength } from "./utils.js?v=91";
-import { headRadiusOf } from "./bosses/snake.js?v=91";
+import { state } from "./state.js?v=92";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=92";
+import { ctx, canvas } from "./canvas.js?v=92";
+import { rayMapLength } from "./utils.js?v=92";
+import { headRadiusOf } from "./bosses/snake.js?v=92";
 
 function drawBackground(){
  const s=state;
@@ -1171,20 +1171,28 @@ export function draw(){
    ctx.restore();continue
   }
   if(f.kind==='crack'){
+   /* (Hugo #92) f.w = Riss-Breite; f.big = der EINE RIESIGE Riss */
+   const cw=f.w||9, big=!!f.big;
    if(f.t<f.warn){
     ctx.save();ctx.globalAlpha=.3+Math.sin(s.elapsed*18)*.22;
-    ctx.strokeStyle='#ff5a2a';ctx.lineWidth=3;ctx.setLineDash([9,7]);
+    ctx.strokeStyle='#ff5a2a';ctx.lineWidth=big?7:3;ctx.setLineDash([big?14:9,big?10:7]);
+    if(big){ctx.shadowColor='#ff2000';ctx.shadowBlur=18}
     ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.x+Math.cos(f.a)*f.len,f.y+Math.sin(f.a)*f.len);ctx.stroke();
     ctx.setLineDash([]);ctx.restore();continue
    }
    ctx.save();ctx.globalAlpha=Math.max(.25,1-(f.t-f.warn)/f.life);
-   ctx.strokeStyle='#1a0f06';ctx.lineWidth=9;
+   ctx.strokeStyle='#1a0f06';ctx.lineWidth=cw;
    ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.x+Math.cos(f.a)*f.len,f.y+Math.sin(f.a)*f.len);ctx.stroke();
-   ctx.strokeStyle='#ff7a2a';ctx.lineWidth=2.5;
+   ctx.strokeStyle='#ff7a2a';ctx.lineWidth=cw*.3;
+   if(big){ctx.shadowColor='#ff4a10';ctx.shadowBlur=16}
    ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.x+Math.cos(f.a)*f.len,f.y+Math.sin(f.a)*f.len);ctx.stroke();
+   ctx.shadowBlur=0;
    ctx.strokeStyle='#3d2c16';ctx.lineWidth=3;
-   for(let q=1;q<4;q++){const u=q/4,px=f.x+Math.cos(f.a)*f.len*u,py=f.y+Math.sin(f.a)*f.len*u;
-    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+8,py+9);ctx.moveTo(px,py);ctx.lineTo(px-7,py+7);ctx.stroke()}
+   const jags=big?7:4, jw=big?15:9;
+   for(let q=1;q<jags;q++){const u=q/jags,px=f.x+Math.cos(f.a)*f.len*u,py=f.y+Math.sin(f.a)*f.len*u;
+    const side=q%2?1:-1, j=(big?22:10)*(0.6+((q*37)%10)/10);
+    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(f.a)*j+Math.sin(f.a)*jw*side,py+Math.sin(f.a)*j-Math.cos(f.a)*jw*side);
+    ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(f.a)*-j*.4+Math.sin(f.a)*jw*.7*-side,py+Math.sin(f.a)*-j*.4-Math.cos(f.a)*jw*.7*-side);ctx.stroke()}
    ctx.restore();continue
   }
   if(f.kind==='root'){
@@ -1200,27 +1208,53 @@ export function draw(){
    ctx.fillStyle='#3f7d2c';
    const tl=f.trail;
    for(let q=0;q<tl.length;q+=6){ctx.beginPath();ctx.ellipse(tl[q].x,tl[q].y-6,5,3,-.5,0,Math.PI*2);ctx.fill()}
-   ctx.fillStyle='#4a3218';ctx.beginPath();ctx.arc(f.hx,f.hy,f.r,0,Math.PI*2);ctx.fill();
-   ctx.strokeStyle='#2e1f0e';ctx.lineWidth=2;ctx.stroke();
-   ctx.fillStyle='#57a639';ctx.beginPath();ctx.arc(f.hx-4,f.hy-6,4,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(f.hx+5,f.hy-4,3,0,Math.PI*2);ctx.fill();
+   /* WURZEL-SPITZE (Hugo #92): KEIN Kopf mehr — spitz zulaufende Wurzel
+      mit kleinen Seiten-Wuerzchen, wie eine echte Wurzel */
+   const last=f.trail[f.trail.length-1]||{x:f.hx-10,y:f.hy};
+   const ta=Math.atan2(f.hy-last.y,f.hx-last.x);
+   ctx.strokeStyle='#4a3218';ctx.lineWidth=6;
+   ctx.beginPath();ctx.moveTo(f.hx-Math.cos(ta)*12,f.hy-Math.sin(ta)*12);ctx.lineTo(f.hx+Math.cos(ta)*6,f.hy+Math.sin(ta)*6);ctx.stroke();
+   ctx.lineWidth=2.5;
+   ctx.beginPath();ctx.moveTo(f.hx,f.hy);ctx.lineTo(f.hx+Math.cos(ta+1.9)*13,f.hy+Math.sin(ta+1.9)*13);ctx.moveTo(f.hx,f.hy);ctx.lineTo(f.hx+Math.cos(ta-2.2)*11,f.hy+Math.sin(ta-2.2)*11);ctx.stroke();
+   ctx.fillStyle='#4a7a2a';ctx.beginPath();ctx.ellipse(f.hx+Math.cos(ta+1.9)*13,f.hy+Math.sin(ta+1.9)*13,4,2.4,ta+1.9,0,Math.PI*2);ctx.fill();
    ctx.restore();continue
   }
   if(f.kind==='stomp'){
-   const drawBeam=(ax,len,w)=>{ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.x+Math.cos(ax)*len,f.y+Math.sin(ax)*len);ctx.stroke()};
+   const drawBeam=(ax,len)=>{ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.x+Math.cos(ax)*len,f.y+Math.sin(ax)*len);ctx.stroke()};
+   /* (Hugo #92) SPROESS-HILFE: Knospen spriessen SOFORT beim Erscheinen und
+      dann MEHRFACH in Wellen weiter (nicht nur 1x) */
+   const sprouts=(bx,by,aa,baseLen)=>{
+    for(let wv=0;wv<4;wv++){
+     const st=.25+wv*.38, pop=(f.t-st)*3.5;
+     if(pop<=0)continue;
+     const pk=Math.min(1,pop), u=.22+wv*.17;
+     const px=bx+Math.cos(aa)*baseLen*u, py=by+Math.sin(aa)*baseLen*u;
+     for(const sd of [-1,1]){
+      const na=aa+sd*1.15, nl=(14+wv*7)*pk;
+      ctx.lineWidth=6*pk+.5;ctx.strokeStyle='#4a7a2a';
+      ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(na)*nl,py+Math.sin(na)*nl);ctx.stroke();
+      ctx.fillStyle='#57a639';ctx.beginPath();ctx.arc(px+Math.cos(na)*nl,py+Math.sin(na)*nl,3.2*pk,0,Math.PI*2);ctx.fill()
+     }
+    }
+   };
    if(f.t<f.warn){
-    /* GROSSER VORWARN-STRAHL, der sich wie ein BAUM in Y-Form teilt */
+    /* GROSSER VORWARN-STRAHL, der sich wie ein BAUM in Y-Form teilt —
+       Aeste und Knospen wachsen/spriessen SOFORT mit */
+    const grow=Math.min(1,f.t/.55);
     ctx.save();ctx.globalAlpha=.32+Math.sin(s.elapsed*15)*.2;
-    ctx.strokeStyle='#ff7a2a';ctx.lineWidth=52;drawBeam(f.a,f.L*.55,f.L);
+    ctx.strokeStyle='#ff7a2a';ctx.lineWidth=52;drawBeam(f.a,f.L*.55*grow);
     ctx.strokeStyle='#4a8c2a';ctx.lineWidth=52;
     for(const aa of f.arms){
-     const bx=f.x+Math.cos(f.a)*f.L*.55,by=f.y+Math.sin(f.a)*f.L*.55;
-     ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+Math.cos(aa)*f.BL,by+Math.sin(aa)*f.BL);ctx.stroke();
+     const bx=f.x+Math.cos(f.a)*f.L*.55*grow,by=f.y+Math.sin(f.a)*f.L*.55*grow;
+     ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+Math.cos(aa)*f.BL*grow,by+Math.sin(aa)*f.BL*grow);ctx.stroke();
      /* Aeste spriessen wie ein Baum */
      ctx.lineWidth=30;
-     ctx.beginPath();ctx.moveTo(bx+Math.cos(aa)*f.BL*.6,by+Math.sin(aa)*f.BL*.6);ctx.lineTo(bx+Math.cos(aa+.6)*f.BL*.85,by+Math.sin(aa+.6)*f.BL*.85);ctx.stroke();
-     ctx.beginPath();ctx.moveTo(bx+Math.cos(aa)*f.BL*.7,by+Math.sin(aa)*f.BL*.7);ctx.lineTo(bx+Math.cos(aa-.55)*f.BL*.95,by+Math.sin(aa-.55)*f.BL*.95);ctx.stroke();
+     ctx.beginPath();ctx.moveTo(bx+Math.cos(aa)*f.BL*.6*grow,by+Math.sin(aa)*f.BL*.6*grow);ctx.lineTo(bx+Math.cos(aa+.6)*f.BL*.85*grow,by+Math.sin(aa+.6)*f.BL*.85*grow);ctx.stroke();
+     ctx.beginPath();ctx.moveTo(bx+Math.cos(aa)*f.BL*.7*grow,by+Math.sin(aa)*f.BL*.7*grow);ctx.lineTo(bx+Math.cos(aa-.55)*f.BL*.95*grow,by+Math.sin(aa-.55)*f.BL*.95*grow);ctx.stroke();
+     sprouts(bx,by,aa,f.BL*grow);
      ctx.lineWidth=52
     }
+    sprouts(f.x,f.y,f.a,f.L*.55*grow);
     ctx.restore();continue
    }
    /* AKTIV: Wurzeln wachsen dort */
@@ -1237,6 +1271,8 @@ export function draw(){
    ctx.fillStyle='#3f7d2c';
    for(let q=1;q<=4;q++){const u=q/4.4,px=f.x+Math.cos(f.a)*f.L*.55*u,py=f.y+Math.sin(f.a)*f.L*.55*u;
     ctx.beginPath();ctx.arc(px,py,6,0,Math.PI*2);ctx.fill()}
+   for(const aa of f.arms){const bx=f.x+Math.cos(f.a)*f.L*.55,by=f.y+Math.sin(f.a)*f.L*.55;sprouts(bx,by,aa,f.BL)}
+   sprouts(f.x,f.y,f.a,f.L*.55);
    ctx.restore();continue
   }
   if(f.kind==='giant'){
@@ -1246,14 +1282,35 @@ export function draw(){
     ctx.beginPath();ctx.arc(f.x,f.y,f.r+34,0,Math.PI*2);ctx.stroke();ctx.restore();continue
    }
    const k=Math.min(1,(f.t-f.warn)/.55), slam=f.hit?Math.max(.35,1-(f.t-f.warn-.55)*1.4):k;
+   /* (Hugo #92) RIESENWURZEL: DEUTLICH groesser + Spross-Wellen sofort und mehrfach */
    ctx.save();
-   ctx.fillStyle='#0c1c0a88';ctx.beginPath();ctx.ellipse(f.x,f.y+f.r*.5,f.r*1.3,f.r*.45,0,0,Math.PI*2);ctx.fill();
-   ctx.strokeStyle='#3a2711';ctx.lineWidth=20;ctx.lineCap='round';
-   ctx.beginPath();ctx.moveTo(f.x,f.y+f.r);ctx.lineTo(f.x+Math.sin(f.ang)*14,f.y-6-f.r*1.7*slam);ctx.stroke();
-   ctx.strokeStyle='#5c4020';ctx.lineWidth=12;
-   ctx.beginPath();ctx.moveTo(f.x,f.y+f.r);ctx.lineTo(f.x+Math.sin(f.ang)*14,f.y-6-f.r*1.7*slam);ctx.stroke();
-   ctx.fillStyle='#4a3218';ctx.beginPath();ctx.arc(f.x+Math.sin(f.ang)*14,f.y-6-f.r*1.7*slam,f.r*.55,0,Math.PI*2);ctx.fill();
-   ctx.fillStyle='#3f7d2c';ctx.beginPath();ctx.arc(f.x+Math.sin(f.ang)*14-6,f.y-12-f.r*1.7*slam,7,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#0c1c0a88';ctx.beginPath();ctx.ellipse(f.x,f.y+f.r*.5,f.r*1.35,f.r*.45,0,0,Math.PI*2);ctx.fill();
+   const gh=f.r*2.15*slam, gx=f.x+Math.sin(f.ang)*18, gtop=f.y-6-gh;
+   ctx.strokeStyle='#3a2711';ctx.lineWidth=28;ctx.lineCap='round';
+   ctx.beginPath();ctx.moveTo(f.x,f.y+f.r);ctx.quadraticCurveTo(f.x+Math.sin(f.ang)*10,f.y+f.r*.3,gx,gtop);ctx.stroke();
+   ctx.strokeStyle='#5c4020';ctx.lineWidth=17;
+   ctx.beginPath();ctx.moveTo(f.x,f.y+f.r);ctx.quadraticCurveTo(f.x+Math.sin(f.ang)*10,f.y+f.r*.3,gx,gtop);ctx.stroke();
+   /* Rinden-Rillen */
+   ctx.strokeStyle='#3a2711';ctx.lineWidth=2.5;
+   for(let q=1;q<4;q++){const u=q/4.2,rx=f.x+Math.sin(f.ang)*18*u,ry=f.y+f.r-gh*u;
+    ctx.beginPath();ctx.moveTo(rx-9,ry);ctx.quadraticCurveTo(rx,ry-8,rx+7,ry-14);ctx.stroke()}
+   /* Spross-Wellen entlang der Wurzel (sofort + mehrfach) */
+   for(let wv=0;wv<4;wv++){
+    const st=f.warn+.12+wv*.26, pop=(f.t-st)*3.5;
+    if(pop<=0)continue;
+    const pk=Math.min(1,pop), u=.28+wv*.2;
+    const sx=f.x+Math.sin(f.ang)*18*u, sy=f.y+f.r-gh*u;
+    for(const sd of [-1,1]){
+     const nl=(12+wv*6)*pk, na=sd*1.3+(wv%2)*.5;
+     ctx.strokeStyle='#4a7a2a';ctx.lineWidth=5*pk+.5;
+     ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+Math.cos(Math.PI/2-na)*nl*sd,sy-Math.sin(na)*nl);ctx.stroke();
+     ctx.fillStyle='#57a639';ctx.beginPath();ctx.arc(sx+Math.cos(Math.PI/2-na)*nl*sd,sy-Math.sin(na)*nl,3*pk,0,Math.PI*2);ctx.fill()
+    }
+   }
+   ctx.fillStyle='#4a3218';ctx.beginPath();ctx.arc(gx,gtop,f.r*.58,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='#2e1f0e';ctx.lineWidth=2.5;ctx.stroke();
+   ctx.fillStyle='#3f7d2c';ctx.beginPath();ctx.arc(gx-8,gtop-10,9,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#57a639';ctx.beginPath();ctx.arc(gx+9,gtop-4,6,0,Math.PI*2);ctx.fill();
    ctx.restore();continue
   }
   if(f.kind==='vineWhip'){
@@ -1264,11 +1321,23 @@ export function draw(){
     ctx.setLineDash([]);ctx.restore();continue
    }
    const k=Math.min(1,(f.t-f.warn)/.35);
+   /* WURZEL-HIEB (Hugo #92): gewellte, BRAUNE Wurzel mit Verdickungen
+      (Knoten), Seiten-Wuerzchen und Tapering — keine glatte gruene Peitsche */
    ctx.save();ctx.lineCap='round';
-   ctx.strokeStyle='#2e6b1a';ctx.lineWidth=11;
-   ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.quadraticCurveTo(f.x+Math.cos(f.a)*f.len*.5,f.y+Math.sin(f.a)*f.len*.5-26*(1-k),f.x+Math.cos(f.a)*f.len*k,f.y+Math.sin(f.a)*f.len*k);ctx.stroke();
-   ctx.strokeStyle='#8cf838';ctx.lineWidth=4;
-   ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.quadraticCurveTo(f.x+Math.cos(f.a)*f.len*.5,f.y+Math.sin(f.a)*f.len*.5-26*(1-k),f.x+Math.cos(f.a)*f.len*k,f.y+Math.sin(f.a)*f.len*k);ctx.stroke();
+   const pts=[];
+   for(let q=0;q<=7;q++){const u=q/7*k,wob=Math.sin(u*9+s.elapsed*2)*9*(1-u*.4);
+    pts.push([f.x+Math.cos(f.a)*f.len*u-Math.sin(f.a)*wob,f.y+Math.sin(f.a)*f.len*u+Math.cos(f.a)*wob])}
+   for(let q=0;q<7;q++){ctx.lineWidth=13-(q/7)*9;ctx.strokeStyle=q%2?'#5c4020':'#4a3218';
+    ctx.beginPath();ctx.moveTo(pts[q][0],pts[q][1]);ctx.lineTo(pts[q+1][0],pts[q+1][1]);ctx.stroke()}
+   /* Knoten */
+   ctx.fillStyle='#3a2711';
+   for(const qi of [2,4,6]){ctx.beginPath();ctx.arc(pts[qi][0],pts[qi][1],4.2-(qi*.2),0,Math.PI*2);ctx.fill()}
+   /* Seiten-Wuerzchen an den Knoten */
+   ctx.strokeStyle='#4a3218';ctx.lineWidth=2.5;
+   for(const qi of [2,4]){const na=f.a+(qi%4?1.2:-1.2);
+    ctx.beginPath();ctx.moveTo(pts[qi][0],pts[qi][1]);ctx.lineTo(pts[qi][0]+Math.cos(na)*13,pts[qi][1]+Math.sin(na)*13);ctx.stroke()}
+   /* gruenes Blatt an der Spitze */
+   ctx.fillStyle='#57a639';ctx.beginPath();ctx.ellipse(pts[7][0],pts[7][1],6,3,f.a,0,Math.PI*2);ctx.fill();
    ctx.restore();continue
   }
  }});
