@@ -1,8 +1,9 @@
-import { state } from "./state.js?v=92";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=92";
-import { ctx, canvas } from "./canvas.js?v=92";
-import { rayMapLength } from "./utils.js?v=92";
-import { headRadiusOf } from "./bosses/snake.js?v=92";
+import { state } from "./state.js?v=93";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=93";
+import { ctx, canvas } from "./canvas.js?v=93";
+import { rayMapLength } from "./utils.js?v=93";
+import { headRadiusOf } from "./bosses/snake.js?v=93";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=93";
 
 function drawBackground(){
  const s=state;
@@ -1171,108 +1172,103 @@ export function draw(){
    ctx.restore();continue
   }
   if(f.kind==='crack'){
-   /* (Hugo #92) f.w = Riss-Breite; f.big = der EINE RIESIGE Riss */
-   const cw=f.w||9, big=!!f.big;
+   /* (Hugo #93) WILD zackiger Bruch: f.big = der EINE RIESIGE Riss mit
+      Verwerfungen, Lava-Kern der aufglueht, Seiten-Aeste + Erdbrocken */
+   const cw=f.w||9, big=!!f.big, path=crackPathOf(f);
+   const open=big?Math.min(1,Math.max(0,(f.t-f.warn)/.3)):1; /* Riss OEFFNET sich */
+   const trace=()=>{for(let q=0;q<path.length;q++){q?ctx.lineTo(path[q][0],path[q][1]):ctx.moveTo(path[q][0],path[q][1])}};
    if(f.t<f.warn){
     ctx.save();ctx.globalAlpha=.3+Math.sin(s.elapsed*18)*.22;
     ctx.strokeStyle='#ff5a2a';ctx.lineWidth=big?7:3;ctx.setLineDash([big?14:9,big?10:7]);
     if(big){ctx.shadowColor='#ff2000';ctx.shadowBlur=18}
-    ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.x+Math.cos(f.a)*f.len,f.y+Math.sin(f.a)*f.len);ctx.stroke();
+    ctx.beginPath();trace();ctx.stroke();
     ctx.setLineDash([]);ctx.restore();continue
    }
    ctx.save();ctx.globalAlpha=Math.max(.25,1-(f.t-f.warn)/f.life);
-   ctx.strokeStyle='#1a0f06';ctx.lineWidth=cw;
-   ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.x+Math.cos(f.a)*f.len,f.y+Math.sin(f.a)*f.len);ctx.stroke();
-   ctx.strokeStyle='#ff7a2a';ctx.lineWidth=cw*.3;
-   if(big){ctx.shadowColor='#ff4a10';ctx.shadowBlur=16}
-   ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.x+Math.cos(f.a)*f.len,f.y+Math.sin(f.a)*f.len);ctx.stroke();
+   ctx.lineJoin='round';ctx.lineCap='round';
+   /* dunkle Bruchkante (breit) */
+   ctx.strokeStyle='#140b04';ctx.lineWidth=cw*open;
+   ctx.beginPath();trace();ctx.stroke();
+   /* GLUEHENDE Lava im Riss */
+   const magma=ctx.createLinearGradient(path[0][0],path[0][1],path[path.length-1][0],path[path.length-1][1]);
+   magma.addColorStop(0,'#8a1a02');magma.addColorStop(.45,'#ff5a12');magma.addColorStop(.75,'#ffb020');magma.addColorStop(1,'#6e1202');
+   ctx.strokeStyle=magma;ctx.lineWidth=cw*.42*open;
+   if(big){ctx.shadowColor='#ff4a10';ctx.shadowBlur=18+Math.sin(s.elapsed*12)*8}
+   ctx.beginPath();trace();ctx.stroke();
    ctx.shadowBlur=0;
-   ctx.strokeStyle='#3d2c16';ctx.lineWidth=3;
-   const jags=big?7:4, jw=big?15:9;
-   for(let q=1;q<jags;q++){const u=q/jags,px=f.x+Math.cos(f.a)*f.len*u,py=f.y+Math.sin(f.a)*f.len*u;
-    const side=q%2?1:-1, j=(big?22:10)*(0.6+((q*37)%10)/10);
-    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(f.a)*j+Math.sin(f.a)*jw*side,py+Math.sin(f.a)*j-Math.cos(f.a)*jw*side);
-    ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(f.a)*-j*.4+Math.sin(f.a)*jw*.7*-side,py+Math.sin(f.a)*-j*.4-Math.cos(f.a)*jw*.7*-side);ctx.stroke()}
+   /* heisser Kern */
+   ctx.strokeStyle='#ffe9a0';ctx.lineWidth=Math.max(1,cw*.12*open);
+   ctx.beginPath();trace();ctx.stroke();
+   /* Seiten-AESTE nur beim grossen Riss */
+   if(big&&f.branches)for(const br of f.branches){
+    ctx.strokeStyle='#140b04';ctx.lineWidth=7*open;
+    ctx.beginPath();ctx.moveTo(br.x,br.y);ctx.lineTo(br.x+Math.cos(br.a)*br.l*open,br.y+Math.sin(br.a)*br.l*open);ctx.stroke();
+    ctx.strokeStyle='#ff6a18';ctx.lineWidth=2.4*open;
+    ctx.beginPath();ctx.moveTo(br.x,br.y);ctx.lineTo(br.x+Math.cos(br.a)*br.l*open,br.y+Math.sin(br.a)*br.l*open);ctx.stroke()
+   }
+   /* Erdbrocken am Rand */
+   ctx.fillStyle='#3d2c16';
+   for(let q=2;q<path.length;q+=3){const pt=path[q];
+    ctx.beginPath();ctx.moveTo(pt[0]+cw*.6,pt[1]);ctx.lineTo(pt[0]+cw*.6+5,pt[1]-5);ctx.lineTo(pt[0]+cw*.6+9,pt[1]+2);ctx.closePath();ctx.fill()}
    ctx.restore();continue
   }
   if(f.kind==='root'){
+   /* (Hugo #93) die GANZE Wurzel BIEGT sich: eine Welle laeuft durch den
+      kompletten Koerper (nicht nur die Spitze) */
    ctx.save();ctx.lineCap='round';
-   ctx.strokeStyle='#3a2711';ctx.lineWidth=13;
-   ctx.beginPath();ctx.moveTo(f.x,f.y);
-   for(const tp of f.trail)ctx.lineTo(tp.x,tp.y);
-   ctx.stroke();
-   ctx.strokeStyle='#5c4020';ctx.lineWidth=8;
-   ctx.beginPath();ctx.moveTo(f.x,f.y);
-   for(const tp of f.trail)ctx.lineTo(tp.x,tp.y);
-   ctx.stroke();
+   const pts=[[f.x,f.y]];
+   for(const tp of f.trail)pts.push([tp.x,tp.y]);
+   const n=pts.length, wOff=i=>{ /* Wellen-Offset quer zur Laufrichtung */
+    const prev=pts[Math.max(0,i-1)],nxt=pts[Math.min(n-1,i+1)];
+    let dx=nxt[0]-prev[0],dy=nxt[1]-prev[1];const dd=Math.hypot(dx,dy)||1;dx/=dd;dy/=dd;
+    const o=Math.sin(i*.5+s.elapsed*7+(f.wob||0))*6.5*Math.min(1,(i+2)/14)+Math.sin(i*.21+s.elapsed*2.6+(f.wob||0)*2)*4;
+    return [cur_x=pts[i][0]-dy*o, cur_y=pts[i][1]+dx*o]
+   };
+   let cur_x=0,cur_y=0;
+   const wpts=pts.map((_,i)=>wOff(i));
+   const strokeW=(w,col)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.beginPath();
+    for(let i=0;i<wpts.length;i++){i?ctx.lineTo(wpts[i][0],wpts[i][1]):ctx.moveTo(wpts[i][0],wpts[i][1])}
+    ctx.stroke()};
+   strokeW(13,'#3a2711');strokeW(8,'#5c4020');
+   /* Knospen entlang des GANZEN Koerpers */
    ctx.fillStyle='#3f7d2c';
-   const tl=f.trail;
-   for(let q=0;q<tl.length;q+=6){ctx.beginPath();ctx.ellipse(tl[q].x,tl[q].y-6,5,3,-.5,0,Math.PI*2);ctx.fill()}
-   /* WURZEL-SPITZE (Hugo #92): KEIN Kopf mehr — spitz zulaufende Wurzel
-      mit kleinen Seiten-Wuerzchen, wie eine echte Wurzel */
-   const last=f.trail[f.trail.length-1]||{x:f.hx-10,y:f.hy};
-   const ta=Math.atan2(f.hy-last.y,f.hx-last.x);
+   for(let i=4;i<wpts.length-2;i+=6){ctx.beginPath();ctx.ellipse(wpts[i][0],wpts[i][1]-6,5,3,-.5,0,Math.PI*2);ctx.fill()}
+   /* WURZEL-SPITZE (Hugo #92): keine Kopf, spitze Wurzel mit Wuerzchen (auch in der Welle) */
+   const H=wpts[wpts.length-1],P=wpts[wpts.length-2];
+   const ta=Math.atan2(H[1]-P[1],H[0]-P[0]);
    ctx.strokeStyle='#4a3218';ctx.lineWidth=6;
-   ctx.beginPath();ctx.moveTo(f.hx-Math.cos(ta)*12,f.hy-Math.sin(ta)*12);ctx.lineTo(f.hx+Math.cos(ta)*6,f.hy+Math.sin(ta)*6);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(H[0]-Math.cos(ta)*12,H[1]-Math.sin(ta)*12);ctx.lineTo(H[0]+Math.cos(ta)*6,H[1]+Math.sin(ta)*6);ctx.stroke();
    ctx.lineWidth=2.5;
-   ctx.beginPath();ctx.moveTo(f.hx,f.hy);ctx.lineTo(f.hx+Math.cos(ta+1.9)*13,f.hy+Math.sin(ta+1.9)*13);ctx.moveTo(f.hx,f.hy);ctx.lineTo(f.hx+Math.cos(ta-2.2)*11,f.hy+Math.sin(ta-2.2)*11);ctx.stroke();
-   ctx.fillStyle='#4a7a2a';ctx.beginPath();ctx.ellipse(f.hx+Math.cos(ta+1.9)*13,f.hy+Math.sin(ta+1.9)*13,4,2.4,ta+1.9,0,Math.PI*2);ctx.fill();
+   ctx.beginPath();ctx.moveTo(H[0],H[1]);ctx.lineTo(H[0]+Math.cos(ta+1.9)*13,H[1]+Math.sin(ta+1.9)*13);ctx.moveTo(H[0],H[1]);ctx.lineTo(H[0]+Math.cos(ta-2.2)*11,H[1]+Math.sin(ta-2.2)*11);ctx.stroke();
+   ctx.fillStyle='#4a7a2a';ctx.beginPath();ctx.ellipse(H[0]+Math.cos(ta+1.9)*13,H[1]+Math.sin(ta+1.9)*13,4,2.4,ta+1.9,0,Math.PI*2);ctx.fill();
    ctx.restore();continue
   }
   if(f.kind==='stomp'){
-   const drawBeam=(ax,len)=>{ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(f.x+Math.cos(ax)*len,f.y+Math.sin(ax)*len);ctx.stroke()};
-   /* (Hugo #92) SPROESS-HILFE: Knospen spriessen SOFORT beim Erscheinen und
-      dann MEHRFACH in Wellen weiter (nicht nur 1x) */
-   const sprouts=(bx,by,aa,baseLen)=>{
-    for(let wv=0;wv<4;wv++){
-     const st=.25+wv*.38, pop=(f.t-st)*3.5;
-     if(pop<=0)continue;
-     const pk=Math.min(1,pop), u=.22+wv*.17;
-     const px=bx+Math.cos(aa)*baseLen*u, py=by+Math.sin(aa)*baseLen*u;
-     for(const sd of [-1,1]){
-      const na=aa+sd*1.15, nl=(14+wv*7)*pk;
-      ctx.lineWidth=6*pk+.5;ctx.strokeStyle='#4a7a2a';
-      ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(na)*nl,py+Math.sin(na)*nl);ctx.stroke();
-      ctx.fillStyle='#57a639';ctx.beginPath();ctx.arc(px+Math.cos(na)*nl,py+Math.sin(na)*nl,3.2*pk,0,Math.PI*2);ctx.fill()
-     }
-    }
-   };
+   /* (Hugo #93) WURZEL-BAUM (Hugo #93): EINE Wurzel teilt sich beim Wachsen
+      in 2, beide teilen sich wieder in 2 (manchmal MAL 3) — der GANZE Baum
+      waechst wellenweise aus dem Boden (jedes Segment kennt birth) */
+   const segs=stompSegsOf(f);
+   ctx.save();ctx.lineCap='round';
    if(f.t<f.warn){
-    /* GROSSER VORWARN-STRAHL, der sich wie ein BAUM in Y-Form teilt —
-       Aeste und Knospen wachsen/spriessen SOFORT mit */
-    const grow=Math.min(1,f.t/.55);
-    ctx.save();ctx.globalAlpha=.32+Math.sin(s.elapsed*15)*.2;
-    ctx.strokeStyle='#ff7a2a';ctx.lineWidth=52;drawBeam(f.a,f.L*.55*grow);
-    ctx.strokeStyle='#4a8c2a';ctx.lineWidth=52;
-    for(const aa of f.arms){
-     const bx=f.x+Math.cos(f.a)*f.L*.55*grow,by=f.y+Math.sin(f.a)*f.L*.55*grow;
-     ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+Math.cos(aa)*f.BL*grow,by+Math.sin(aa)*f.BL*grow);ctx.stroke();
-     /* Aeste spriessen wie ein Baum */
-     ctx.lineWidth=30;
-     ctx.beginPath();ctx.moveTo(bx+Math.cos(aa)*f.BL*.6*grow,by+Math.sin(aa)*f.BL*.6*grow);ctx.lineTo(bx+Math.cos(aa+.6)*f.BL*.85*grow,by+Math.sin(aa+.6)*f.BL*.85*grow);ctx.stroke();
-     ctx.beginPath();ctx.moveTo(bx+Math.cos(aa)*f.BL*.7*grow,by+Math.sin(aa)*f.BL*.7*grow);ctx.lineTo(bx+Math.cos(aa-.55)*f.BL*.95*grow,by+Math.sin(aa-.55)*f.BL*.95*grow);ctx.stroke();
-     sprouts(bx,by,aa,f.BL*grow);
-     ctx.lineWidth=52
+    /* roter pulsierender Vorwarn-Strahl am STAMM (der Baum spriesst parallel schon) */
+    ctx.globalAlpha=.3+Math.sin(s.elapsed*15)*.2;
+    ctx.strokeStyle='#ff7a2a';ctx.lineWidth=30;
+    ctx.beginPath();ctx.moveTo(segs[0].x1,segs[0].y1);ctx.lineTo(segs[0].x2,segs[0].y2);ctx.stroke();
+    ctx.globalAlpha=1
+   }
+   if(f.t>f.warn)ctx.globalAlpha=Math.max(.25,1-Math.max(0,f.t-f.warn-f.active)/.6);
+   for(const g of segs){
+    const gk=Math.min(1,Math.max(0,(f.t-g.birth)*2.6));
+    if(gk<=0)continue;
+    const ex=g.x1+(g.x2-g.x1)*gk,ey=g.y1+(g.y2-g.y1)*gk;
+    ctx.strokeStyle='#3a2711';ctx.lineWidth=Math.max(.5,g.w*gk);
+    ctx.beginPath();ctx.moveTo(g.x1,g.y1);ctx.lineTo(ex,ey);ctx.stroke();
+    ctx.strokeStyle='#5c4020';ctx.lineWidth=Math.max(.5,g.w*gk*.55);
+    ctx.beginPath();ctx.moveTo(g.x1,g.y1);ctx.lineTo(ex,ey);ctx.stroke();
+    if(gk>.8){ /* gruene Knospen-Spitze */
+     ctx.fillStyle='#57a639';ctx.beginPath();ctx.arc(ex,ey,3.5+(3-g.depth),0,Math.PI*2);ctx.fill()
     }
-    sprouts(f.x,f.y,f.a,f.L*.55*grow);
-    ctx.restore();continue
    }
-   /* AKTIV: Wurzeln wachsen dort */
-   ctx.save();ctx.globalAlpha=Math.max(.2,1-(f.t-f.warn)/f.active);ctx.lineCap='round';
-   ctx.strokeStyle='#3a2711';ctx.lineWidth=16;drawBeam(f.a,f.L*.55,f.L);
-   for(const aa of f.arms){
-    const bx=f.x+Math.cos(f.a)*f.L*.55,by=f.y+Math.sin(f.a)*f.L*.55;
-    ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+Math.cos(aa)*f.BL,by+Math.sin(aa)*f.BL);ctx.stroke();
-    ctx.strokeStyle='#5c4020';ctx.lineWidth=9;
-    ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+Math.cos(aa)*f.BL,by+Math.sin(aa)*f.BL);ctx.stroke();
-    ctx.strokeStyle='#3a2711';ctx.lineWidth=16
-   }
-   ctx.strokeStyle='#5c4020';ctx.lineWidth=9;drawBeam(f.a,f.L*.55,f.L);
-   ctx.fillStyle='#3f7d2c';
-   for(let q=1;q<=4;q++){const u=q/4.4,px=f.x+Math.cos(f.a)*f.L*.55*u,py=f.y+Math.sin(f.a)*f.L*.55*u;
-    ctx.beginPath();ctx.arc(px,py,6,0,Math.PI*2);ctx.fill()}
-   for(const aa of f.arms){const bx=f.x+Math.cos(f.a)*f.L*.55,by=f.y+Math.sin(f.a)*f.L*.55;sprouts(bx,by,aa,f.BL)}
-   sprouts(f.x,f.y,f.a,f.L*.55);
    ctx.restore();continue
   }
   if(f.kind==='giant'){
@@ -1282,35 +1278,59 @@ export function draw(){
     ctx.beginPath();ctx.arc(f.x,f.y,f.r+34,0,Math.PI*2);ctx.stroke();ctx.restore();continue
    }
    const k=Math.min(1,(f.t-f.warn)/.55), slam=f.hit?Math.max(.35,1-(f.t-f.warn-.55)*1.4):k;
-   /* (Hugo #92) RIESENWURZEL: DEUTLICH groesser + Spross-Wellen sofort und mehrfach */
+   /* (Hugo #93) RIESENWURZEL: eine ECHTE, NOCH FETTERE Wurzel — KEIN Kopf
+      mehr, sondern dick auflaufende Rinde mit GABEL-SPITZE (Hugo #93)
+      (2 gewundene Wurzelspitzen am Ende) */
    ctx.save();
-   ctx.fillStyle='#0c1c0a88';ctx.beginPath();ctx.ellipse(f.x,f.y+f.r*.5,f.r*1.35,f.r*.45,0,0,Math.PI*2);ctx.fill();
-   const gh=f.r*2.15*slam, gx=f.x+Math.sin(f.ang)*18, gtop=f.y-6-gh;
-   ctx.strokeStyle='#3a2711';ctx.lineWidth=28;ctx.lineCap='round';
-   ctx.beginPath();ctx.moveTo(f.x,f.y+f.r);ctx.quadraticCurveTo(f.x+Math.sin(f.ang)*10,f.y+f.r*.3,gx,gtop);ctx.stroke();
-   ctx.strokeStyle='#5c4020';ctx.lineWidth=17;
-   ctx.beginPath();ctx.moveTo(f.x,f.y+f.r);ctx.quadraticCurveTo(f.x+Math.sin(f.ang)*10,f.y+f.r*.3,gx,gtop);ctx.stroke();
-   /* Rinden-Rillen */
+   ctx.fillStyle='#0c1c0a88';ctx.beginPath();ctx.ellipse(f.x,f.y+f.r*.5,f.r*1.6,f.r*.5,0,0,Math.PI*2);ctx.fill();
+   const gh=f.r*2.05*slam, bend=Math.sin(f.ang||0)*f.r*.5, top=f.y+f.r-gh;
+   const halfW=u=>f.r*.72*(1-u)+2;
+   const spine=u=>[f.x+bend*Math.sin(u*Math.PI)*.7, top+gh*(1-u)];
+   /* Rinden-KOERPER: Polygon mit Tapering (unten fett, oben spitz) */
+   const Ls=[],Rs=[];
+   for(let q=0;q<=8;q++){const u=q/8,c=spine(u),hw=halfW(u);Ls.push([c[0]-hw,c[1]]);Rs.push([c[0]+hw,c[1]])}
+   const bark=ctx.createLinearGradient(f.x-halfW(0),0,f.x+halfW(0),0);
+   bark.addColorStop(0,'#8a6a3c');bark.addColorStop(.45,'#5c4020');bark.addColorStop(1,'#3a2711');
+   ctx.fillStyle=bark;ctx.beginPath();
+   ctx.moveTo(Ls[0][0],Ls[0][1]);
+   for(let q=1;q<Ls.length;q++)ctx.lineTo(Ls[q][0],Ls[q][1]);
+   for(let q=Rs.length-1;q>=0;q--)ctx.lineTo(Rs[q][0],Rs[q][1]);
+   ctx.closePath();ctx.fill();
+   ctx.strokeStyle='#2e1f0e';ctx.lineWidth=2.5;ctx.stroke();
+   /* Rinden-RILLEN (gewundene dunkle Linien) */
    ctx.strokeStyle='#3a2711';ctx.lineWidth=2.5;
-   for(let q=1;q<4;q++){const u=q/4.2,rx=f.x+Math.sin(f.ang)*18*u,ry=f.y+f.r-gh*u;
-    ctx.beginPath();ctx.moveTo(rx-9,ry);ctx.quadraticCurveTo(rx,ry-8,rx+7,ry-14);ctx.stroke()}
-   /* Spross-Wellen entlang der Wurzel (sofort + mehrfach) */
+   for(let q=0;q<3;q++){const xo=(q/2-.5)*f.r*.9;
+    ctx.beginPath();
+    for(let w=0;w<=8;w++){const u=w/8,c=spine(u),xx=c[0]+xo*(1-u*.7)+Math.sin(u*9+q*2)*4;
+     w?ctx.lineTo(xx,c[1]):ctx.moveTo(xx,c[1])}
+    ctx.stroke()}
+   /* MOOS-Flecken auf der Rinde */
+   ctx.fillStyle='#4a7a2a88';
+   for(let q=0;q<3;q++){const u=.15+q*.3,c=spine(u);
+    ctx.beginPath();ctx.ellipse(c[0]-(q%2?f.r*.38:f.r*.2),c[1],f.r*.22,f.r*.09,.3,0,Math.PI*2);ctx.fill()}
+   /* Spross-Wellen entlang der Wurzel (sofort + mehrfach, an der Spine) */
    for(let wv=0;wv<4;wv++){
     const st=f.warn+.12+wv*.26, pop=(f.t-st)*3.5;
     if(pop<=0)continue;
-    const pk=Math.min(1,pop), u=.28+wv*.2;
-    const sx=f.x+Math.sin(f.ang)*18*u, sy=f.y+f.r-gh*u;
+    const pk=Math.min(1,pop), c=spine(.28+wv*.2);
     for(const sd of [-1,1]){
      const nl=(12+wv*6)*pk, na=sd*1.3+(wv%2)*.5;
      ctx.strokeStyle='#4a7a2a';ctx.lineWidth=5*pk+.5;
-     ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+Math.cos(Math.PI/2-na)*nl*sd,sy-Math.sin(na)*nl);ctx.stroke();
-     ctx.fillStyle='#57a639';ctx.beginPath();ctx.arc(sx+Math.cos(Math.PI/2-na)*nl*sd,sy-Math.sin(na)*nl,3*pk,0,Math.PI*2);ctx.fill()
+     ctx.beginPath();ctx.moveTo(c[0],c[1]);ctx.lineTo(c[0]+Math.cos(Math.PI/2-na)*nl*sd,c[1]-Math.sin(na)*nl);ctx.stroke();
+     ctx.fillStyle='#57a639';ctx.beginPath();ctx.arc(c[0]+Math.cos(Math.PI/2-na)*nl*sd,c[1]-Math.sin(na)*nl,3*pk,0,Math.PI*2);ctx.fill()
     }
    }
-   ctx.fillStyle='#4a3218';ctx.beginPath();ctx.arc(gx,gtop,f.r*.58,0,Math.PI*2);ctx.fill();
-   ctx.strokeStyle='#2e1f0e';ctx.lineWidth=2.5;ctx.stroke();
-   ctx.fillStyle='#3f7d2c';ctx.beginPath();ctx.arc(gx-8,gtop-10,9,0,Math.PI*2);ctx.fill();
-   ctx.fillStyle='#57a639';ctx.beginPath();ctx.arc(gx+9,gtop-4,6,0,Math.PI*2);ctx.fill();
+   /* GABEL-SPITZE (Hugo #93): 2 gewundene Wurzelspitzen statt Kopf */
+   const T=spine(1), pl=f.r*.6;
+   ctx.lineCap='round';
+   for(const sd of [-1,1]){
+    const pa=-Math.PI/2+sd*.55, mx=T[0]+Math.cos(pa)*pl+sd*6, my=T[1]+Math.sin(pa)*pl;
+    ctx.lineWidth=9;ctx.strokeStyle='#3a2711';
+    ctx.beginPath();ctx.moveTo(T[0],T[1]);ctx.quadraticCurveTo(T[0]+sd*12,T[1]-pl*.55,mx,my);ctx.stroke();
+    ctx.lineWidth=4;ctx.strokeStyle='#5c4020';
+    ctx.beginPath();ctx.moveTo(T[0],T[1]);ctx.quadraticCurveTo(T[0]+sd*12,T[1]-pl*.55,mx,my);ctx.stroke();
+    ctx.fillStyle='#4a7a2a';ctx.beginPath();ctx.ellipse(mx,my,4.5,2.5,pa,0,Math.PI*2);ctx.fill()
+   }
    ctx.restore();continue
   }
   if(f.kind==='vineWhip'){

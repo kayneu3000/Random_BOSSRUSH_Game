@@ -6,7 +6,8 @@
      Schaden (Guard in entities.js damageBoss).
    - 8 Attacken (alle mit Vorwarnung):
      1. STEINSCHLAG     — Steine schießen aus dem Boden (rote Warnkreise)
-     2. ERDRISS          — EIN RIESIGER Riss genau Richtung Spieler (+ ein paar kleinere)
+     2. ERDRISS          — EIN RIESIGER, zackiger Bruch genau Richtung Spieler
+                          (+ ein paar kleinere)
      3. WURZELN         — spitze Wurzeln (KEINE Koepfe!) schlaengeln sich
                           verfolgend hinter dir her — 15 dmg + 5s EINGEFROREN
      4. RANKEN-SCHLAG   — nah bei dir schlaegt er mit Ranken zu
@@ -15,19 +16,17 @@
                           (der hinterste Fels ist KLEINER als die vorderen)
      6. RANKENSCHILD    — gruene Schutzschild aus Ranken/Wurzeln (120 HP),
                           SOLANGE es steht heilt er sich 10 HP/s
-     7. STAMPFER        — riesiger Bereich als grosser Strahl vorgewarnt, der
-                          sich in 2 Richtungen teilt und wie ein BAUM
-                          ausspriesst (Y-Form) — danach wachsen dort Wurzeln;
-                          Treffer = 15 dmg + 5s eingefroren (kein Angriff,
-                          kein Dash!)
-     8. RIESENWURZEL    — eine riesige fette Wurzel waechst aus dem Boden und
-                          schlaegt nach dir (Einschlag schleudert weg) */
-import { state } from "../state.js?v=92";
-import { MAP, EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } from "../config.js?v=92";
-import { damagePlayer, duelTargetOf, particle } from "../entities.js?v=92";
-import { showGameMessage } from "../ui.js?v=92";
-import { sfx } from "../audio.js?v=92";
-import { pointSegmentDistance } from "../utils.js?v=92";
+     7. STAMPFER        — eine WURZEL, die sich rekursiv TEILT: 1 -> 2 -> 2 ->
+                          2 (mal 3!) — spriesst wellenweise; Treffer = 15 dmg
+                          + 5s eingefroren (kein Angriff, kein Dash!)
+     8. RIESENWURZEL    — eine riesige FETTE Wurzel (KEIN Kopf!) waechst aus
+                          dem Boden und schlaegt nach dir (schleudert weg) */
+import { state } from "../state.js?v=93";
+import { MAP, EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } from "../config.js?v=93";
+import { damagePlayer, duelTargetOf, particle } from "../entities.js?v=93";
+import { showGameMessage } from "../ui.js?v=93";
+import { sfx } from "../audio.js?v=93";
+import { pointSegmentDistance } from "../utils.js?v=93";
 
 export function createEarthDragon(x, y) {
  state.bosses.push({
@@ -67,6 +66,59 @@ function flingPlayer(fromX, fromY, power) {
  const a = Math.atan2(p.y - fromY, p.x - fromX);
  p.flingX = Math.cos(a) * (power || 1150); p.flingY = Math.sin(a) * (power || 1150);
  p.flingT = .45
+}
+
+/* ---------- (Hugo #93) Deterministische Form-Helfer (geteilt mit render.js) ---------- */
+/* Kleiner Hash-"Zufall": gleiche FX -> gleiche Form in Logik UND Rendering */
+export function fxRnd(f, n) {
+ const v = Math.sin((f.x || 0) * 12.9898 + (f.y || 0) * 78.233 + n * 43.123) * 43758.5453;
+ return v - Math.floor(v)
+}
+
+/* WURZEL-BAUM fuer den Stampfer (Hugo #93): EINE Wurzel teilt sich in 2,
+   beide teilen sich wieder in 2 (manchmal 3) — rekursiv bis Tiefe 4.
+   Jedes Segment weiss, WANN es spriesst (birth) -> Animation wellenweise. */
+export function stompSegsOf(f) {
+ if (f.segs) return f.segs;
+ f.segs = [];
+ const grow = (x, y, ang, len, depth, birth) => {
+  const ex = x + Math.cos(ang) * len, ey = y + Math.sin(ang) * len;
+  f.segs.push({ x1: x, y1: y, x2: ex, y2: ey, w: Math.max(7, 30 - depth * 6), depth, birth });
+  if (depth >= 3 || len < 62) return;
+  const splits = fxRnd(f, depth * 3 + 1) < .3 ? 3 : 2; /* MAL 3, sonst 2 */
+  const spread = .8 + fxRnd(f, depth * 3 + 2) * .35;
+  for (let s = 0; s < splits; s++) {
+   const na = splits === 2
+    ? ang + (s === 0 ? -spread : spread) * (.85 + fxRnd(f, depth * 5 + s) * .3)
+    : ang + (s / (splits - 1) - .5) * 2 * spread * (.85 + fxRnd(f, depth * 5 + s) * .3);
+   grow(ex, ey, na, len * (splits === 3 ? .55 : .64), depth + 1, birth + .38)
+  }
+ };
+ grow(f.x, f.y, f.a || 0, (f.L || 560) * .48, 0, 0);
+ return f.segs
+}
+
+/* Riss-VERLAUF (Hugo #93): zackiger Pfad statt gerader Linie — der grosse
+   Erdiss bekommt einen richtig wilden, breiten Bruch mit Aesten */
+export function crackPathOf(f) {
+ if (f.path) return f.path;
+ const n = f.big ? 9 : 5, amp = f.big ? 17 : 7;
+ f.path = [];
+ for (let q = 0; q <= n; q++) {
+  const u = q / n;
+  const off = (q === 0 || q === n) ? 0 : (fxRnd(f, q * 7 + (f.big ? 99 : 5)) - .5) * 2 * amp * (f.big ? (1 - u * .3) : 1);
+  f.path.push([f.x + Math.cos(f.a) * f.len * u - Math.sin(f.a) * off, f.y + Math.sin(f.a) * f.len * u + Math.cos(f.a) * off])
+ }
+ if (f.big) {
+  /* Seiten-AESTE des grossen Risses */
+  f.branches = [];
+  for (let q = 2; q <= 7; q += 2) {
+   const pt = f.path[q], side = q % 4 === 2 ? 1 : -1;
+   const na = f.a + side * (1.1 + fxRnd(f, q * 11) * .7);
+   f.branches.push({ x: pt[0], y: pt[1], a: na, l: 40 + fxRnd(f, q * 13) * 45 })
+  }
+ }
+ return f.path
 }
 
 /* ---------- Die 8 Attacken (exportiert fuer die Tests) ---------- */
@@ -127,7 +179,8 @@ export function earthAttack(b, kind) {
      Treffer = 15 dmg + 5s eingefroren (kein Angriff/kein Dash) */
   sfx('hop'); showGameMessage('STAMPFER! WEG VOM BODEN!', 1.4);
   const a0 = Math.atan2(T.y - b.y, T.x - b.x);
-  state.earthFX.push({ kind: 'stomp', x: b.x, y: b.y, a: a0, L: 560, arms: [a0 - .5, a0 + .5], BL: 380, warn: 1.15, active: 2.2, t: 0, hitT: 0 });
+  /* (Hugo #93) Eine WURZEL, die sich rekursiv teilt: 1 -> 2 -> 2 -> 2 (mal 3) */
+  state.earthFX.push({ kind: 'stomp', x: b.x, y: b.y, a: a0, L: 620, warn: 1.15, active: 2.6, t: 0, hitT: 0 });
   return
  }
  if (kind === 'giantRoot') {
@@ -207,11 +260,19 @@ export function updateEarthFX(dt) {
    if (f.t > f.warn + f.rise + f.life) { state.earthFX.splice(i, 1); continue }
    if (f.t > f.warn && Math.random() < dt * 22) particle(f.x + (Math.random() - .5) * f.r * 2, f.y + f.r * .3, '#6b5335', 3 + Math.random() * 4)
   } else if (f.kind === 'crack') {
-   if (f.t > f.warn && f.t < f.warn + f.life && f.hitT <= 0 &&
-       pointSegmentDistance(p.x, p.y, f.x, f.y, f.x + Math.cos(f.a) * f.len, f.y + Math.sin(f.a) * f.len) < 26 + p.r) {
-    damagePlayer(f.dmg); f.hitT = .9
+   /* (Hugo #93) zackiger Riss-Verlauf: Treffer + Partikel entlang des Pfads */
+   const path = crackPathOf(f);
+   if (f.t > f.warn && f.t < f.warn + f.life && f.hitT <= 0) {
+    for (let q = 1; q < path.length; q++) {
+     if (pointSegmentDistance(p.x, p.y, path[q - 1][0], path[q - 1][1], path[q][0], path[q][1]) < (f.w || 9) * .6 + 18 + p.r) {
+      damagePlayer(f.dmg); f.hitT = .9; break
+     }
+    }
    }
-   if (f.t > f.warn && f.t < f.warn + f.life && Math.random() < dt * 14) particle(f.x + Math.random() * f.len * Math.cos(f.a), f.y + Math.random() * f.len * Math.sin(f.a), '#3d2c16', 3)
+   if (f.t > f.warn && f.t < f.warn + f.life && Math.random() < dt * 14) {
+    const pt = path[Math.floor(Math.random() * path.length)];
+    particle(pt[0], pt[1], '#3d2c16', 3)
+   }
    if (f.t > f.warn + f.life) { state.earthFX.splice(i, 1); continue }
   } else if (f.kind === 'root') {
    /* WURZEL verfolgt dich — aber DU bist ein bisschen schneller */
@@ -228,7 +289,7 @@ export function updateEarthFX(dt) {
    f.hx += Math.cos(f.a) * f.speed * dt; f.hy += Math.sin(f.a) * f.speed * dt;
    f.hx = Math.max(40, Math.min(MAP.w - 40, f.hx)); f.hy = Math.max(40, Math.min(MAP.h - 40, f.hy));
    f.trail.push({ x: f.hx, y: f.hy });
-   if (f.trail.length > 26) f.trail.shift();
+   if (f.trail.length > 40) f.trail.shift(); /* (Hugo #93) ganzer Koerper */
    if (f.hitT <= 0 && Math.hypot(p.x - f.hx, p.y - f.hy) < f.r + p.r * .5) {
     damagePlayer(15); freezePlayer('VON DER WURZEL EINGEFROREN!');
     f.hitT = 1.4;
@@ -236,24 +297,19 @@ export function updateEarthFX(dt) {
    }
    if (Math.random() < dt * 10) particle(f.hx, f.hy, '#4a7a2a', 3)
   } else if (f.kind === 'stomp') {
-   /* Y-Form: Hauptstrahl + 2 Aeste — danach wachsen dort WURZELN (Schaden) */
-   if (f.t > f.warn && f.t < f.warn + f.active && f.hitT <= 0) {
-    const ex = f.x + Math.cos(f.a) * f.L, ey = f.y + Math.sin(f.a) * f.L;
-    let hit = pointSegmentDistance(p.x, p.y, f.x, f.y, ex, ey) < 30 + p.r;
-    for (const aa of f.arms) {
-     const bx = f.x + Math.cos(f.a) * f.L * .55, by = f.y + Math.sin(f.a) * f.L * .55;
-     const cx = bx + Math.cos(aa) * f.BL, cy = by + Math.sin(aa) * f.BL;
-     if (pointSegmentDistance(p.x, p.y, bx, by, cx, cy) < 28 + p.r) hit = true
-    }
-    if (hit) {
-     damagePlayer(15); freezePlayer('VOM STAMPFER EINGEFROREN — 5s KEIN ANGRIFF/DASH!');
-     f.hitT = 1.5
+   /* (Hugo #93) Wurzel-BAUM: Treffer, wenn du ein beliebiges Segment beruehrst */
+   const segs = stompSegsOf(f);
+   if (f.t > f.warn * .35 && f.t < f.warn + f.active && f.hitT <= 0) {
+    for (const g of segs) {
+     if (pointSegmentDistance(p.x, p.y, g.x1, g.y1, g.x2, g.y2) < g.w * .7 + p.r) {
+      damagePlayer(15); freezePlayer('VOM STAMPFER EINGEFROREN — 5s KEIN ANGRIFF/DASH!');
+      f.hitT = 1.5; break
+     }
     }
    }
-   if (f.t > f.warn && f.t < f.warn + f.active && Math.random() < dt * 16) {
-    const u = Math.random(), aa = f.arms[Math.floor(Math.random() * f.arms.length)];
-    const bx = f.x + Math.cos(f.a) * f.L * .55, by = f.y + Math.sin(f.a) * f.L * .55;
-    particle(bx + Math.cos(aa) * f.BL * u, by + Math.sin(aa) * f.BL * u, '#4a7a2a', 3 + Math.random() * 3)
+   if (f.t > f.warn * .35 && f.t < f.warn + f.active && Math.random() < dt * 16) {
+    const g = segs[Math.floor(Math.random() * segs.length)], u = Math.random();
+    particle(g.x1 + (g.x2 - g.x1) * u, g.y1 + (g.y2 - g.y1) * u, '#4a7a2a', 3 + Math.random() * 3)
    }
    if (f.t > f.warn + f.active + .6) { state.earthFX.splice(i, 1); continue }
   } else if (f.kind === 'giant') {
