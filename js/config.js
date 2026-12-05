@@ -19,6 +19,10 @@ faust:{name:'FAUSTKÄMPFER',hp:100,damage:10,cool:.5,range:70,speed:260,icon:'�
     SECRETS-PAKET 2 (Hugo #84): beide Klassen DEUTLICH staerker! */
  phantom:{name:'PHANTOM',hp:140,damage:22,cool:.25,range:95,speed:440,icon:'\ud83d\udc7b'},
  titan:{name:'TITAN',hp:900,damage:70,cool:1.6,range:150,speed:170,icon:'\ud83d\udcaa'},
+ /* WURZELBAENDIGER (Hugo #97): die Klasse aus dem ERDDRACHEN — spriesst die
+    WURZEL-BAUM-Attacke des Erddrachen am Boss: 100 Schaden + der BOSS wird
+    VERLANGSAMT (Bewegung + Angriffs-Cooldown). 4s Cooldown. */
+ rootbinder:{name:'WURZELBÄNDIGER',hp:200,damage:100,cool:4,range:430,speed:235,icon:'🪵'},
  /* ADMIN (Hugo #42): echte Klasse, eigener Skin (schwarz + dunkelblauer Hammer), erstmal kein Angriff */
 };
 

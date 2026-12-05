@@ -21,12 +21,12 @@
                           + 5s eingefroren (kein Angriff, kein Dash!)
      8. RIESENWURZEL    — eine riesige FETTE Wurzel (KEIN Kopf!) waechst aus
                           dem Boden und schlaegt nach dir (schleudert weg) */
-import { state } from "../state.js?v=96";
-import { MAP, EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } from "../config.js?v=96";
-import { damagePlayer, duelTargetOf, particle } from "../entities.js?v=96";
-import { showGameMessage } from "../ui.js?v=96";
-import { sfx } from "../audio.js?v=96";
-import { pointSegmentDistance } from "../utils.js?v=96";
+import { state } from "../state.js?v=97";
+import { MAP, EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } from "../config.js?v=97";
+import { damagePlayer, damageBoss, duelTargetOf, particle } from "../entities.js?v=97";
+import { showGameMessage } from "../ui.js?v=97";
+import { sfx } from "../audio.js?v=97";
+import { pointSegmentDistance } from "../utils.js?v=97";
 
 export function createEarthDragon(x, y) {
  state.bosses.push({
@@ -299,7 +299,26 @@ export function updateEarthFX(dt) {
   } else if (f.kind === 'stomp') {
    /* (Hugo #93) Wurzel-BAUM: Treffer, wenn du ein beliebiges Segment beruehrst */
    const segs = stompSegsOf(f);
-   if (f.t > f.warn * .35 && f.t < f.warn + f.active && f.hitT <= 0) {
+   if (f.playerCast) {
+    /* (Hugo #97) WURZELBAENDIGER: die Wurzel gehoert dem SPIELER — sie trifft
+       den BOSS: 100 Schaden + VERLANGSAMUNG (slowT: Bewegung + Cooldowns).
+       Der Spieler selbst friert NICHT an seiner eigenen Wurzel. */
+    if (f.t > f.warn * .35 && f.t < f.warn + f.active && f.hitT <= 0) {
+     for (const b of state.bosses) {
+      if (!b.alive) continue;
+      for (const g of segs) {
+       if (pointSegmentDistance(b.x, b.y, g.x1, g.y1, g.x2, g.y2) < g.w * .7 + b.r) {
+        damageBoss(b, f.dmg || 100); b.slowT = 4; sfx('sling');
+        showGameMessage('BOSS VERLANGSAMT!', .9);
+        f.hitT = 1.5;
+        for (let q = 0; q < 12; q++) particle(b.x, b.y, '#4a7a2a', 3 + Math.random() * 3);
+        break
+       }
+      }
+      if (f.hitT > 0) break
+     }
+    }
+   } else if (f.t > f.warn * .35 && f.t < f.warn + f.active && f.hitT <= 0) {
     for (const g of segs) {
      if (pointSegmentDistance(p.x, p.y, g.x1, g.y1, g.x2, g.y2) < g.w * .7 + p.r) {
       damagePlayer(15); freezePlayer('VOM STAMPFER EINGEFROREN — 5s KEIN ANGRIFF/DASH!');

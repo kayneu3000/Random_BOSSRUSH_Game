@@ -386,6 +386,8 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 /* PLANT (Hugo #47): Fresspflanzen-Lobby-Karte + gruenes Kampf-Theme */
 #lobby .plantCard{background:linear-gradient(110deg,#2a1a0a,#5c3d1e,#1f1206);border-color:#b8863f;box-shadow:inset 0 0 18px #b8863f33} /* BRAUN (Hugo #55) */
 #lobby .earthCard{background:linear-gradient(110deg,#0e2a08,#2e5c1a,#0a1f08);border-color:#5fce47;box-shadow:inset 0 0 18px #5fce4733} /* GRUEN (Hugo #70) */
+.earthPreview{width:95px;height:85px;position:relative;flex-shrink:0;filter:drop-shadow(0 0 12px #5fce47aa)} /* EARTH-DRAGON-ICON (Hugo #97): hatte GAR KEIN CSS — deshalb kein Icon in der Lobby! */
+.staffSvg{filter:drop-shadow(0 0 6px #5fce4755)} /* WURZELBAENDIGER-ICON (Hugo #97): der HOLZSTAB */
 .plantPreview{width:95px;height:85px;position:relative;flex-shrink:0}
 .plantPreview:before{content:"";position:absolute;left:14px;bottom:10px;width:64px;height:58px;border-radius:52% 52% 40% 40%;background:radial-gradient(circle at 40% 32%,#e7ffa8 0 5px,transparent 6px),radial-gradient(circle at 62% 32%,#e7ffa8 0 5px,transparent 6px),radial-gradient(circle at 40% 32%,#111 2px,transparent 3px),radial-gradient(circle at 62% 32%,#111 2px,transparent 3px),radial-gradient(circle at 38% 30%,#b6ef6d,#4e9c2f 60%,#1d4a12);box-shadow:0 0 16px #9be15d66}
 .plantPreview:after{content:"";position:absolute;left:26px;bottom:0;width:42px;height:26px;border-radius:50%;background:#1d4a12;box-shadow:inset 0 3px 6px #0c2a08}

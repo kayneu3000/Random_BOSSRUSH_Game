@@ -1,13 +1,13 @@
-import { state } from "./state.js?v=96";
-import { classes, MAP } from "./config.js?v=96";
-import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=96";
-import { damageSmallSnake } from "./bosses/snake.js?v=96";
-import { damageMiniPlant } from "./bosses/plant.js?v=96";
-import { getInput } from "./input.js?v=96";
-import { showGameMessage } from "./ui.js?v=96";
-import { sfx } from "./audio.js?v=96";
-import { pointSegmentDistance, rayMapLength } from "./utils.js?v=96";
-import { morphAttack } from "./morph.js?v=96";
+import { state } from "./state.js?v=97";
+import { classes, MAP } from "./config.js?v=97";
+import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=97";
+import { damageSmallSnake } from "./bosses/snake.js?v=97";
+import { damageMiniPlant } from "./bosses/plant.js?v=97";
+import { getInput } from "./input.js?v=97";
+import { showGameMessage } from "./ui.js?v=97";
+import { sfx } from "./audio.js?v=97";
+import { pointSegmentDistance, rayMapLength } from "./utils.js?v=97";
+import { morphAttack } from "./morph.js?v=97";
 
 function pickRangedTarget(){
  let target=null,dist=Infinity,isSnakeFood=false,isMini=false;
@@ -73,6 +73,21 @@ export function attack(){
  }
  if(state.selected==='healer')return;
  if(state.selected==='gunner'){shootGunner();return}
+ if(state.selected==='rootbinder'){
+  /* WURZELBAENDIGER (Hugo #97): EXAKT die STAMPFER-Attacke des Erddrachen —
+     eine Wurzel spriesst am Boss als WURZEL-BAUM aus (teilt sich in 2, mal 3).
+     Sie macht 100 Schaden UND verlangsamt den BOSS (Bewegung + Angriffs-
+     Cooldown, 4s). Holzstab-Hintergrund: die Wurzel kommt aus dem Stab. */
+  const pick=pickRangedTarget();
+  const tx=pick.target?pick.target.x:state.player.x+Math.cos(state.player.angle)*c.range*.75;
+  const ty=pick.target?pick.target.y:state.player.y+Math.sin(state.player.angle)*c.range*.75;
+  state.player.angle=Math.atan2(ty-state.player.y,tx-state.player.x);state.player.weaponAngle=state.player.angle;
+  sfx('sling');
+  state.earthFX.push({kind:'stomp',x:tx,y:ty,a:state.player.angle,L:620,warn:.9,active:2.2,t:0,hitT:0,playerCast:true,dmg:c.damage});
+  state.effects.push({type:'weapon',x:state.player.x,y:state.player.y,angle:state.player.angle,life:.22,weapon:'staff'});
+  showGameMessage('WURZEL-BAUM!',.8);
+  return
+ }
  if(state.attackTimer>0)return;
  const c=classes[state.selected];state.attackTimer=state.cooldownOverride>0?state.cooldownOverride:c.cool;
  sfx(c.line?'whip':'slash');
