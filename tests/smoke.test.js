@@ -2185,7 +2185,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92)/.test(html), 'Build-Marker 70-84');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93)/.test(html), 'Build-Marker 70-84');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2220,7 +2220,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 92'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 93'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2467,7 +2467,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 92'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 93'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3018,7 +3018,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 92'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 93'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3099,7 +3099,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 92'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 93'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3258,7 +3258,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 92'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 93'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -3748,8 +3748,54 @@ test('ERDDRACHE #92: Wurzeln ohne Kopf + Biegen, Riesenerdriss, Zielsuche, Schre
   const render = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
   assert.ok(render.includes('WURZEL-SPITZE (Hugo #92)'), 'Wurzelspitze ohne Kopf (spitz + Wuerzchen)');
   assert.ok(!render.includes("ctx.fillStyle='#57a639';ctx.beginPath();ctx.arc(f.hx-4,f.hy-6,4"), 'alte Kopf-Augen entfernt');
-  assert.ok(render.includes('SPROESS-HILFE'), 'Stampfer spriesst sofort + mehrfach (Wellen)');
-  assert.ok(render.includes('Spross-Wellen entlang der Wurzel'), 'Riesenwurzel spriesst mehrfach');
+  assert.ok(render.includes('WURZEL-BAUM (Hugo #93)'), 'Stampfer = rekursiver Wurzel-Baum');
+  assert.ok(render.includes('GABEL-SPITZE (Hugo #93)'), 'Riesenwurzel: Gabel-Spitze statt Kopf');
+  assert.ok(!render.includes('f.r*.58'), 'KEIN Kopf-Kreis mehr auf der Riesenwurzel');
   assert.ok(render.includes('WURZEL-HIEB (Hugo #92)'), 'Ranken-Schlag sieht aus wie eine WURZEL');
   assert.ok(render.includes('f.big = der EINE RIESIGE Riss') || render.includes('f.big = der EINE RIESIGE'), 'Riss-Rendering kennt den Riesenriss');
+});
+
+/* ===== HUGO #93: ERDDRACHE V2 — Wurzel-BAUM, echte Riesenwurzel, GANZE Wurzel wellt ===== */
+test('ERDDRACHE V2 (Hugo #93): Wurzel-Baum teilt sich rekursiv (mal 3), Riesenwurzel ohne Kopf, ganzer Koerper wellt, zackiger Erdiss', async () => {
+  earthStart();
+  const b = state.bosses.find(x => x.type === 'earthDragon');
+  const { readFileSync } = await import('node:fs');
+  const { stompSegsOf, crackPathOf } = await import(vv('../js/bosses/earthDragon.js'));
+  /* (1)+(4) STAMPFER = WURZEL-BAUM: viele Segmente, Tiefen 0-3, teils 3er-Gabeln */
+  state.earthFX = [];
+  earthAttack(b, 'stomp');
+  const f = state.earthFX.find(x => x.kind === 'stomp');
+  assert.ok(f && !f.arms, 'stomp-FX hat keine arms mehr (Baum statt Gabel)');
+  const segs = stompSegsOf(f);
+  assert.ok(segs.length >= 10, 'der Baum hat viele Segmente (' + segs.length + ')');
+  const depths = new Set(segs.map(g => g.depth));
+  assert.ok(depths.has(0) && depths.has(3), 'Tiefen 0 bis 3 (rekursiv aufgeteilt)');
+  assert.ok(segs.every(g => typeof g.birth === 'number' && g.w >= 7), 'jedes Segment kennt birth + Breite');
+  assert.ok(segs[0].w > segs[segs.length - 1].w, 'Stamm dicker als die Aeste');
+  /* Treffer am Baum (aktive Phase) */
+  f.t = f.warn + .4; state.player.x = segs[1].x1 + (segs[1].x2 - segs[1].x1) * .5; state.player.y = segs[1].y1 + (segs[1].y2 - segs[1].y1) * .5;
+  const hp0 = state.player.hp;
+  updateEarthFX(1 / 60);
+  assert.ok(state.player.hp < hp0 || state.frozenT > 0, 'Baum-Segment trifft den Spieler');
+  /* (5) RIESENWURZEL: noch fetter (r 62, Rinden-Polygon statt Kopf) */
+  state.earthFX = [];
+  earthAttack(b, 'giantRoot');
+  const giant = state.earthFX.find(x => x.kind === 'giant');
+  assert.equal(giant.r, 62, 'Riesenwurzel bleibt gross (62)');
+  /* (3) ERDISS: zackiger Pfad mit vielen Punkten + Seiten-Aeste */
+  state.earthFX = [];
+  earthAttack(b, 'cracks');
+  const bigC = state.earthFX.find(x => x.big);
+  const path = crackPathOf(bigC);
+  assert.ok(path.length >= 8, 'Riss-Pfad ist zackig (viele Punkte)');
+  assert.ok(Array.isArray(bigC.branches) && bigC.branches.length >= 3, 'grosser Riss hat Seiten-Aeste');
+  /* (2) GANZE Wurzel wellt: Render rechnet die Welle ueber ALLE Punkte (wob-Fallback fuer Legacy-FX) */
+  const render = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(render.includes('Wellen-Offset quer zur Laufrichtung'), 'Root-Welle ueber den ganzen Koerper');
+  assert.ok(render.includes('(f.wob||0)'), 'wob-Fallback (Legacy-FX ohne wob crasht nicht)');
+  assert.ok(render.includes('WURZEL-BAUM (Hugo #93)'), 'stomp-Render = Baum');
+  assert.ok(render.includes('GABEL-SPITZE (Hugo #93)'), 'giant-Render = Gabel-Spitze');
+  /* Legacy draw-Test-FX (stomp mit arms, root ohne wob, crack ohne path) zeichnen ohne Crash */
+  draw();
+  assert.equal(document.getElementById('canvas').getContext('2d').__stackDepth, 0, 'Canvas-Stack leer (alle #93-FX)');
 });
