@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=96";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=96";
-import { ctx, canvas } from "./canvas.js?v=96";
-import { rayMapLength } from "./utils.js?v=96";
-import { headRadiusOf } from "./bosses/snake.js?v=96";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=96";
+import { state } from "./state.js?v=97";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=97";
+import { ctx, canvas } from "./canvas.js?v=97";
+import { rayMapLength } from "./utils.js?v=97";
+import { headRadiusOf } from "./bosses/snake.js?v=97";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=97";
 
 function drawBackground(){
  const s=state;
@@ -907,6 +907,28 @@ function drawWeapon(px,py,ang,cls,atkT=0){
   ctx.save();ctx.rotate(-swing);const blade=ctx.createLinearGradient(15,-6,68,6);blade.addColorStop(0,'#8196a7');blade.addColorStop(.35,'#f4fbff');blade.addColorStop(.7,'#d9e7f0');blade.addColorStop(1,'#788d9e');ctx.fillStyle=blade;ctx.strokeStyle='#536b7e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(16,-6);ctx.lineTo(59,-4);ctx.lineTo(70,0);ctx.lineTo(59,4);ctx.lineTo(16,6);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#e8b65c';ctx.fillRect(14,-10,8,20);ctx.fillStyle='#59351c';ctx.fillRect(3,-4,12,8);ctx.restore()
  }else if(cls==='assassin'){
   ctx.save();ctx.rotate(-swing);for(const side of [-1,1]){ctx.save();ctx.translate(19,side*15);ctx.rotate(side*.23);const knife=ctx.createLinearGradient(0,-4,31,4);knife.addColorStop(0,'#657789');knife.addColorStop(.45,'#f1f5fa');knife.addColorStop(1,'#a8b8c7');ctx.fillStyle=knife;ctx.strokeStyle='#526576';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-4);ctx.lineTo(25,-2);ctx.lineTo(34,0);ctx.lineTo(25,2);ctx.lineTo(0,4);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#542a20';ctx.fillRect(-8,-3,10,6);ctx.restore()}ctx.restore()
+ }else if(cls==='rootbinder'){
+  /* WURZELBAENDIGER (Hugo #97): HOLZSTAB mit Spross — aus dem Stab kommt
+     die Wurzel. Beim Angriff schwingt er und der Spross leuchtet gruen. */
+  ctx.save();ctx.rotate(-swing*.7);
+  const rod=ctx.createLinearGradient(10,-4,66,4);rod.addColorStop(0,'#8a6a3c');rod.addColorStop(.5,'#5c4020');rod.addColorStop(1,'#3a2711');
+  ctx.strokeStyle=rod;ctx.lineCap='round';ctx.lineWidth=9;
+  ctx.beginPath();ctx.moveTo(10,3);ctx.quadraticCurveTo(38,2,64,-6);ctx.stroke();
+  ctx.strokeStyle='#8a6a3c';ctx.lineWidth=3.5;
+  ctx.beginPath();ctx.moveTo(10,3);ctx.quadraticCurveTo(38,2,64,-6);ctx.stroke();
+  /* Rinden-Knoten */
+  ctx.fillStyle='#3a2711';
+  ctx.beginPath();ctx.arc(30,1,2.6,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(48,-2,2.2,0,Math.PI*2);ctx.fill();
+  /* SPROSS an der Spitze: 2 kleine Blaetter + Knospe (die Wurzel kommt da raus) */
+  const gl=atkT>0?.65+.35*Math.sin(atkT*22):0;
+  if(gl>0){ctx.save();ctx.globalAlpha=gl*.6;ctx.shadowColor='#7dff3f';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(64,-6,7,0,Math.PI*2);ctx.fillStyle='#7dff3f';ctx.fill();ctx.restore()}
+  ctx.fillStyle='#3f7d2c';
+  ctx.beginPath();ctx.ellipse(60,-14,3.4,7,-.5,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(70,-10,3,6,.6,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#2e5c1a';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.moveTo(64,-6);ctx.lineTo(61,-12);ctx.moveTo(64,-6);ctx.lineTo(69,-10);ctx.stroke();
+  ctx.restore()
  }else if(cls==='whip'){
   /* PEITSCHE (Hugo #44-Redesign): KURZER Griff + LANGE, durchhaengende Peitsche
      mit Verjuengung zur Spitze (Tapering) — keine 'Langstange mit Punkt' mehr.
@@ -1079,12 +1101,21 @@ function drawPlayerFigure(x,y,ang,moving,walkT,cls,flicker){
   ctx.restore()
  }else{
   const cy=-bob;
-  ctx.fillStyle=cls==='archer'?'#28b78b':cls==='assassin'?'#7254bd':cls==='healer'?'#38a0ff':cls==='ember'?'#f16a21':cls==='gunner'?'#b58aff':cls==='faust'?'#e8b98a':cls==='whip'?'#1e6b24':cls==='sauger'?'#3fae49':cls==='phantom'?'#9be7ff':cls==='titan'?'#c9a227':'#c4d8e9'; /* SECRET (Hugo #81) */
+  ctx.fillStyle=cls==='archer'?'#28b78b':cls==='assassin'?'#7254bd':cls==='healer'?'#38a0ff':cls==='ember'?'#f16a21':cls==='gunner'?'#b58aff':cls==='faust'?'#e8b98a':cls==='whip'?'#1e6b24':cls==='sauger'?'#3fae49':cls==='phantom'?'#9be7ff':cls==='titan'?'#c9a227':cls==='rootbinder'?'#6b4a26':'#c4d8e9'; /* WURZELBAENDIGER braun (Hugo #97) */ /* SECRET (Hugo #81) */
   ctx.beginPath();ctx.arc(0,cy,15,0,Math.PI*2);ctx.fill();
   if(cls==='sauger'){ /* SAUGER (Hugo #47): gruen mit Stacheln */
    ctx.save();ctx.translate(0,cy);
    ctx.fillStyle='#1d5c28';
    for(let k=0;k<8;k++){const a=k*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*13-Math.sin(a)*4,Math.sin(a)*13+Math.cos(a)*4);ctx.lineTo(Math.cos(a)*22,Math.sin(a)*22);ctx.lineTo(Math.cos(a)*13+Math.sin(a)*4,Math.sin(a)*13-Math.cos(a)*4);ctx.closePath();ctx.fill()}
+   ctx.restore()
+  }
+  if(cls==='rootbinder'){ /* WURZELBAENDIGER (Hugo #97): braun mit 2 kleinen Blaettern auf dem Kopf */
+   ctx.save();ctx.translate(0,cy);
+   ctx.fillStyle='#3f7d2c';
+   ctx.beginPath();ctx.ellipse(-8,-16,4,7.5,-.55,0,Math.PI*2);ctx.fill();
+   ctx.beginPath();ctx.ellipse(9,-13,3.5,6.5,.65,0,Math.PI*2);ctx.fill();
+   ctx.strokeStyle='#2e5c1a';ctx.lineWidth=1.5;
+   ctx.beginPath();ctx.moveTo(-8,-9);ctx.lineTo(-7,-16);ctx.moveTo(9,-7);ctx.lineTo(10,-13);ctx.stroke();
    ctx.restore()
   }
   if(view<-.35){
@@ -1417,6 +1448,11 @@ export function draw(){
   else if(b.type==='nexus')drawNexus(b);
   else drawSlime(b);
   if(lift){ctx.restore()}
+  /* WURZELBAENDIGER (Hugo #97): BOSS VERLANGSAMT — pulsierender Ranken-Ring */
+  if(b.slowT>0){ctx.save();ctx.globalAlpha=.45+.25*Math.sin(s.elapsed*8);
+   ctx.strokeStyle='#7dff3f';ctx.lineWidth=3;ctx.setLineDash([9,7]);
+   ctx.beginPath();ctx.arc(b.x,b.y,b.r+13,0,Math.PI*2);ctx.stroke();
+   ctx.setLineDash([]);ctx.restore()}
  }});
  safeDraw('ranken',()=>{for(const v of s.vineSweeps){
   if(v.delay>0){

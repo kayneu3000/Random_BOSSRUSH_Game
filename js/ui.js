@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=96";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=96";
-import { toggleMute, sfx } from "./audio.js?v=96";
-import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=96";
-import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=96";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=96";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=96";
-import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=96"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=97";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=97";
+import { toggleMute, sfx } from "./audio.js?v=97";
+import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=97";
+import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=97";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=97";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=97";
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=97"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -268,7 +268,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=96").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=97").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -301,7 +301,8 @@ export function endGame(win) {
   state.unlocks.sauger = true;
   setMultiline($('overlayText'), 'Die Fresspflanze ist besiegt! SAUGER FREIGESCHALTET: 250 HP, grün mit Stacheln und eine Fresspflanze in der Hand, die Gegner anzieht!');
  } else if (win && state.selectedBoss === 'earthDragon') {
-  setMultiline($('overlayText'), 'Der ERDDRACHE ist besiegt! Die dreckige Baum-Riesen-Echse mit ihren 4 Wurzel-TÜrmen hat keine Chance mehr gegen dich!');
+  state.unlocks.rootbinder = true; /* WURZELBAENDIGER (Hugo #97): die Klasse aus dem ERDDRACHEN */
+  setMultiline($('overlayText'), 'Der ERDDRACHE ist besiegt! WURZELBÄNDIGER FREIGESCHALTET: 200 HP, braun mit 2 kleinen Blättern und einem HOLZSTAB, aus dem der WURZEL-BAUM sprießt — 100 Schaden und der Boss wird VERLANGSAMT (Bewegung + Angriffs-Cooldown)! 4 Sekunden Cooldown.');
  } else setMultiline($('overlayText'), win ? 'Der Boss wurde besiegt!' : 'Der Boss hat dich besiegt. Versuche es erneut!');
  applyUnlocksToUI();
  saveUnlocks();
@@ -311,7 +312,7 @@ export function endGame(win) {
 
 /* BECOMALL (Hugo #81): alles freischalten, als haette man alles geschafft */
 export function unlockEverything() {
- for (const k of ['healer', 'ember', 'gunner', 'whip', 'sauger', 'snakeGame', 'parkour']) state.unlocks[k] = true;
+ for (const k of ['healer', 'ember', 'gunner', 'whip', 'sauger', 'rootbinder', 'snakeGame', 'parkour']) state.unlocks[k] = true; /* rootbinder (Hugo #97) */
  state.unlocks.admin = true;
  for (const b of ['shadow', 'slime', 'dragon', 'gunball', 'snake', 'plant', 'earthDragon']) state.beaten[b] = true;
  try { localStorage.setItem('bossrushBeaten', JSON.stringify(state.beaten)) } catch (e) { }
@@ -403,6 +404,7 @@ const ONLINE_CLASS_DESC = {
  assassin: 'Sehr schnell. Kurze Reichweite.',
  whip: 'Langer Linien-Peitschenschlag. Weiter Dash.',
  sauger: 'Zunge zieht Gegner an. Kaut beim Angriff.',
+ rootbinder: 'Holzstab: WURZEL-BAUM spriesst am Boss — 100 Schaden + Boss VERLANGSAMT (4s Cooldown).',
  healer: 'Heilung alle 30 Sekunden. Kein Angriff.',
  ember: 'Drachenkopf: 5s Feuerstrahl, 4s Aufladung.',
  gunner: 'Schießt in Blickrichtung. 5s Nachladen.',
@@ -644,6 +646,7 @@ export function attachUI({ startGame }) {
   if (dc === 'gunner' && !state.unlocks.gunner) return;
   if (dc === 'whip' && !state.unlocks.whip) return;
   if (dc === 'sauger' && !state.unlocks.sauger) return;
+  if (dc === 'rootbinder' && !state.unlocks.rootbinder) return;
   if (dc === 'admin' && !state.unlocks.admin) {
    const code = prompt("ADMIN-CODE EINGEBEN:");
    const norm = code ? code.trim().toUpperCase() : '';
@@ -670,7 +673,7 @@ export function attachUI({ startGame }) {
  $('pkEnter').onclick = () => { try { showScreen('parkourScreen'); startParkour() } catch (e) { } }; /* SLIME-PARKOUR (Hugo #60) */
  $('sgEnter').onclick = () => { try { showScreen('snakeGameScreen'); startSnakeGame() } catch (e) { } }; /* SNAKE-SPIEL (Hugo #61) */
  $('pauseBtn').onclick = () => setPause(true);
- const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=96").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
+ const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=97").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
  $('resume').onclick = () => setPause(false);
  $('restart').onclick = startGame;
  $('toLobby').onclick = backToLobby;

@@ -1,34 +1,34 @@
-import { state } from "./state.js?v=96";
-import { MAP, classes } from "./config.js?v=96";
-import { $ } from "./utils.js?v=96";
-import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=96";
-import { attachInput, getInput } from "./input.js?v=96";
-import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=96";
-import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=96";
-import { netTick } from "./net.js?v=96"; /* ONLINE CO-OP (Hugo #75) */
-import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=96"; /* KATASTROPHEN (Hugo #81) */
-import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=96"; /* SECRETS-PAKET 2 (Hugo #84) */
-import { updateNexus } from "./bosses/nexus.js?v=96"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
-import { createSlime, updateSlime } from "./bosses/slime.js?v=96";
-import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=96";
-import { createGunball, updateGunball } from "./bosses/gunball.js?v=96";
-import { createShadow, updateShadow } from "./bosses/shadow.js?v=96";
-import { createSnake, updateSnake } from "./bosses/snake.js?v=96";
-import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=96";
-import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=96";
-import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=96";
-import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=96";
-import { resizeCanvas, canvas } from "./canvas.js?v=96";
-import { draw } from "./render.js?v=96";
-import { initBossPreviews } from "./previews.js?v=96";
-import { initAudio } from "./audio.js?v=96";
-import { replayStart, replayWin, replayDiscard } from "./replay.js?v=96";
-import { stopParkour } from "./parkour.js?v=96";
-import { stopSnakeGame } from "./snakegame.js?v=96";
-import { updateMorph, morphAbility } from "./morph.js?v=96";
-import { showTutorialPause } from "./ui.js?v=96";
-import { attachConsole, spawnNextBossRush } from "./console.js?v=96";
-import { showErrBox } from "./ui.js?v=96";
+import { state } from "./state.js?v=97";
+import { MAP, classes } from "./config.js?v=97";
+import { $ } from "./utils.js?v=97";
+import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=97";
+import { attachInput, getInput } from "./input.js?v=97";
+import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=97";
+import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=97";
+import { netTick } from "./net.js?v=97"; /* ONLINE CO-OP (Hugo #75) */
+import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=97"; /* KATASTROPHEN (Hugo #81) */
+import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=97"; /* SECRETS-PAKET 2 (Hugo #84) */
+import { updateNexus } from "./bosses/nexus.js?v=97"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
+import { createSlime, updateSlime } from "./bosses/slime.js?v=97";
+import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=97";
+import { createGunball, updateGunball } from "./bosses/gunball.js?v=97";
+import { createShadow, updateShadow } from "./bosses/shadow.js?v=97";
+import { createSnake, updateSnake } from "./bosses/snake.js?v=97";
+import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=97";
+import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=97";
+import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=97";
+import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=97";
+import { resizeCanvas, canvas } from "./canvas.js?v=97";
+import { draw } from "./render.js?v=97";
+import { initBossPreviews } from "./previews.js?v=97";
+import { initAudio } from "./audio.js?v=97";
+import { replayStart, replayWin, replayDiscard } from "./replay.js?v=97";
+import { stopParkour } from "./parkour.js?v=97";
+import { stopSnakeGame } from "./snakegame.js?v=97";
+import { updateMorph, morphAbility } from "./morph.js?v=97";
+import { showTutorialPause } from "./ui.js?v=97";
+import { attachConsole, spawnNextBossRush } from "./console.js?v=97";
+import { showErrBox } from "./ui.js?v=97";
 
 window.addEventListener('resize', resizeCanvas);
 window.addEventListener('orientationchange', () => { setTimeout(resizeCanvas, 120) });
@@ -279,8 +279,13 @@ function update(dt) {
   /* ONLINE CO-OP (Hugo #75): HARD MODE = ein bisschen kleinere Cooldowns
     (Boss-Update mit dt*1.15). AUSSER bei PLANT: dessen Angriffe behalten
     den Cooldown (Hugos Spec). */
-  const bdt = (s.hardMode && b.type !== 'plant') ? dt * 1.15 : dt;
-  if (b.type === 'plant') { updatePlant(b, dt); continue }
+  /* WURZELBAENDIGER (Hugo #97): BOSS-VERLANGSAMUNG — b.slowT>0 bewirkt, dass
+     der Boss SOWOHL langsamer laeuft ALS AUCH langsamere Angriffs-Cooldowns
+     hat (beides haengt an bdt). Bei slowF=1 ist bdt exakt wie vorher
+     (auch bei PLANT: dt, ausser slowT aktiv). */
+  const slowF = b.slowT > 0 ? (b.slowT -= dt, .45) : 1;
+  const bdt = ((s.hardMode && b.type !== 'plant') ? dt * 1.15 : dt) * slowF;
+  if (b.type === 'plant') { updatePlant(b, bdt); continue }
  if (b.type === 'earthDragon') { updateEarthDragon(b, bdt); continue }
   if (b.type === 'nexus') { updateNexus(b, bdt); continue } /* SECRETS-PAKET 2 (Hugo #84) */
   if (b.type === 'dragon') { updateDragon(b, bdt); continue }
