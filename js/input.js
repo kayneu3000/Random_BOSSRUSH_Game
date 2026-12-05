@@ -1,8 +1,8 @@
-import { state } from "./state.js?v=95";
-import { attack, dash } from "./combat.js?v=95";
-import { morphAbility } from "./morph.js?v=95";
-import { showGameMessage } from "./ui.js?v=95";
-import { $ } from "./utils.js?v=95";
+import { state } from "./state.js?v=96";
+import { attack, dash } from "./combat.js?v=96";
+import { morphAbility } from "./morph.js?v=96";
+import { showGameMessage } from "./ui.js?v=96";
+import { $ } from "./utils.js?v=96";
 
 export function getInput(){
  let x=state.stick.x,y=state.stick.y;

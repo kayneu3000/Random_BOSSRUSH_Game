@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=95";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=95";
-import { ctx, canvas } from "./canvas.js?v=95";
-import { rayMapLength } from "./utils.js?v=95";
-import { headRadiusOf } from "./bosses/snake.js?v=95";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=95";
+import { state } from "./state.js?v=96";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=96";
+import { ctx, canvas } from "./canvas.js?v=96";
+import { rayMapLength } from "./utils.js?v=96";
+import { headRadiusOf } from "./bosses/snake.js?v=96";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=96";
 
 function drawBackground(){
  const s=state;
@@ -810,13 +810,17 @@ export function drawEarthDragon(b){
  for(const [sx,sy,ss] of [[-r*.3,-r*.34,.16],[r*.05,-r*.42,.13],[r*.3,-r*.24,.11]]){
   ctx.beginPath();ctx.moveTo(sx-ss*r,sy+ss*r*.5);ctx.lineTo(sx-ss*r*.6,sy-ss*r);ctx.lineTo(sx+ss*r,sy-ss*r*.7);ctx.lineTo(sx+ss*r*.8,sy+ss*r*.5);ctx.closePath();ctx.fill();ctx.stroke()
  }
- /* BLÄTTER-KRONE auf dem Rücken */
- ctx.fillStyle='#3f7d2c';
- for(let k=0;k<6;k++){const a=-2.2+k*.42,px=Math.cos(a)*r*.55,py=-r*.3+Math.sin(a)*r*.3;
-  ctx.beginPath();ctx.arc(px,py-Math.sin(b.wobble+k)*3,r*.14+(k%2)*r*.04,0,Math.PI*2);ctx.fill()}
+ /* BLAETTER auf dem Ruecken (Hugo #96): spitze, VERSCHOBENE Blatt-Ellipsen
+    in unregelmaessigen Groessen — KEINE runden Punkte im Bogen mehr (die
+    sahen wie Augen/Mund aus -> Gesicht-Eindruck) */
+ for(let k=0;k<7;k++){
+  const a=-2.05+k*.55+((k*37)%10)/10*.3, px=Math.cos(a)*r*(.4+((k*53)%10)/10*.28), py=-r*.26+Math.sin(a)*r*.28;
+  const ls=r*(.1+((k*71)%10)/10*.08);
+  ctx.beginPath();ctx.ellipse(px,py-Math.sin(b.wobble+k)*3,ls*.42,ls,.85+k*.47,0,Math.PI*2);ctx.fill()
+ }
  ctx.fillStyle='#57a639';
- ctx.beginPath();ctx.arc(-r*.1,-r*.42,r*.12,0,Math.PI*2);ctx.fill();
- ctx.beginPath();ctx.arc(r*.22,-r*.36,r*.1,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.ellipse(-r*.36,-r*.14,r*.05,r*.11,.7,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.ellipse(r*.28,-r*.02,r*.045,r*.1,-.5,0,Math.PI*2);ctx.fill();
  /* HALS + KOPF: kastig, Holzkopf mit Ast-Hörnern */
  ctx.fillStyle='#5c4020';ctx.strokeStyle='#2e1f0e';ctx.lineWidth=2.5;
  ctx.beginPath();ctx.moveTo(r*.5,-r*.14);ctx.lineTo(r*.78,-r*.2);ctx.lineTo(r*.8,r*.16);ctx.lineTo(r*.48,r*.2);ctx.closePath();ctx.fill();ctx.stroke();
@@ -827,14 +831,17 @@ export function drawEarthDragon(b){
  /* Ast-Hörner */
  ctx.strokeStyle='#4a3218';ctx.lineWidth=5;
  ctx.beginPath();ctx.moveTo(r*.8,-r*.28);ctx.lineTo(r*.86,-r*.56);ctx.lineTo(r*.78,-r*.72);ctx.moveTo(r*.94,-r*.28);ctx.lineTo(r*1.04,-r*.5);ctx.stroke();
- ctx.fillStyle='#57a639';ctx.beginPath();ctx.arc(r*.78,-r*.72,4,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#3f7d2c';ctx.beginPath();ctx.ellipse(r*.79,-r*.74,2.5,5.5,.55,0,Math.PI*2);ctx.fill();
  /* Dreck am Maul */
  ctx.fillStyle='#3d2c1699';ctx.beginPath();ctx.ellipse(r*1.12,r*.1,r*.1,r*.05,.2,0,Math.PI*2);ctx.fill();
- /* Auge (gelb-grün, nur bei Vorderansicht) */
- ctx.save();ctx.globalAlpha=face;ctx.shadowColor='#9dff3f';ctx.shadowBlur=12;ctx.fillStyle='#c8f75a';
- ctx.beginPath();ctx.ellipse(r*.98,-r*.14,r*.075,r*.045,-.2,0,Math.PI*2);ctx.fill();ctx.restore();
- ctx.save();ctx.globalAlpha=face;ctx.fillStyle='#1d2a08';
- ctx.beginPath();ctx.ellipse(r*1.0,-r*.14,r*.02,r*.04,-.2,0,Math.PI*2);ctx.fill();ctx.restore();
+ /* (Hugo #96) KEIN AUGE mehr: ein dunkles AST-LOCH (Knoten) im Holzkopf
+    sieht nach Rinde aus und nicht nach Gesicht */
+ ctx.fillStyle='#2e1f0e';ctx.beginPath();ctx.ellipse(r*.98,-r*.12,r*.055,r*.035,.2,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#1a120a';ctx.beginPath();ctx.ellipse(r*.98,-r*.12,r*.03,r*.018,.2,0,Math.PI*2);ctx.fill();
+ /* Rinden-Risse auf dem Kopf */
+ ctx.strokeStyle='#3a2711';ctx.lineWidth=1.8;
+ for(let k=0;k<3;k++){const hx=r*(.8+k*.14);
+  ctx.beginPath();ctx.moveTo(hx,-r*.26+((k%2)*r*.06));ctx.lineTo(hx+r*.02,r*.02);ctx.stroke()}
  ctx.restore();
  /* RANKENSCHILD (Hugo #70): grüner Ring aus Ranken + Blättern, Sichtbarkeit
    nach Schild-HP (120) */
