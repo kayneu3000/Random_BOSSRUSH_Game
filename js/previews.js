@@ -1,6 +1,6 @@
-import { beginPreviewCtx, endPreviewCtx } from "./canvas.js?v=97";
-import { drawSnake, drawShadow, drawGunball, drawDragon, drawPlant, drawEarthDragon } from "./render.js?v=97";
-import { state } from "./state.js?v=97";
+import { beginPreviewCtx, endPreviewCtx } from "./canvas.js?v=98";
+import { drawSnake, drawShadow, drawGunball, drawDragon, drawPlant, drawEarthDragon } from "./render.js?v=98";
+import { state } from "./state.js?v=98";
 
 /* ECHTE BOSS-BILDER in der Lobby (Hugo-Wunsch): die Karten zeigen die
    Original-Texturen aus render.js auf Mini-Canvases statt CSS-Emojis. */
@@ -23,7 +23,13 @@ export function initBossPreviews(){
   for(const spec of specs){
    const el=document.querySelector(spec.sel);
    if(!el||!el.appendChild||!el.classList||!el.classList.add)continue; /* Test-Umgebung / fehlendes DOM */
-   if(el.children&&el.children.some(x=>x&&x.className==='bossPreviewCanvas'))continue; /* Idempotenz: kein Doppel-Init */
+   /* FIX #98: im ECHTEN Browser ist el.children eine HTMLCollection — die hat
+      KEIN .some()! Der alte Check warf dort einen TypeError und liess die GANZE
+      Init sterben (alle Preview-Canvas blieben leer — der Erddrache hatte
+      "noch immer kein Icon", weil NIE gezeichnet wurde, nicht wegen CSS).
+      Array.from macht daraus ein echtes Array. */
+   const kids=el.children?Array.from(el.children):[];
+   if(kids.some(x=>x&&x.className==='bossPreviewCanvas'))continue; /* Idempotenz: kein Doppel-Init */
    const c=document.createElement('canvas');
    if(!c||!c.getContext)continue;
    c.width=190;c.height=170;c.className='bossPreviewCanvas';
@@ -55,7 +61,9 @@ function startLiveLoop(live){
      l.g.setTransform(1,0,0,1,0,0);
      l.g.clearRect(0,0,190,170);
      beginPreviewCtx(l.g);
-     try{l.paint(l.g)}finally{endPreviewCtx()}
+     /* FIX #98: ein kaputtes Preview darf die anderen NICHT leer machen —
+        jeder paint bekommt seinen eigenen try/catch */
+     try{l.paint(l.g)}catch(err){}finally{endPreviewCtx()}
     }
    }finally{state.elapsed=old}
   }catch(e){}

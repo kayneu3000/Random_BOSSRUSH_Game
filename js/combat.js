@@ -1,13 +1,13 @@
-import { state } from "./state.js?v=97";
-import { classes, MAP } from "./config.js?v=97";
-import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=97";
-import { damageSmallSnake } from "./bosses/snake.js?v=97";
-import { damageMiniPlant } from "./bosses/plant.js?v=97";
-import { getInput } from "./input.js?v=97";
-import { showGameMessage } from "./ui.js?v=97";
-import { sfx } from "./audio.js?v=97";
-import { pointSegmentDistance, rayMapLength } from "./utils.js?v=97";
-import { morphAttack } from "./morph.js?v=97";
+import { state } from "./state.js?v=98";
+import { classes, MAP } from "./config.js?v=98";
+import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=98";
+import { damageSmallSnake } from "./bosses/snake.js?v=98";
+import { damageMiniPlant } from "./bosses/plant.js?v=98";
+import { getInput } from "./input.js?v=98";
+import { showGameMessage } from "./ui.js?v=98";
+import { sfx } from "./audio.js?v=98";
+import { pointSegmentDistance, rayMapLength } from "./utils.js?v=98";
+import { morphAttack } from "./morph.js?v=98";
 
 function pickRangedTarget(){
  let target=null,dist=Infinity,isSnakeFood=false,isMini=false;
@@ -67,6 +67,10 @@ export function attack(){
  if(state.frozenT>0)return;
  /* MORPH (Hugo #67): als Boss ist der Attack-Button deine Boss-Grundattacke */
  if(state.morphKind){morphAttack();return}
+ /* FIX #98: c HIER deklarieren — der WURZELBAENDIGER-Zweig benutzt c bereits,
+    vorher stand die Deklaration erst nach den Spezial-Zweigen -> TDZ-Crash
+    ("Cannot access 'c' before initialization", Hugos Screenshot IMG_3903) */
+ const c=classes[state.selected];
  if(state.selected==='ember'){
   if(state.emberBeamTimer>0||state.emberCooldown>0)return;
   state.emberBeamTimer=5;state.emberTick=.3;state.emberBeamAngle=state.player.angle;showGameMessage('EMBER — FEUERSTRAHL!');return
@@ -78,6 +82,10 @@ export function attack(){
      eine Wurzel spriesst am Boss als WURZEL-BAUM aus (teilt sich in 2, mal 3).
      Sie macht 100 Schaden UND verlangsamt den BOSS (Bewegung + Angriffs-
      Cooldown, 4s). Holzstab-Hintergrund: die Wurzel kommt aus dem Stab. */
+  /* FIX #98 (Teil 2): der Zweig kehrte frueher VOR der Cooldown-Setzung zurueck
+     — der 4s-Cooldown wurde NIE gesetzt (Endlos-Spam). Jetzt wie bei allen
+     anderen Klassen: check + set. */
+  if(state.attackTimer>0)return;
   const pick=pickRangedTarget();
   const tx=pick.target?pick.target.x:state.player.x+Math.cos(state.player.angle)*c.range*.75;
   const ty=pick.target?pick.target.y:state.player.y+Math.sin(state.player.angle)*c.range*.75;
@@ -85,11 +93,12 @@ export function attack(){
   sfx('sling');
   state.earthFX.push({kind:'stomp',x:tx,y:ty,a:state.player.angle,L:620,warn:.9,active:2.2,t:0,hitT:0,playerCast:true,dmg:c.damage});
   state.effects.push({type:'weapon',x:state.player.x,y:state.player.y,angle:state.player.angle,life:.22,weapon:'staff'});
+  state.attackTimer=state.cooldownOverride>0?state.cooldownOverride:c.cool;
   showGameMessage('WURZEL-BAUM!',.8);
   return
  }
  if(state.attackTimer>0)return;
- const c=classes[state.selected];state.attackTimer=state.cooldownOverride>0?state.cooldownOverride:c.cool;
+ state.attackTimer=state.cooldownOverride>0?state.cooldownOverride:c.cool;
  sfx(c.line?'whip':'slash');
  if(state.selected==='archer'){
   const { target, isSnakeFood }=pickRangedTarget();
