@@ -1,13 +1,13 @@
-import { state } from "./state.js?v=99";
-import { classes, MAP } from "./config.js?v=99";
-import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=99";
-import { damageSmallSnake } from "./bosses/snake.js?v=99";
-import { damageMiniPlant } from "./bosses/plant.js?v=99";
-import { getInput } from "./input.js?v=99";
-import { showGameMessage } from "./ui.js?v=99";
-import { sfx } from "./audio.js?v=99";
-import { pointSegmentDistance, rayMapLength } from "./utils.js?v=99";
-import { morphAttack } from "./morph.js?v=99";
+import { state } from "./state.js?v=100";
+import { classes, MAP } from "./config.js?v=100";
+import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=100";
+import { damageSmallSnake } from "./bosses/snake.js?v=100";
+import { damageMiniPlant } from "./bosses/plant.js?v=100";
+import { getInput } from "./input.js?v=100";
+import { showGameMessage } from "./ui.js?v=100";
+import { sfx } from "./audio.js?v=100";
+import { pointSegmentDistance, rayMapLength } from "./utils.js?v=100";
+import { morphAttack } from "./morph.js?v=100";
 
 function pickRangedTarget(){
  let target=null,dist=Infinity,isSnakeFood=false,isMini=false;
@@ -97,7 +97,13 @@ export function attack(){
   const tx=state.player.x+Math.cos(state.player.angle)*95;
   const ty=state.player.y+Math.sin(state.player.angle)*95;
   sfx('sling');
-  state.earthFX.push({kind:'stomp',x:tx,y:ty,a:state.player.angle,L:620,warn:.9,active:2.2,t:0,hitT:0,playerCast:true,dmg:c.damage});
+  /* Hugo #100: das ZIEL wird in der Wurzel gespeichert — NUR der Gegner, den
+     der Spieler getroffen hat, kriegt Schaden (kleine Schlange, Mini-Pflanze,
+     Turm oder Boss) bzw. wird verlangsamt (Boss). Kein Kollateral-Schaden auf
+     alles andere, was die lange Wurzel zufaellig beruehrt! */
+  const tgtIsBoss=pick.target&&state.bosses.some(b=>b===pick.target);
+  const tgtKind=pick.isSnakeFood?'food':pick.isMini?'mini':(!tgtIsBoss&&pick.target&&pick.target.id!=null&&pick.target.hp!=null)?'tower':tgtIsBoss?'boss':null;
+  state.earthFX.push({kind:'stomp',x:tx,y:ty,a:state.player.angle,L:620,warn:.9,active:2.2,t:0,hitT:0,playerCast:true,dmg:c.damage,tgt:pick.target,tgtKind});
   state.effects.push({type:'weapon',x:state.player.x,y:state.player.y,angle:state.player.angle,life:.22,weapon:'staff'});
   state.attackTimer=state.cooldownOverride>0?state.cooldownOverride:c.cool;
   showGameMessage('WURZEL-BAUM!',.8);

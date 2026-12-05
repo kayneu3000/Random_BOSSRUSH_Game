@@ -1,10 +1,10 @@
-import { state } from "./state.js?v=99";
-import { createSlime } from "./bosses/slime.js?v=99";
-import { exhaustDragon } from "./bosses/dragon.js?v=99";
-import { exhaustShadow } from "./bosses/shadow.js?v=99";
-import { endGame, showGameMessage } from "./ui.js?v=99";
-import { $ } from "./utils.js?v=99";
-import { netClientDamage } from "./net.js?v=99";
+import { state } from "./state.js?v=100";
+import { createSlime } from "./bosses/slime.js?v=100";
+import { exhaustDragon } from "./bosses/dragon.js?v=100";
+import { exhaustShadow } from "./bosses/shadow.js?v=100";
+import { endGame, showGameMessage } from "./ui.js?v=100";
+import { $ } from "./utils.js?v=100";
+import { netClientDamage } from "./net.js?v=100";
 
 export function createHealerSlimes(){
  for(let i=0;i<2;i++)state.companions.push({x:state.player.x+(i===0?-55:55),y:state.player.y+35,r:20,hp:Infinity,maxHp:Infinity,side:i===0?-1:1,attackCooldown:2,wobble:Math.random()*6.28,type:'healerCompanion'})
@@ -61,7 +61,7 @@ export function particle(x,y,color,size){
  state.particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.4+Math.random()*.6,max:.8,color,size})
 }
 
-import { sfx } from "./audio.js?v=99";
+import { sfx } from "./audio.js?v=100";
 
 export function damageBoss(b,amount,ignoreGuard){
  if(!b.alive)return;
