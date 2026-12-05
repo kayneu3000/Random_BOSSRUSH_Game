@@ -2185,7 +2185,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95)/.test(html), 'Build-Marker 70-84');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96)/.test(html), 'Build-Marker 70-84');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2220,7 +2220,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 95'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 96'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2467,7 +2467,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 95'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 96'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3018,7 +3018,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 95'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 96'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3099,7 +3099,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 95'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 96'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3258,7 +3258,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 95'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 96'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -3841,4 +3841,26 @@ test('KEIN GESICHT (Hugo #95): Riesenwurzel-Gabel ohne grüne Knospen (Augen), S
   g0.t = g0.warn + .3;
   draw();
   assert.equal(document.getElementById('canvas').getContext('2d').__stackDepth, 0, 'Canvas-Stack leer (Gabel-Spitze ohne Gesicht)');
+});
+/* ===== HUGO #96: DRACHE-OHNE-GESICHT — auch der ERDDRACHE selbst sieht nicht mehr aus wie ein Gesicht ===== */
+test('DRACHE-OHNE-GESICHT (Hugo #96): Erddrache ohne leuchtendes Auge, keine runden Augen-Punkte, Blätter spitze Ellipsen', async () => {
+  const { readFileSync } = await import('node:fs');
+  const render = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  /* das leuchtende gelb-gruene Auge ist KOMPLETT weg (Ast-Loch stattdessen) */
+  assert.ok(!render.includes("ctx.shadowColor='#9dff3f'"), 'leuchtendes Drachen-Auge entfernt');
+  assert.ok(render.includes('KEIN AUGE mehr'), 'Kommentar: Auge entfernt, Ast-Loch stattdessen');
+  /* die runden Kronen-Kreise im Bogen (Augen-/Mund-Eindruck) sind weg */
+  assert.ok(!render.includes('ctx.arc(px,py-Math.sin(b.wobble+k)*3,r*.14'), 'keine runden Kronen-Kreise mehr');
+  assert.ok(render.includes('BLAETTER auf dem Ruecken (Hugo #96)'), 'spitze, verschobene Blatt-Ellipsen stattdessen');
+  /* der gruene Punkt an der Horn-Spitze ist jetzt ein Blatt */
+  assert.ok(!render.includes("ctx.arc(r*.78,-r*.72,4,"), 'kein runder Punkt an der Horn-Spitze');
+  /* draw des Erddrachen laeuft ohne Crash (Schild + verwundbar + Auge-los) */
+  earthStart();
+  const b = state.bosses.find(x => x.type === 'earthDragon');
+  b.shield = 120;
+  draw();
+  assert.equal(document.getElementById('canvas').getContext('2d').__stackDepth, 0, 'Canvas-Stack leer (Erddrache mit Schild)');
+  b.shield = 0; b.earthVulnerable = true;
+  draw();
+  assert.equal(document.getElementById('canvas').getContext('2d').__stackDepth, 0, 'Canvas-Stack leer (Erddrache verwundbar)');
 });
