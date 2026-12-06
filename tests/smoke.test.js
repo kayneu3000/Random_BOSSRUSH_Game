@@ -2185,7 +2185,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100)/.test(html), 'Build-Marker 70-84');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101)/.test(html), 'Build-Marker 70-84');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2220,7 +2220,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 100'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 101'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2467,7 +2467,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 100'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 101'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3018,7 +3018,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 100'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 101'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3099,7 +3099,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 100'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 101'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3258,7 +3258,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 100'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 101'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -3510,8 +3510,10 @@ test('ONLINE-FIX #88: Raum-Topic wird bei RECONNECT neu abonniert (Tuerme/Exhaus
   ws.open();
   state.online.role = 'host'; state.online.phase = 'playing';
   state.online.roomId = N.roomIdFor('aaaaaa', 'zzzzzz');
-  /* WebSocket stirbt mitten im Kampf -> onclose triggert Reconnect */
+  /* WebSocket stirbt mitten im Kampf -> onclose rotiert den Broker und
+     verbindet neu (Hugo #101: nach 1200ms-Pause) */
   ws.onclose();
+  await new Promise(r => setTimeout(r, 1400));
   const ws2 = FakeWS.instances[FakeWS.instances.length - 1];
   assert.ok(ws2 && ws2 !== ws, 'Reconnect laeuft (naechster Broker)');
   ws2.open();
@@ -4018,4 +4020,62 @@ test('WURZELBAENDIGER (Hugo #100): NUR der Gegner, den ich getroffen hab, kriegt
   assert.equal(fremd.hp, 500, 'Fremder Boss AUF der Wurzel: KEIN Kollateral-Schaden');
   assert.ok(!fremd.slowT, 'Fremder Boss: NICHT verlangsamt');
   assert.ok(b.slowT > 0, 'Das ANVISIERTE Ziel (Erddrache) ist verlangsamt');
+});
+
+/* ===== HUGO #101: ONLINE-BROWSER-FIX — 5 Broker + Rotation + Keepalive-PING + Connect-Timeout + Sticky-Broker ===== */
+test('ONLINE #101: 5 Broker-Fallbacks (Firefox/Safari/Chrome erreichen mindestens einen)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const N = await import(vv('../js/net.js'));
+  assert.ok(N.NET_BROKERS.length >= 5, 'mindestens 5 Broker (vorher: 2 — beide blockiert = NIE Verbindung)');
+  assert.ok(N.NET_BROKERS.some(u => u.includes('hivemq.com')), 'HiveMQ-Public-Broker als Fallback');
+  assert.ok(N.NET_BROKERS.some(u => u.includes('mosquitto.org')), 'Mosquitto-Public-Broker als Fallback');
+  const src = readFileSync(new URL('../js/net.js', import.meta.url), 'utf8');
+  assert.ok(src.includes("new WebSocket(NET_BROKERS[brokerIdx], 'mqtt')"), "Subprotokoll 'mqtt' bleibt");
+  assert.ok(src.includes('brokerIdx = okBroker'), 'Start beim Broker, der ZULETZT funktioniert hat (sticky)');
+});
+
+test('ONLINE #101: MQTT-PING (Keepalive) wird JEDE 25s gesendet — Verbindung stirbt nicht mehr in der Lobby/Vote-Phase', async () => {
+  const { readFileSync } = await import('node:fs');
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.online.id = 'aaaaaa';
+  N.startOnline('slime');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  /* Keepalive manuell anstossen geht nicht (setInterval) — aber wir koennen
+     den PING-Bytes direkt pruefen + dass onopen sie plant */
+  assert.deepEqual(Array.from(N.mqttEncodePing()), [192, 0], 'PINGREQ-Bytes korrekt');
+  const src = readFileSync(new URL('../js/net.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('mqttEncodePing()) }, 25000'), 'PING-Interval 25s im onopen (vorher: NIE PING -> Broker kickt nach ~90s Funkstille)');
+  assert.ok(src.includes('okBroker = brokerIdx'), 'erfolgreicher Broker wird gemerkt');
+  N.stopOnline();
+});
+
+test('ONLINE #101: Broker-ROTATION auch im Nur-Empfangs-Modus + CONNECT-TIMEOUT (haengende Broker)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.online.id = 'aaaaaa';
+  /* Nur-Empfang (Einladungen hoeren) — vorher: reconnect IMMER an Broker 0,
+     war der blockiert, kam der Computer NIE rein */
+  const savedUser = state.user;
+  state.user = { name: 'HUGOTEST' };
+  N.stopOnline(); /* falls ein frueherer Test ein offenes ws hinterliess */
+  N.netListenForInvites();
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  ws.onclose();
+  await new Promise(r => setTimeout(r, 1400));
+  const ws2 = FakeWS.instances[FakeWS.instances.length - 1];
+  assert.ok(ws2 && ws2 !== ws, 'Nur-Empfang rotiert jetzt AUCH zum naechsten Broker');
+  assert.notEqual(ws2.url, ws.url, 'anderer Broker als beim ersten Versuch');
+  const idx1 = N.NET_BROKERS.indexOf(ws.url), idx2 = N.NET_BROKERS.indexOf(ws2.url);
+  assert.equal(idx2, (idx1 + 1) % N.NET_BROKERS.length, 'exakt der NAECHSTE Broker in der Liste');
+  const src = readFileSync(new URL('../js/net.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('}, 7000)'), 'CONNECT-TIMEOUT 7s (haengende Broker blockieren nicht mehr ewig)');
+  assert.ok(src.includes('instanceof Blob'), 'Blob-defensiver Empfang (Browser-Unterschiede)');
+  N.stopOnline();
+  state.user = savedUser;
 });
