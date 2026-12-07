@@ -1,13 +1,13 @@
-import { state } from "./state.js?v=101";
-import { classes, MAP } from "./config.js?v=101";
-import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=101";
-import { damageSmallSnake } from "./bosses/snake.js?v=101";
-import { damageMiniPlant } from "./bosses/plant.js?v=101";
-import { getInput } from "./input.js?v=101";
-import { showGameMessage } from "./ui.js?v=101";
-import { sfx } from "./audio.js?v=101";
-import { pointSegmentDistance, rayMapLength } from "./utils.js?v=101";
-import { morphAttack } from "./morph.js?v=101";
+import { state } from "./state.js?v=102";
+import { classes, MAP } from "./config.js?v=102";
+import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=102";
+import { damageSmallSnake } from "./bosses/snake.js?v=102";
+import { damageMiniPlant } from "./bosses/plant.js?v=102";
+import { getInput } from "./input.js?v=102";
+import { showGameMessage } from "./ui.js?v=102";
+import { sfx } from "./audio.js?v=102";
+import { pointSegmentDistance, rayMapLength } from "./utils.js?v=102";
+import { morphAttack } from "./morph.js?v=102";
 
 function pickRangedTarget(){
  let target=null,dist=Infinity,isSnakeFood=false,isMini=false;
@@ -86,24 +86,18 @@ export function attack(){
      — der 4s-Cooldown wurde NIE gesetzt (Endlos-Spam). Jetzt wie bei allen
      anderen Klassen: check + set. */
   if(state.attackTimer>0)return;
-  const pick=pickRangedTarget();
-  /* Hugo #99: der WURZEL-BAUM spriesst DIREKT VOR DEM SPIELER aus (nicht mehr
-     beim Boss). Geguckt wird trotzdem zum Boss (falls eins da ist), aber die
-     Wurzel kommt aus dem Stab — ca. 95px vor dem Spieler in Blickrichtung.
-     Die Wurzel ist 620px lang: ein Boss bis ca. 700px Entfernung beruehrt sie
-     trotzdem und nimmt Schaden + wird VERLANGSAMT. */
-  if(pick.target){state.player.angle=Math.atan2(pick.target.y-state.player.y,pick.target.x-state.player.x)}
+  /* Hugo #102: KEIN Auto-Ziel mehr — die Wurzel spriesst WIRKLICH NUR in die
+     Richtung, in die der Spieler GUCKT (state.player.angle). Und Hugo #101:
+     "ich kann mit der neuen klasse, den tuermen kein schaden machen" — das
+     Auto-Ziel hatte fast nie den Turm gewaehlt, wenn ein anderer Gegner
+     naeher war. Jetzt trifft die Wurzel einfach DAS, was sie beruehrt
+     (Turm, kleine Schlange, Mini-Pflanze oder Boss — das naechste zuerst,
+     nur EIN Gegner pro Angriff; siehe updateEarthFX playerCast). */
   state.player.weaponAngle=state.player.angle;
   const tx=state.player.x+Math.cos(state.player.angle)*95;
   const ty=state.player.y+Math.sin(state.player.angle)*95;
   sfx('sling');
-  /* Hugo #100: das ZIEL wird in der Wurzel gespeichert — NUR der Gegner, den
-     der Spieler getroffen hat, kriegt Schaden (kleine Schlange, Mini-Pflanze,
-     Turm oder Boss) bzw. wird verlangsamt (Boss). Kein Kollateral-Schaden auf
-     alles andere, was die lange Wurzel zufaellig beruehrt! */
-  const tgtIsBoss=pick.target&&state.bosses.some(b=>b===pick.target);
-  const tgtKind=pick.isSnakeFood?'food':pick.isMini?'mini':(!tgtIsBoss&&pick.target&&pick.target.id!=null&&pick.target.hp!=null)?'tower':tgtIsBoss?'boss':null;
-  state.earthFX.push({kind:'stomp',x:tx,y:ty,a:state.player.angle,L:620,warn:.9,active:2.2,t:0,hitT:0,playerCast:true,dmg:c.damage,tgt:pick.target,tgtKind});
+  state.earthFX.push({kind:'stomp',x:tx,y:ty,a:state.player.angle,L:620,warn:.9,active:2.2,t:0,hitT:0,playerCast:true,dmg:c.damage});
   state.effects.push({type:'weapon',x:state.player.x,y:state.player.y,angle:state.player.angle,life:.22,weapon:'staff'});
   state.attackTimer=state.cooldownOverride>0?state.cooldownOverride:c.cool;
   showGameMessage('WURZEL-BAUM!',.8);

@@ -2185,7 +2185,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101)/.test(html), 'Build-Marker 70-84');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102)/.test(html), 'Build-Marker 70-84');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2220,7 +2220,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 101'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 102'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2467,7 +2467,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 101'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 102'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3018,7 +3018,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 101'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 102'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3099,7 +3099,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 101'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 102'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3258,7 +3258,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 101'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 102'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -3975,51 +3975,68 @@ test('WURZELBAENDIGER (Hugo #99): WURZEL-BAUM erscheint direkt VOR dem Spieler (
   assert.equal(fx.dmg, 100, 'weiterhin 100 Schaden');
   const { readFileSync } = await import('node:fs');
   const combatSrc = readFileSync(new URL('../js/combat.js', import.meta.url), 'utf8');
-  assert.ok(combatSrc.includes('DIREKT VOR DEM SPIELER'), '#99-Kommentar im Quellcode');
+  assert.ok(combatSrc.includes('Math.cos(state.player.angle)*95'), '#99-Kommentar/Code im Quelltext: Spriss-Punkt 95px in BLICKRICHTUNG');
 });
 
-/* ===== HUGO #100: WURZEL-BAUM trifft NUR das Ziel — kleine Schlangen sind treffenbar, kein Kollateral-Schaden/Slow ===== */
+/* ===== HUGO #100/#102: WURZEL-BAUM trifft nur das Beruehrte — kleine Schlangen treffenbar, Tuerme treffenbar, kein Kollateral ===== */
 test('WURZELBAENDIGER (Hugo #100): kleine Schlangen sind TREFFBAR (vorher unmoeglich bei Snake)', async () => {
-  const snakeMod = await import(vv('../js/bosses/snake.js'));
   earthStart();
   state.selected = 'rootbinder';
-  state.selectedBoss = 'earthDragon';
-  /* kleine Schlange direkt vor dem Spieler */
-  state.smallSnakes = [{ x: state.player.x + 60, y: state.player.y, r: 20, hp: 60, maxHp: 60, wobble: 0, dir: 0, turnTimer: 1, destroyed: false }];
+  /* Spieler guckt nach rechts; kleine Schlange GENAU in Blickrichtung */
+  state.player.x = 400; state.player.y = 400; state.player.angle = 0;
+  state.smallSnakes = [{ x: 620, y: 400, r: 20, hp: 60, maxHp: 60, wobble: 0, dir: 0, turnTimer: 1, destroyed: false }];
+  const b = state.bosses.find(x => x.type === 'earthDragon');
+  b.x = 200; b.y = 150; b.earthVulnerable = true; b.slowT = 0; /* BOSS seitlich-hinten: darf NICHTs abbekommen */
   state.earthFX = []; state.effects = []; state.cooldownOverride = 0; state.attackTimer = 0;
   const { attack } = await import(vv('../js/combat.js'));
   attack();
   const fx = state.earthFX.find(f => f.playerCast);
   assert.ok(fx, 'WURZEL-BAUM gespawnt');
-  assert.equal(fx.tgtKind, 'food', 'Ziel-Typ kleine Schlange erkannt');
+  assert.equal(fx.tgt, undefined, 'KEIN Auto-Ziel mehr (Hugo #102: nur Blickrichtung)');
   const { updateEarthFX } = await import(vv('../js/bosses/earthDragon.js'));
   for (let i = 0; i < 240; i++) updateEarthFX(1 / 60);
   assert.ok(state.smallSnakes[0].hp <= 0 || state.smallSnakes[0].destroyed, 'kleine Schlange hat Schaden genommen (vorher: GAR NICHTS passiert)');
+  assert.ok(!b.slowT, 'Boss seitlich-hinten: NICHT verlangsamt (nur Blickrichtung)');
 });
 
-test('WURZELBAENDIGER (Hugo #100): NUR der Gegner, den ich getroffen hab, kriegt Schaden + VERLANGSAMUNG', async () => {
+test('WURZELBAENDIGER (Hugo #102): TUERME sind treffenbar, wenn man sie ANGUCKT (kein Auto-Ziel mehr)', async () => {
   earthStart();
   state.selected = 'rootbinder';
+  state.player.x = 400; state.player.y = 400; state.player.angle = 0;
+  state.infernoTowers = [{ id: 0, kind: 'earth', x: 700, y: 400, r: 38, hp: 300, maxHp: 300, destroyed: false, earth: true, eyeOn: true, beamTimer: 0, hitCooldown: 0, wobble: 0 }];
   const b = state.bosses.find(x => x.type === 'earthDragon');
-  b.earthVulnerable = true; b.slowT = 0;
-  /* zweiter Boss, der AUF der Wurzel liegt — aber NICHT anvisiert.
-     WICHTIG: erst NACH dem Angriff ins Feld (sonst waere er der naechste
-     Ziel und wuerde selbst anvisiert). */
-  const fremd = { id: 9999, type: 'slime', x: -9999, y: -9999, r: 30, hp: 500, maxHp: 500, alive: true, flash: 0, slowT: 0, wobble: 0, tier: 1 };
+  b.x = 100; b.y = 400; b.earthVulnerable = true; b.slowT = 0; /* HINTER dem Spieler */
   state.earthFX = []; state.effects = []; state.cooldownOverride = 0; state.attackTimer = 0;
   const { attack } = await import(vv('../js/combat.js'));
   const { updateEarthFX } = await import(vv('../js/bosses/earthDragon.js'));
-  /* 1. Angriff zielt auf den ERDDRACHEN — der Fremde liegt danach auf der Wurzel */
   attack();
-  const fx = state.earthFX.find(f => f.playerCast);
-  assert.equal(fx.tgtKind, 'boss', 'Boss-Ziel erkannt');
-  assert.ok(fx.tgt && fx.tgt.type === 'earthDragon', 'Erddrache ist das Ziel');
-  state.bosses.push(fremd);
-  fremd.x = fx.x + 30; fremd.y = fx.y; /* mitten auf der Wurzel */
+  const hp0 = state.infernoTowers[0].hp, bhp0 = b.hp;
   for (let i = 0; i < 240; i++) updateEarthFX(1 / 60);
-  assert.equal(fremd.hp, 500, 'Fremder Boss AUF der Wurzel: KEIN Kollateral-Schaden');
-  assert.ok(!fremd.slowT, 'Fremder Boss: NICHT verlangsamt');
-  assert.ok(b.slowT > 0, 'Das ANVISIERTE Ziel (Erddrache) ist verlangsamt');
+  assert.ok(state.infernoTowers[0].hp < hp0 || state.infernoTowers[0].destroyed, 'Turm nimmt Schaden (Hugo #102: vorher knapp nie getroffen)');
+  assert.equal(b.hp, bhp0, 'Boss HINTER mir: kein Schaden');
+  assert.ok(!b.slowT, 'Boss HINTER mir: nicht verlangsamt');
+  const { readFileSync } = await import('node:fs');
+  const combatSrc = readFileSync(new URL('../js/combat.js', import.meta.url), 'utf8');
+  assert.ok(combatSrc.includes('KEIN Auto-Ziel'), '#102-Kommentar im Quellcode');
+});
+
+test('WURZELBAENDIGER (Hugo #100/#102): NUR das ERSTE beruehrte Ziel kriegt Schaden + VERLANGSAMUNG', async () => {
+  earthStart();
+  state.selected = 'rootbinder';
+  state.player.x = 400; state.player.y = 400; state.player.angle = 0;
+  const nah = { id: 9998, type: 'slime', x: 650, y: 400, r: 30, hp: 500, maxHp: 500, alive: true, flash: 0, slowT: 0, wobble: 0, tier: 1 };
+  const fern = { id: 9999, type: 'slime', x: 950, y: 400, r: 30, hp: 500, maxHp: 500, alive: true, flash: 0, slowT: 0, wobble: 0, tier: 1 };
+  state.bosses = state.bosses.filter(x => x.type !== 'earthDragon'); /* nur die 2 Slimes in der Blicklinie */
+  state.bosses.push(nah, fern);
+  state.earthFX = []; state.effects = []; state.cooldownOverride = 0; state.attackTimer = 0;
+  const { attack } = await import(vv('../js/combat.js'));
+  const { updateEarthFX } = await import(vv('../js/bosses/earthDragon.js'));
+  attack();
+  for (let i = 0; i < 240; i++) updateEarthFX(1 / 60);
+  assert.ok(nah.hp < 500 || !nah.alive, 'der NAEHere Gegner in Blickrichtung wird getroffen');
+  assert.ok(nah.slowT > 0, 'der Getroffene wird verlangsamt');
+  assert.equal(fern.hp, 500, 'der Weitere HINTER ihm: kein Schaden (nur EIN Gegner pro Angriff)');
+  assert.ok(!fern.slowT, 'der Weitere: nicht verlangsamt');
 });
 
 /* ===== HUGO #101: ONLINE-BROWSER-FIX — 5 Broker + Rotation + Keepalive-PING + Connect-Timeout + Sticky-Broker ===== */

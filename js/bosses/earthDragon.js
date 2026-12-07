@@ -21,14 +21,14 @@
                           + 5s eingefroren (kein Angriff, kein Dash!)
      8. RIESENWURZEL    — eine riesige FETTE Wurzel (KEIN Kopf!) waechst aus
                           dem Boden und schlaegt nach dir (schleudert weg) */
-import { state } from "../state.js?v=101";
-import { MAP, EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } from "../config.js?v=101";
-import { damagePlayer, damageBoss, damageTower, duelTargetOf, particle } from "../entities.js?v=101";
-import { damageSmallSnake } from "./snake.js?v=101";
-import { damageMiniPlant } from "./plant.js?v=101";
-import { showGameMessage } from "../ui.js?v=101";
-import { sfx } from "../audio.js?v=101";
-import { pointSegmentDistance } from "../utils.js?v=101";
+import { state } from "../state.js?v=102";
+import { MAP, EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } from "../config.js?v=102";
+import { damagePlayer, damageBoss, damageTower, duelTargetOf, particle } from "../entities.js?v=102";
+import { damageSmallSnake } from "./snake.js?v=102";
+import { damageMiniPlant } from "./plant.js?v=102";
+import { showGameMessage } from "../ui.js?v=102";
+import { sfx } from "../audio.js?v=102";
+import { pointSegmentDistance } from "../utils.js?v=102";
 
 export function createEarthDragon(x, y) {
  state.bosses.push({
@@ -306,40 +306,26 @@ export function updateEarthFX(dt) {
        den BOSS: 100 Schaden + VERLANGSAMUNG (slowT: Bewegung + Cooldowns).
        Der Spieler selbst friert NICHT an seiner eigenen Wurzel. */
     if (f.t > f.warn * .35 && f.t < f.warn + f.active && f.hitT <= 0) {
-     /* (Hugo #100) NUR der Gegner, auf den gezielt wurde, kriegt die Wirkung:
-        kleine Schlange -> Schaden, Mini-Pflanze -> Schaden, Turm -> Schaden,
-        Boss -> Schaden + VERLANGSAMUNG. Andere Bosse, die zufaellig die lange
-        Wurzel beruehren, kriegen GAR NICHTS (kein Kollateral-Schaden/Slow). */
-     const segHit = (x, y, r) => segs.some(g => pointSegmentDistance(x, y, g.x1, g.y1, g.x2, g.y2) < g.w * .7 + r);
-     if (f.tgtKind === 'food' && f.tgt && !f.tgt.destroyed) {
-      /* KLEINE SCHLANGEN sind jetzt treffenbar (Hugo: "ich kann den mini
-         schlangen kein schaden bei snake machen") */
-      if (segHit(f.tgt.x, f.tgt.y, f.tgt.r)) {
-       damageSmallSnake(f.tgt, f.dmg || 100); f.hitT = 1.5;
-       for (let q = 0; q < 12; q++) particle(f.tgt.x, f.tgt.y, '#4a7a2a', 3 + Math.random() * 3);
-      }
-     } else if (f.tgtKind === 'mini' && f.tgt) {
-      if (segHit(f.tgt.x, f.tgt.y, f.tgt.r)) {
-       damageMiniPlant(f.tgt, f.dmg || 100); f.hitT = 1.5;
-       for (let q = 0; q < 12; q++) particle(f.tgt.x, f.tgt.y, '#4a7a2a', 3 + Math.random() * 3);
-      }
-     } else if (f.tgtKind === 'tower' && f.tgt && !f.tgt.destroyed) {
-      if (segHit(f.tgt.x, f.tgt.y, f.tgt.r)) {
-       damageTower(f.tgt, f.dmg || 100); f.hitT = 1.5;
-       for (let q = 0; q < 12; q++) particle(f.tgt.x, f.tgt.y, '#4a7a2a', 3 + Math.random() * 3);
-      }
-     } else {
-      for (const b of state.bosses) {
-       if (!b.alive) continue;
-       if (f.tgt && b !== f.tgt) continue; /* NUR das anvisierte Ziel (Hugo #100) */
-       if (segHit(b.x, b.y, b.r)) {
-        damageBoss(b, f.dmg || 100); b.slowT = 4; sfx('sling');
-        showGameMessage('BOSS VERLANGSAMT!', .9);
-        f.hitT = 1.5;
-        for (let q = 0; q < 12; q++) particle(b.x, b.y, '#4a7a2a', 3 + Math.random() * 3);
-        break
-       }
-      }
+     /* (Hugo #102) Die Wurzel spriesst NUR in BLICKRICHTUNG aus (kein Auto-Ziel
+        mehr) und trifft das ERSTE Gegner-Stueck, das sie beruehrt — gemessen am
+        Abstand zum Spries-Punkt: kleine Schlange, Mini-Pflanze, TURM (Hugo:
+        "ich kann mit der neuen klasse, den tuermen kein schaden machen" — das
+        Auto-Ziel hatte fast nie den Turm gewaehlt!) oder Boss. Nur EIN Gegner
+        pro Angriff — alles andere bleibt unberuehrt (kein Kollateral). */
+     const segHit = (x, y, r) => { let bd = Infinity; for (const g of segs) { const d = pointSegmentDistance(x, y, g.x1, g.y1, g.x2, g.y2); if (d < g.w * .7 + r && d < bd) bd = d } return bd };
+     let best = null, bestKind = null, bestD = Infinity;
+     const consider = (o, kind, r) => { const d = segHit(o.x, o.y, r); if (d < Infinity) { const dd = Math.hypot(o.x - f.x, o.y - f.y); if (dd < bestD) { bestD = dd; best = o; bestKind = kind } } };
+     for (const a of state.smallSnakes) { if (a.destroyed) continue; consider(a, 'food', a.r) }
+     for (const a of state.miniPlants) { if (a.dead) continue; consider(a, 'mini', a.r) }
+     for (const t of state.infernoTowers) { if (t.destroyed) continue; consider(t, 'tower', t.r) }
+     for (const b of state.bosses) { if (!b.alive || b.hidden) continue; consider(b, 'boss', b.r) }
+     if (best) {
+      if (bestKind === 'food') damageSmallSnake(best, f.dmg || 100);
+      else if (bestKind === 'mini') damageMiniPlant(best, f.dmg || 100);
+      else if (bestKind === 'tower') damageTower(best, f.dmg || 100);
+      else { damageBoss(best, f.dmg || 100); best.slowT = 4; sfx('sling'); showGameMessage('BOSS VERLANGSAMT!', .9) }
+      f.hitT = 1.5;
+      for (let q = 0; q < 12; q++) particle(best.x, best.y, '#4a7a2a', 3 + Math.random() * 3);
      }
     }
    } else if (f.t > f.warn * .35 && f.t < f.warn + f.active && f.hitT <= 0) {
