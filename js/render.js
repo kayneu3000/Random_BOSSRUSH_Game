@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=106";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=106";
-import { ctx, canvas } from "./canvas.js?v=106";
-import { rayMapLength } from "./utils.js?v=106";
-import { headRadiusOf } from "./bosses/snake.js?v=106";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=106";
+import { state } from "./state.js?v=107";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=107";
+import { ctx, canvas } from "./canvas.js?v=107";
+import { rayMapLength } from "./utils.js?v=107";
+import { headRadiusOf } from "./bosses/snake.js?v=107";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=107";
 
 function drawBackground(){
  const s=state;
@@ -1557,6 +1557,9 @@ export function draw(){
    ctx.setLineDash([]);ctx.restore()}
  }});
  safeDraw('sg-ueberreste',()=>{for(const r of (s.sgRemains||[]))if(r.alive)drawSgRemains(r)});
+ safeDraw('gslimes',()=>{for(const g of (s.gSlimes||[])){if(!g.alive)continue;
+  ctx.save();ctx.fillStyle='#7dff3f2e';ctx.beginPath();ctx.ellipse(g.x,g.y+g.r*.5,g.r*1.15,g.r*.42,0,0,Math.PI*2);ctx.fill();ctx.restore();
+  if(g.big)drawSgBig(g);else drawSgMinion(g)}}); /* GENERAL-Klasse (Hugo #107): eigene Schleime (grüner Boden-Ring) */
  safeDraw('ranken',()=>{for(const v of s.vineSweeps){
   if(v.delay>0){
    /* VORWARNUNG (Hugo #50): blinkende Ziel-Linien zeigen, WO die Ranken zuschlagen */

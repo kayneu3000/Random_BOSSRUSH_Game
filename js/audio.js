@@ -1,4 +1,4 @@
-import { state } from "./state.js?v=106";
+import { state } from "./state.js?v=107";
 
 /* KLANG (Hugo-Update): prozedurale Musik + Geraeusche — komplett per
    WebAudio synthetisiert, keine Sound-Dateien. Startet bewusst erst beim
@@ -135,10 +135,10 @@ export const THEMES = {
            bpm: 100, root: 65.41, kick: [1,0,0,0, 0,0,1,0, 1,0,0,0, 1,0,1,0], hat: [0,0,1,0, 0,0,0,1, 0,0,1,0, 0,0,1,1],
            bass: [0,0,0,0, -2,0,-2,0, -4,0,-4,-2, -5,0,-7,-5], mel: [12,OFF,10,12, 15,OFF,12,10, 8,OFF,10,8, 7,10,12,OFF],
            bassWave: 'sawtooth', melWave: 'triangle', melDouble: true },
- slimeGeneral: { /* SLIME-GENERAL (Hugo #104): eisig-dunkel-tuerkiser Wikinger-Groove —
-              112 BPM, tiefes D2, eiskalter Moll-Bass + Square-Lead wie ein Hornruf */
-           bpm: 112, root: 73.42, kick: [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,1,0,0], hat: [0,0,1,0, 0,1,0,0, 0,0,1,0, 0,1,1,0],
-           bass: [0,0,-2,0, 0,0,-2,0, -4,0,-5,0, -7,0,-5,-2], mel: [12,OFF,15,12, 19,OFF,15,12, 10,OFF,8,10, 7,10,12,OFF],
+ slimeGeneral: { /* SLIME-GENERAL (Hugo #107, NEU): Wikinger-Kriegshymne — 122 BPM,
+              tiefes A1, treibender Kriegs-Trommel-Groove + doppelter Square-Horn-Lead */
+           bpm: 122, root: 55.0, kick: [1,0,0,1, 0,0,1,0, 1,0,0,1, 0,1,1,0], hat: [0,1,0,1, 0,1,1,0, 0,1,0,1, 1,0,1,1],
+           bass: [0,0,0,-2, 0,0,-2,0, -3,0,-3,-5, -7,-5,-2,0], mel: [12,15,12,10, 12,19,15,12, 10,12,15,19, 22,19,15,12],
            bassWave: 'sawtooth', melWave: 'square', melDouble: true }
 };
 

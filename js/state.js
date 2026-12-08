@@ -1,7 +1,10 @@
 export const state = {
  selected: 'faust',
  selectedBoss: 'shadow',
- unlocks: { healer: false, ember: false, gunner: false, whip: false, sauger: false, snakeGame: false, parkour: false },
+ unlocks: { healer: false, ember: false, gunner: false, whip: false, sauger: false, rootbinder: false, general: false, snakeGame: false, parkour: false },
+
+ gSlimes: [], /* GENERAL-Klasse (Hugo #107): eigene beschworene Schleime */
+ gFlingWeapon: 'pistol', gSummonCd: 0, gHealCd: 0,
 
  player: null,
  bosses: [],

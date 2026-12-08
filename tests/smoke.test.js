@@ -2185,7 +2185,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106)/.test(html), 'Build-Marker 70-106');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107)/.test(html), 'Build-Marker 70-107');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2220,7 +2220,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 106'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 107'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2467,7 +2467,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 106'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 107'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3018,7 +3018,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 106'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 107'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3099,7 +3099,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 106'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 107'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3258,7 +3258,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 106'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 107'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -4266,6 +4266,55 @@ test('SLIME-GENERAL (Hugo #106): Fusion erst bei kompletter Stufe + startGame-Re
   startGame();
   assert.equal(state.sgRemains.length, 0, 'startGame setzt sgRemains zurueck (Hugo #106)');
   state.selectedBoss = saved.boss; state.selected = saved.sel;
+});
+
+test('GENERAL-Klasse (Hugo #107): Summon-Limit 8 Slots, 10s Cooldown, Fling-Schaden (Sniper 60/Rakete 80 AoE/Pistole 40/Katapult 0s), Transform zaehlt 2 Slots, Heal', async () => {
+  const G = await import(vv('../js/general.js'));
+  const { G_FLING, G_MAX_SLOTS, G_SUMMON_CD } = await import(vv('../js/config.js'));
+  const { updatePlayerProjectiles } = await import(vv('../js/projectiles.js'));
+  const saved = { g: state.gSlimes, sel: state.selected, player: state.player, bosses: state.bosses, proj: state.projectiles, peace: state.peace, run: state.gameRunning };
+  state.gSlimes = []; state.selected = 'general'; state.gameRunning = true; state.peace = true;
+  state.player = { x: 400, y: 400, r: 17, hp: 200, maxHp: 200, angle: 0 };
+  state.bosses = [{ id: 1, type: 'slime', x: 700, y: 400, r: 76, hp: 1600, maxHp: 1600, alive: true, tier: 0, vx: 0, vy: 0, angle: 0, wait: 9, dash: 0, flash: 0, attackCooldown: 0, wobble: 0 }];
+  state.projectiles = [];
+  try {
+    for (let i = 0; i < 12; i++) G.summonGSlime();
+    assert.equal(state.gSlimes.length, G_MAX_SLOTS, 'max 8 Schleime (Limit)');
+    assert.equal(G.gSlotsUsed(), 8, '8 Slots belegt');
+    /* Transform: 2 Minions -> 1 Grosser (zahlt 2 Slots) */
+    G.transformGSlime();
+    assert.equal(state.gSlimes.filter(g => g.big).length, 1, 'ein Grosser entstanden');
+    assert.equal(G.gSlotsUsed(), 8, 'Grosser zaehlt 2 Slots');
+    /* Fling-Schaden pro Waffe */
+    state.gSlimes = []; G.createGSlime(420, 400, 'sword', false); G.createGSlime(430, 410, 'spear', false); G.createGSlime(440, 420, 'crossbow', false); G.createGSlime(450, 430, 'shield', false);
+    const dmgOf = (w) => { state.projectiles = []; const cd = G.flingGSlime(w); const p = state.projectiles.find(q => q.fling === w); return { dmg: p ? p.damage : null, cd } };
+    assert.equal(dmgOf('sniper').dmg, G_FLING.sniper.dmg, 'Sniper = 60 Schaden');
+    assert.equal(dmgOf('rocket').dmg, 0, 'Rakete macht 0 Direktschaden (AoE kommt beim Aufprall)');
+    assert.equal(dmgOf('pistol').dmg, 40, 'Pistole = 40 wie 1 Gunner-Schuss');
+    assert.equal(dmgOf('catapult').cd, 0, 'Katapult = 0s Cooldown');
+    /* Raketen-AoE: 80 Schaden im Radius */
+    state.projectiles = [{ x: 700, y: 400, vx: 0, vy: 0, r: 12, life: 1, damage: 0, fling: 'rocket' }];
+    updatePlayerProjectiles(0.05);
+    assert.equal(state.bosses[0].hp, 1600 - 80, 'Raketen-Explosion macht 80 AoE-Schaden');
+    /* Heal */
+    G.createGSlime(460, 440, 'sword', false);
+    const g = state.gSlimes[state.gSlimes.length - 1]; G.damageGSlime(g, 30); const hpBefore = g.hp;
+    state.gHealCd = 0; G.healGSlimes();
+    assert.ok(g.hp > hpBefore, 'Heal stellt Schleime wieder her');
+    /* Summon-Cooldown */
+    assert.equal(G_SUMMON_CD, 10, 'alle 10s ein neuer Schleim');
+  } finally {
+    state.gSlimes = saved.g; state.selected = saved.sel; state.player = saved.player; state.bosses = saved.bosses; state.projectiles = saved.proj; state.peace = saved.peace; state.gameRunning = saved.run;
+  }
+});
+
+test('HEALER-UPGRADE (Hugo #107): nach SLIME-GENERAL-Sieg 200 HP + 4 Schleime', async () => {
+  const saved = { sel: state.selected, boss: state.selectedBoss, gen: state.unlocks.general };
+  state.unlocks.general = true; state.selected = 'healer'; state.selectedBoss = 'slime';
+  startGame();
+  assert.equal(state.player.hp, 200, 'Healer-Upgrade: 200 HP');
+  assert.equal(state.companions.length, 4, 'Healer-Upgrade: 4 Schleime, die auf Gegner schießen');
+  state.selected = saved.sel; state.selectedBoss = saved.boss; state.unlocks.general = saved.gen;
 });
 
 test('jeder waehlbare Boss hat eine eigene Musik-Episode (Hugo #103: ERDDRACHE bekam Slime-Fallback)', async () => {

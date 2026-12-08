@@ -1,13 +1,14 @@
-import { state } from "./state.js?v=106";
-import { classes, MAP } from "./config.js?v=106";
-import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=106";
-import { damageSmallSnake } from "./bosses/snake.js?v=106";
-import { damageMiniPlant } from "./bosses/plant.js?v=106";
-import { getInput } from "./input.js?v=106";
-import { showGameMessage } from "./ui.js?v=106";
-import { sfx } from "./audio.js?v=106";
-import { pointSegmentDistance, rayMapLength } from "./utils.js?v=106";
-import { morphAttack } from "./morph.js?v=106";
+import { state } from "./state.js?v=107";
+import { classes, MAP } from "./config.js?v=107";
+import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=107";
+import { damageSmallSnake } from "./bosses/snake.js?v=107";
+import { damageMiniPlant } from "./bosses/plant.js?v=107";
+import { getInput } from "./input.js?v=107";
+import { showGameMessage } from "./ui.js?v=107";
+import { sfx } from "./audio.js?v=107";
+import { pointSegmentDistance, rayMapLength } from "./utils.js?v=107";
+import { morphAttack } from "./morph.js?v=107";
+import { flingGSlime } from "./general.js?v=107";
 
 function pickRangedTarget(){
  let target=null,dist=Infinity,isSnakeFood=false,isMini=false;
@@ -77,6 +78,8 @@ export function attack(){
  }
  if(state.selected==='healer')return;
  if(state.selected==='gunner'){shootGunner();return}
+ /* GENERAL (Hugo #107): Angriff = eigenen Schleim mit gewaehlter Waffe schleudern (Katapult: 0s CD) */
+ if(state.selected==='general'){ state.attackTimer = flingGSlime(state.gFlingWeapon) || 0; return }
  if(state.selected==='rootbinder'){
   /* WURZELBAENDIGER (Hugo #97): EXAKT die STAMPFER-Attacke des Erddrachen —
      eine Wurzel spriesst am Boss als WURZEL-BAUM aus (teilt sich in 2, mal 3).
