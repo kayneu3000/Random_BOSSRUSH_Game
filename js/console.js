@@ -1,17 +1,17 @@
-import { state, banSet, banClear, SUPERADMIN_NAME } from "./state.js?v=111";
-import { netOp, applyOp } from "./net.js?v=111"; /* SUPERADMIN (Hugo #81) */
-import { MAP, classes, SECRET_CLASSES } from "./config.js?v=111";
-import { $ } from "./utils.js?v=111";
-import { showGameMessage } from "./ui.js?v=111";
-import { createSlime } from "./bosses/slime.js?v=111";
-import { createDragon, createTowers } from "./bosses/dragon.js?v=111";
-import { createGunball } from "./bosses/gunball.js?v=111";
-import { createShadow } from "./bosses/shadow.js?v=111";
-import { createSnake } from "./bosses/snake.js?v=111";
-import { createPlant } from "./bosses/plant.js?v=111";
-import { createEarthDragon, createEarthTowers } from "./bosses/earthDragon.js?v=111";
-import { createSlimeGeneral } from "./bosses/slimeGeneral.js?v=111";
-import { startMorph, resetMorph, MORPH_STATS } from "./morph.js?v=111";
+import { state, banSet, banClear, SUPERADMIN_NAME } from "./state.js?v=112";
+import { netOp, applyOp } from "./net.js?v=112"; /* SUPERADMIN (Hugo #81) */
+import { MAP, classes, SECRET_CLASSES } from "./config.js?v=112";
+import { $ } from "./utils.js?v=112";
+import { showGameMessage } from "./ui.js?v=112";
+import { createSlime } from "./bosses/slime.js?v=112";
+import { createDragon, createTowers } from "./bosses/dragon.js?v=112";
+import { createGunball } from "./bosses/gunball.js?v=112";
+import { createShadow } from "./bosses/shadow.js?v=112";
+import { createSnake } from "./bosses/snake.js?v=112";
+import { createPlant } from "./bosses/plant.js?v=112";
+import { createEarthDragon, createEarthTowers } from "./bosses/earthDragon.js?v=112";
+import { createSlimeGeneral } from "./bosses/slimeGeneral.js?v=112";
+import { startMorph, resetMorph, MORPH_STATS } from "./morph.js?v=112";
 
 const ARENA_MIN_W=600, ARENA_MIN_H=450, ARENA_MAX_W=5000, ARENA_MAX_H=3600;
 
@@ -164,7 +164,7 @@ export function runCommand(text, startGame){
   }
   /* lokale Direktformen (Selbsttest / dich selbst betreffen) */
   if(c==='nuke'||c==='heal'||c==='healnuke'||c==='tsunami'||c==='acid'||c==='secret'||c==='forceboss'||c==='forceclass'){applyOp(c,parts.slice(1));return}
-  if(c==='build'){import("./maps.js?v=111").then(M=>M.buildCmd(parts.slice(1))).catch(()=>{});return} /* BAU-MAP (Hugo #84) */
+  if(c==='build'){import("./maps.js?v=112").then(M=>M.buildCmd(parts.slice(1))).catch(()=>{});return} /* BAU-MAP (Hugo #84) */
   if(c==='msg'||c==='broadcast'){
    const txt=parts.slice(1).join(' ').trim();
    if(!txt){showGameMessage('USAGE: msg <text> \u2014 geht an ALLE Spieler',2.4);return}
@@ -253,7 +253,7 @@ function cmdSpawn(kind){
  else if(kind==='plant')createPlant(spot.x,spot.y);
  else if(kind==='earthDragon'){createEarthDragon(spot.x,spot.y);createEarthTowers()} /* EARTH DRAGON (Hugo #70): Tuerme machen ihn unsterblich */
  else if(kind==='slimeGeneral')createSlimeGeneral(spot.x,spot.y,false); /* SLIME-GENERAL (Hugo #104) */
- else if(kind==='nexus'){import("./bosses/nexus.js?v=111").then(N=>N.createNexus(spot.x,spot.y)).catch(()=>{})} /* NEXUS (Hugo #84) */
+ else if(kind==='nexus'){import("./bosses/nexus.js?v=112").then(N=>N.createNexus(spot.x,spot.y)).catch(()=>{})} /* NEXUS (Hugo #84) */
  showGameMessage('BOSS BESCHWOREN: '+kind.toUpperCase())
 }
 
