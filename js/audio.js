@@ -1,4 +1,4 @@
-import { state } from "./state.js?v=102";
+import { state } from "./state.js?v=103";
 
 /* KLANG (Hugo-Update): prozedurale Musik + Geraeusche — komplett per
    WebAudio synthetisiert, keine Sound-Dateien. Startet bewusst erst beim
@@ -104,7 +104,7 @@ export function sfx(name){
    stakkato), Gunball = Terraria 'Eye of Cthulhu' (treibende 16tel-Arpeggios),
    Snake = schneller Dschungel-Groove (150 BPM). */
 const OFF=-99;
-const THEMES = {
+export const THEMES = {
  slime:  { bpm: 118, root: 110.0,  kick: [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,1], hat: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,1],
            bass: [0,0,-4,0, 0,0,-2,0, -5,-5,-2,-5, -7,-2,0,3], mel: [12,OFF,7,10, 12,OFF,15,12, 10,OFF,7,10, 12,15,12,OFF],
            bassWave: 'sawtooth', melWave: 'triangle' },
@@ -128,7 +128,13 @@ const THEMES = {
               wogender Triangle-Bass + doppelter Triangle-Lead in Moll-Schleife */
            bpm: 96, root: 98.0,  kick: [1,0,0,0, 0,0,1,0, 0,0,1,0, 0,0,0,0], hat: [0,0,1,0, 0,0,0,1, 0,0,1,0, 0,0,1,0],
            bass: [0,-2,-4,-2, 0,-2,-5,-2, 0,-2,-4,-2, -7,-5,-2,0], mel: [12,OFF,15,12, 19,OFF,15,12, 10,OFF,15,10, 7,10,12,OFF],
-           bassWave: 'triangle', melWave: 'triangle', melDouble: true }
+           bassWave: 'triangle', melWave: 'triangle', melDouble: true },
+ earthDragon: { /* ERDDRACHE (Hugo #103): schwerer Erd-Stampf-Groove (100 BPM) —
+              tiefes C2, wuchtige Kick inkl. Doppel, spärliche Hats, sinkender
+              Moll-Bass (C-Bb-Ab-G-F) + erdiger Triangle-Lead mit Oktav-Verdopplung */
+           bpm: 100, root: 65.41, kick: [1,0,0,0, 0,0,1,0, 1,0,0,0, 1,0,1,0], hat: [0,0,1,0, 0,0,0,1, 0,0,1,0, 0,0,1,1],
+           bass: [0,0,0,0, -2,0,-2,0, -4,0,-4,-2, -5,0,-7,-5], mel: [12,OFF,10,12, 15,OFF,12,10, 8,OFF,10,8, 7,10,12,OFF],
+           bassWave: 'sawtooth', melWave: 'triangle', melDouble: true }
 };
 
 function kick(t){
