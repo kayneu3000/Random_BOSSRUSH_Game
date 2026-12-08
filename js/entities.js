@@ -1,12 +1,12 @@
-import { state, healerUpgraded } from "./state.js?v=109";
-import { createSlime } from "./bosses/slime.js?v=109";
-import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=109";
+import { state, healerUpgraded } from "./state.js?v=110";
+import { createSlime } from "./bosses/slime.js?v=110";
+import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=110";
 const SG_TIERS_OF = { sgMinion: 1, sgBig: 2, sgHuge: 3, sgMega: 4 };
-import { exhaustDragon } from "./bosses/dragon.js?v=109";
-import { exhaustShadow } from "./bosses/shadow.js?v=109";
-import { endGame, showGameMessage } from "./ui.js?v=109";
-import { $ } from "./utils.js?v=109";
-import { netClientDamage } from "./net.js?v=109";
+import { exhaustDragon } from "./bosses/dragon.js?v=110";
+import { exhaustShadow } from "./bosses/shadow.js?v=110";
+import { endGame, showGameMessage } from "./ui.js?v=110";
+import { $ } from "./utils.js?v=110";
+import { netClientDamage } from "./net.js?v=110";
 
 export function createHealerSlimes(){
  /* HEALER-UPGRADE (Hugo #107/#109): nach SLIME-GENERAL-Sieg 4 statt 2 Schleime (auch ueber alten beaten-Save) */
@@ -35,6 +35,13 @@ export function updateCompanions(dt){
    if(bossLike[target.type])damageBoss(target,10);else damageTower(target,10);
    state.effects.push({type:'companionHit',x:comp.x,y:comp.y,tx:target.x,ty:target.y,life:.22});comp.attackCooldown=2
   }else comp.attackCooldown=.25
+ }
+ /* Hugo #110: Healer-Schleime stehen NICHT mehr ineinander — Separation */
+ const cs=state.companions;
+ for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){
+  const a=cs[i],b=cs[j];
+  const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;
+  if(d<a.r+b.r){const push=(a.r+b.r-d)/2;a.x-=dx/d*push;a.y-=dy/d*push;b.x+=dx/d*push;b.y+=dy/d*push}
  }
 }
 
@@ -65,7 +72,7 @@ export function particle(x,y,color,size){
  state.particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.4+Math.random()*.6,max:.8,color,size})
 }
 
-import { sfx } from "./audio.js?v=109";
+import { sfx } from "./audio.js?v=110";
 
 export function damageBoss(b,amount,ignoreGuard){
  if(!b.alive)return;
