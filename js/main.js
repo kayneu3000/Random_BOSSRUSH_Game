@@ -1,34 +1,35 @@
-import { state } from "./state.js?v=103";
-import { MAP, classes } from "./config.js?v=103";
-import { $ } from "./utils.js?v=103";
-import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=103";
-import { attachInput, getInput } from "./input.js?v=103";
-import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=103";
-import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=103";
-import { netTick } from "./net.js?v=103"; /* ONLINE CO-OP (Hugo #75) */
-import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=103"; /* KATASTROPHEN (Hugo #81) */
-import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=103"; /* SECRETS-PAKET 2 (Hugo #84) */
-import { updateNexus } from "./bosses/nexus.js?v=103"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
-import { createSlime, updateSlime } from "./bosses/slime.js?v=103";
-import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=103";
-import { createGunball, updateGunball } from "./bosses/gunball.js?v=103";
-import { createShadow, updateShadow } from "./bosses/shadow.js?v=103";
-import { createSnake, updateSnake } from "./bosses/snake.js?v=103";
-import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=103";
-import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=103";
-import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=103";
-import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=103";
-import { resizeCanvas, canvas } from "./canvas.js?v=103";
-import { draw } from "./render.js?v=103";
-import { initBossPreviews } from "./previews.js?v=103";
-import { initAudio } from "./audio.js?v=103";
-import { replayStart, replayWin, replayDiscard } from "./replay.js?v=103";
-import { stopParkour } from "./parkour.js?v=103";
-import { stopSnakeGame } from "./snakegame.js?v=103";
-import { updateMorph, morphAbility } from "./morph.js?v=103";
-import { showTutorialPause } from "./ui.js?v=103";
-import { attachConsole, spawnNextBossRush } from "./console.js?v=103";
-import { showErrBox } from "./ui.js?v=103";
+import { state } from "./state.js?v=104";
+import { MAP, classes } from "./config.js?v=104";
+import { $ } from "./utils.js?v=104";
+import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=104";
+import { attachInput, getInput } from "./input.js?v=104";
+import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=104";
+import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=104";
+import { netTick } from "./net.js?v=104"; /* ONLINE CO-OP (Hugo #75) */
+import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=104"; /* KATASTROPHEN (Hugo #81) */
+import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=104"; /* SECRETS-PAKET 2 (Hugo #84) */
+import { updateNexus } from "./bosses/nexus.js?v=104"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
+import { createSlime, updateSlime } from "./bosses/slime.js?v=104";
+import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=104";
+import { createGunball, updateGunball } from "./bosses/gunball.js?v=104";
+import { createShadow, updateShadow } from "./bosses/shadow.js?v=104";
+import { createSnake, updateSnake } from "./bosses/snake.js?v=104";
+import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=104";
+import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=104";
+import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=104";
+import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=104";
+import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=104";
+import { resizeCanvas, canvas } from "./canvas.js?v=104";
+import { draw } from "./render.js?v=104";
+import { initBossPreviews } from "./previews.js?v=104";
+import { initAudio } from "./audio.js?v=104";
+import { replayStart, replayWin, replayDiscard } from "./replay.js?v=104";
+import { stopParkour } from "./parkour.js?v=104";
+import { stopSnakeGame } from "./snakegame.js?v=104";
+import { updateMorph, morphAbility } from "./morph.js?v=104";
+import { showTutorialPause } from "./ui.js?v=104";
+import { attachConsole, spawnNextBossRush } from "./console.js?v=104";
+import { showErrBox } from "./ui.js?v=104";
 
 window.addEventListener('resize', resizeCanvas);
 window.addEventListener('orientationchange', () => { setTimeout(resizeCanvas, 120) });
@@ -101,6 +102,7 @@ function startGame() {
  $('game').classList.toggle('snakeTheme', s.selectedBoss === 'snake');
  $('game').classList.toggle('plantTheme', s.selectedBoss === 'plant');
  $('game').classList.toggle('earthTheme', s.selectedBoss === 'earthDragon');
+ $('game').classList.toggle('generalTheme', s.selectedBoss === 'slimeGeneral');
  $('game').classList.toggle('emberTheme', s.selected === 'ember');
 
  if (s.selectedBoss === 'dragon') {
@@ -127,6 +129,11 @@ function startGame() {
   createEarthDragon(MAP.w/2, MAP.h/2-200); createEarthTowers();
   $('bossName').textContent = 'ERDDRACHE'; $('huntTitle').textContent = 'LEVEL 2 — ERDDRACHE';
   showGameMessage('DER ERDDRACHE! ZERST\u00d6RE DIE 4 T\u00dcRME (300 HP)!', 2.6)
+ } else if (s.selectedBoss === 'slimeGeneral') {
+  /* SLIME-GENERAL (Hugo #104, Level 2 Boss #4): Wikinger-Schleim, teilt sich in 16 Minions */
+  createSlimeGeneral(MAP.w/2, MAP.h/2-200, false);
+  $('bossName').textContent = 'SLIME-GENERAL'; $('huntTitle').textContent = 'LEVEL 2 \u2014 SLIME-GENERAL';
+  showGameMessage('DER SLIME-GENERAL! WIKINGER-HELM + BANNER!', 2.6)
  } else {
   createSlime(MAP.w/2, MAP.h/2-200, 0);
   $('bossName').textContent = 'SLIME'; $('huntTitle').textContent = 'SLIME HUNT';
@@ -293,8 +300,10 @@ function update(dt) {
   if (b.type === 'shadow') { updateShadow(b, bdt); continue }
   if (b.type === 'snake') { updateSnake(b, bdt); continue }
   if (b.type === 'snakeSkin') { updateSnakeSkin(b, bdt); continue }
+  if (b.type === 'slimeGeneral' || b.type === 'sgMinion' || b.type === 'sgBig' || b.type === 'sgHuge' || b.type === 'sgMega') { updateSlimeGeneral(b, bdt); continue }
   updateSlime(b, bdt)
  }
+ updateSgFusion(dt); /* SLIME-GENERAL (Hugo #104): Ueberreste saugen sich an + fusionieren */
 
  if (s.friendlyFire || s.brutal) {
   for (let i = 0; i < s.bosses.length; i++) for (let j = i+1; j < s.bosses.length; j++) {

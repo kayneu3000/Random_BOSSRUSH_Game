@@ -16,6 +16,7 @@ export const state = {
  acidPools: [], miniPlants: [], shockwaves: [], /* PLANT (Hugo #47) */
  vineSweeps: [], craters: [], /* HUGO #49: Ranken-Schwaenge + Schleuder-Krater */
  earthFX: [], /* EARTH DRAGON (Hugo #70): Steine, Risse, Wurzeln, Felsen, Stampfer, Riesenwurzel */
+ sgRemains: [], /* SLIME-GENERAL (Hugo #104): unzerstoerbare Ueberreste, fusionieren paarweise */
  catastrophes: [], /* KATASTROPHEN (Hugo #81): Saeureregen + Tsunami (Superadmin) */
  secretMap: null, /* SECRET MAP (Hugo #81): 'void' = VOID ARENA */
  /* SECRETS-PAKET 2 (Hugo #84): JUNGLE + LABYRINTH + DUNGEON + BAU-MAP + fallende ATOMBOMBE */

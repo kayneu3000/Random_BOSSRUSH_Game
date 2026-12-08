@@ -502,3 +502,26 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 .chatMsg.chatOwn b{color:#5fd88a}
 #chatToast{position:fixed;right:12px;bottom:12px;max-width:min(80vw,340px);background:rgba(13,24,38,.9);border:1px solid #37e0ff;border-radius:10px;padding:8px 12px;color:#eaf7ff;font-size:12px;font-weight:bold;z-index:69;box-shadow:0 4px 18px rgba(0,0,0,.5);pointer-events:none}
 #chatToast b{color:#37e0ff}
+
+/* SLIME-GENERAL (Hugo #104): DUNKEL-TUERKIS auf verschneiter Map */
+#lobby .generalCard{background:linear-gradient(110deg,#062a30,#0e4a54,#04181d);border-color:#2dd4bf;box-shadow:inset 0 0 18px #2dd4bf33}
+.generalPreview{width:95px;height:85px;position:relative;flex-shrink:0;filter:drop-shadow(0 0 12px #2dd4bfaa)}
+#game.generalTheme{background:#04181d}
+#game.generalTheme .hudBox{background:linear-gradient(145deg,#073138ee,#021418ee);border-color:#2dd4bf99;box-shadow:0 0 17px #0e7c8633}
+#game.generalTheme .hudTitle,#game.generalTheme #playerHPText,#game.generalTheme #attackCooldownText,#game.generalTheme #bossHUD .name,#game.generalTheme #bossCount,#game.generalTheme #gameMessage{color:#7fe8e0;text-shadow:0 0 12px #0e7c86}
+#game.generalTheme .hpOuter{background:#062228;border:1px solid #0e7c86}
+#game.generalTheme .hpInner{background:linear-gradient(90deg,#0a5a63,#12b5bd,#7fe8e0)}
+#game.generalTheme .bossHP{background:#04262b;border-color:#2dd4bf;box-shadow:0 0 15px #0e7c8688}
+#game.generalTheme .bossHPFill{background:linear-gradient(90deg,#0a5a63,#12b5bd,#2dd4bf,#7fe8e0)}
+#game.generalTheme #stickBase{background:#0e7c8622;border-color:#2dd4bf}
+#game.generalTheme #stickKnob{background:#0e7c8699;border-color:#7fe8e0}
+#classScreen.generalTheme{background:radial-gradient(ellipse at 50% 20%,#0a3a41,#062228 55%,#02100f)}
+#classScreen.generalTheme .logo{color:#7fe8e0;text-shadow:0 0 25px #12b5bd,0 5px 0 #0a5a63}
+#classScreen.generalTheme .panel{background:#04262bdd;border-color:#2dd4bf66;box-shadow:0 15px 60px #000a0f99,0 0 25px #12b5bd22}
+#classScreen.generalTheme .classCard{background:linear-gradient(145deg,#073138,#04181d);border-color:#0e7c86}
+#classScreen.generalTheme .classCard.selected{border-color:#2dd4bf;background:linear-gradient(145deg,#0a4a54,#062a30);box-shadow:0 0 15px #2dd4bf44}
+#classScreen.generalTheme .classCard h3{color:#7fe8e0}
+#classScreen.generalTheme .classCard p{color:#9fd4cf}
+#classScreen.generalTheme .classCard .stats{color:#2dd4bf}
+#classScreen.generalTheme #startGame{background:linear-gradient(100deg,#0a5a63,#12b5bd,#07454d);border:1px solid #2dd4bf;color:#e0fffc;box-shadow:0 0 18px #2dd4bf44}
+#classScreen.generalTheme #backLobby{background:#04262b;border-color:#0e7c86;color:#7fe8e0}
