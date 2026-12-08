@@ -1,10 +1,10 @@
-import { state } from "./state.js?v=109";
-import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=109";
-import { damageGSlime } from "./general.js?v=109";
-import { damageSmallSnake } from "./bosses/snake.js?v=109";
-import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=109";
-import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=109";
-import { sfx } from "./audio.js?v=109";
+import { state } from "./state.js?v=110";
+import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=110";
+import { damageGSlime } from "./general.js?v=110";
+import { damageSmallSnake } from "./bosses/snake.js?v=110";
+import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=110";
+import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=110";
+import { sfx } from "./audio.js?v=110";
 
 export function updatePlayerProjectiles(dt){
  for(const p of state.projectiles){
@@ -15,13 +15,19 @@ export function updatePlayerProjectiles(dt){
   if(p.life<=0)continue;
   for(const a of state.miniPlants){if(Math.hypot(p.x-a.x,p.y-a.y)<p.r+a.r){damageMiniPlant(a,p.damage);p.life=0;break}} /* Minis toetbar (Hugo #49) */
   if(p.life<=0)continue;
-  for(const b of state.bosses){if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||(b.type==='earthDragon'&&!b.earthVulnerable)||b.type==='snake')continue;if(Math.hypot(p.x-b.x,p.y-b.y)<p.r+b.r){
-   /* GENERAL (Hugo #107): RAKETE — Schleim stirbt beim Aufprall, Explosion macht 80 AoE-Schaden */
+  for(const b of state.bosses){if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||(b.type==='earthDragon'&&!b.earthVulnerable)||b.type==='snake')continue;
+   if(Math.hypot(p.x-b.x,p.y-b.y)<p.r+b.r){
+   /* GENERAL (Hugo #107): RAKETE — Explosion macht AoE-Schaden beim Aufprall */
    if(p.fling==='rocket'){
-    for(const b2 of state.bosses){if(b2.alive&&Math.hypot(p.x-b2.x,p.y-b2.y)<G_FLING.rocket.aoe)damageBoss(b2,G_FLING.rocket.dmg)} /* Hugo #108: Schaden aus Config */
+    for(const b2 of state.bosses){if(b2.alive&&Math.hypot(p.x-b2.x,p.y-b2.y)<G_FLING.rocket.aoe)damageBoss(b2,G_FLING.rocket.dmg)}
     for(let i=0;i<24;i++)particle(p.x,p.y,'#ff9c36',4+Math.random()*5);
-    state.screenShake=10;sfx('gun')
-   }else damageBoss(b,p.damage);
+    state.screenShake=10;sfx('gun');
+    p.life=0;break
+   }
+   /* Hugo #110: geschleuderte Schleime sind MEINE PATRONEN — durchdringen Gegner
+      und sterben NICHT beim Aufprall (pro Gegner nur 1 Treffer) */
+   if(p.fling){ p.hitIds=p.hitIds||new Set(); if(p.hitIds.has(b.id))continue; p.hitIds.add(b.id); damageBoss(b,p.damage); continue }
+   damageBoss(b,p.damage);
    p.life=0;break}}
  }
  state.projectiles=state.projectiles.filter(p=>p.life>0)

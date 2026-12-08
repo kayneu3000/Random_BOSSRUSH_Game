@@ -1,9 +1,9 @@
-import { state } from "../state.js?v=109";
-import { MAP, MINI_PLANT_HP, MINI_PLANT_RANGE, ACID_POOL_LIFE } from "../config.js?v=109";
-import { damagePlayer, particle, damageBoss } from "../entities.js?v=109";
-import { showGameMessage } from "../ui.js?v=109";
-import { sfx } from "../audio.js?v=109";
-import { pointSegmentDistance, rayMapLength } from "../utils.js?v=109";
+import { state } from "../state.js?v=110";
+import { MAP, MINI_PLANT_HP, MINI_PLANT_RANGE, ACID_POOL_LIFE } from "../config.js?v=110";
+import { damagePlayer, particle, damageBoss } from "../entities.js?v=110";
+import { showGameMessage } from "../ui.js?v=110";
+import { sfx } from "../audio.js?v=110";
+import { pointSegmentDistance, rayMapLength } from "../utils.js?v=110";
 
 /* PLANT — DIE FRESSPFLANZE (Hugo, Level 2 Boss #2; Feedback-Runde #48)
    Wurzelt fest (bewegt sich NIE freiwillig):

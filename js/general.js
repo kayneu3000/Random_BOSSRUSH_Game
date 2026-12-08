@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=109";
-import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=109";
-import { damageBoss, particle } from "./entities.js?v=109";
-import { sfx } from "./audio.js?v=109";
-import { showGameMessage } from "./ui.js?v=109";
-import { $ } from "./utils.js?v=109";
+import { state } from "./state.js?v=110";
+import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=110";
+import { damageBoss, particle } from "./entities.js?v=110";
+import { sfx } from "./audio.js?v=110";
+import { showGameMessage } from "./ui.js?v=110";
+import { $ } from "./utils.js?v=110";
 
 /* GENERAL-KLASSE (Hugo #107, erweitert #109):
    - G = Schleim beschwoeren (10s Cooldown), max 8 SLOTS — Stufen: Minion 1,
