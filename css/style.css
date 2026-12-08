@@ -525,3 +525,9 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 #classScreen.generalTheme .classCard .stats{color:#2dd4bf}
 #classScreen.generalTheme #startGame{background:linear-gradient(100deg,#0a5a63,#12b5bd,#07454d);border:1px solid #2dd4bf;color:#e0fffc;box-shadow:0 0 18px #2dd4bf44}
 #classScreen.generalTheme #backLobby{background:#04262b;border-color:#0e7c86;color:#7fe8e0}
+
+/* SLIME-GENERAL (Hugo #105): VIELE Bosse -> kompakte MINI-Leisten oben */
+#bossHUD.mini{width:min(620px,86vw)}
+#bossBars.mini .bossBarRow{margin-top:2px;display:flex;align-items:center;gap:6px}
+#bossBars.mini .bossBarLabel{margin:0;font-size:8px;letter-spacing:1px;min-width:64px;text-align:right;flex-shrink:0}
+#bossBars.mini .bossHP{height:7px;flex:1}

@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=104";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=104";
-import { toggleMute, sfx } from "./audio.js?v=104";
-import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=104";
-import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=104";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=104";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=104";
-import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=104"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=105";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=105";
+import { toggleMute, sfx } from "./audio.js?v=105";
+import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=105";
+import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=105";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=105";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=105";
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=105"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -271,7 +271,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=104").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=105").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -473,6 +473,11 @@ export function updateHUD() {
  const living = s.bosses.filter(b => b.alive && !b.hidden); /* DUNGEON (Hugo #84): verschwundener Boss keine Leiste */
  const BOSS_NAMES = { slime: 'SLIME', dragon: 'DRACHE', gunball: 'GUNBALL', shadow: 'SCHATTEN', snake: 'Snake', snakeSkin: 'DIE HAUT', plant: 'PFLANZE', earthDragon: 'ERDDRACHE', nexus: 'NEXUS', slimeGeneral: 'SLIME-GENERAL', sgMinion: 'MINION', sgBig: 'KOLOSS', sgHuge: 'RIESE', sgMega: 'MEGA' };
  const barsArea = $('bossBars');
+ /* SLIME-GENERAL (Hugo #105): bei VIELEN lebenden Bossen (16 Minions!) kompakte
+    MINI-Leisten statt einer riesigen Leiste pro Boss */
+ const manyBosses = living.length > 4;
+ if (barsArea.classList) barsArea.classList.toggle('mini', manyBosses);
+ const bossHud = $('bossHUD'); if (bossHud && bossHud.classList) bossHud.classList.toggle('mini', manyBosses);
  // HAUT-HUD (Hugo-Fix 'unsterbliche Haut'): Die Haut bekommt ihre EIGENE Leiste,
  // damit ihr Schaden sichtbar ist — vorher wirkte sie unsterblich, weil ihre 500
  // HP nirgends angezeigt wurden.
@@ -683,7 +688,7 @@ export function attachUI({ startGame }) {
  $('pkEnter').onclick = () => { try { showScreen('parkourScreen'); startParkour() } catch (e) { } }; /* SLIME-PARKOUR (Hugo #60) */
  $('sgEnter').onclick = () => { try { showScreen('snakeGameScreen'); startSnakeGame() } catch (e) { } }; /* SNAKE-SPIEL (Hugo #61) */
  $('pauseBtn').onclick = () => setPause(true);
- const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=104").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
+ const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=105").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
  $('resume').onclick = () => setPause(false);
  $('restart').onclick = startGame;
  $('toLobby').onclick = backToLobby;
