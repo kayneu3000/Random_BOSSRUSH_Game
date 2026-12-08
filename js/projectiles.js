@@ -1,9 +1,10 @@
-import { state } from "./state.js?v=106";
-import { damageBoss, damagePlayer, damageTower } from "./entities.js?v=106";
-import { damageSmallSnake } from "./bosses/snake.js?v=106";
-import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=106";
-import { ACID_POOL_LIFE } from "./config.js?v=106";
-import { sfx } from "./audio.js?v=106";
+import { state } from "./state.js?v=107";
+import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=107";
+import { damageGSlime } from "./general.js?v=107";
+import { damageSmallSnake } from "./bosses/snake.js?v=107";
+import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=107";
+import { ACID_POOL_LIFE } from "./config.js?v=107";
+import { sfx } from "./audio.js?v=107";
 
 export function updatePlayerProjectiles(dt){
  for(const p of state.projectiles){
@@ -14,7 +15,14 @@ export function updatePlayerProjectiles(dt){
   if(p.life<=0)continue;
   for(const a of state.miniPlants){if(Math.hypot(p.x-a.x,p.y-a.y)<p.r+a.r){damageMiniPlant(a,p.damage);p.life=0;break}} /* Minis toetbar (Hugo #49) */
   if(p.life<=0)continue;
-  for(const b of state.bosses){if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||(b.type==='earthDragon'&&!b.earthVulnerable)||b.type==='snake')continue;if(Math.hypot(p.x-b.x,p.y-b.y)<p.r+b.r){damageBoss(b,p.damage);p.life=0;break}}
+  for(const b of state.bosses){if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||(b.type==='earthDragon'&&!b.earthVulnerable)||b.type==='snake')continue;if(Math.hypot(p.x-b.x,p.y-b.y)<p.r+b.r){
+   /* GENERAL (Hugo #107): RAKETE — Schleim stirbt beim Aufprall, Explosion macht 80 AoE-Schaden */
+   if(p.fling==='rocket'){
+    for(const b2 of state.bosses){if(b2.alive&&Math.hypot(p.x-b2.x,p.y-b2.y)<130)damageBoss(b2,80)}
+    for(let i=0;i<24;i++)particle(p.x,p.y,'#ff9c36',4+Math.random()*5);
+    state.screenShake=10;sfx('gun')
+   }else damageBoss(b,p.damage);
+   p.life=0;break}}
  }
  state.projectiles=state.projectiles.filter(p=>p.life>0)
 }
@@ -69,6 +77,10 @@ export function updateEnemyProjectiles(dt){
   if(p.life>0&&p.damage>0&&Math.hypot(p.x-state.player.x,p.y-state.player.y)<p.r+state.player.r){
    if(p.plant){const pb=state.bosses.find(q=>q.alive&&q.type==='plant');if(pb)plantSurviveHit(pb)} /* ihre Attacke ueberlebt = zaehlt */
    damagePlayer(p.damage);p.life=0
+  }
+  /* GENERAL (Hugo #107): eigene Schleime koennen sterben — gegnerische Projektile treffen sie */
+  if(p.life>0&&p.damage>0){
+   for(const g of (state.gSlimes||[])){if(g.alive&&Math.hypot(p.x-g.x,p.y-g.y)<p.r+g.r){damageGSlime(g,p.damage);p.life=0;break}}
   }
   if(p.life>0&&state.friendlyFire&&(p.age||0)>.35&&p.damage>0){
    for(const b of state.bosses){if(!b.alive)continue;if(Math.hypot(p.x-b.x,p.y-b.y)<p.r+b.r){damageBoss(b,p.damage,true);p.life=0;break}}

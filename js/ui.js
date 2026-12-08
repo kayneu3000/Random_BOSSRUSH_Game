@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=106";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=106";
-import { toggleMute, sfx } from "./audio.js?v=106";
-import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=106";
-import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=106";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=106";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=106";
-import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=106"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=107";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=107";
+import { toggleMute, sfx } from "./audio.js?v=107";
+import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=107";
+import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=107";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=107";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=107";
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=107"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -33,7 +33,7 @@ export function loadUnlocks() {
 }
 
 export function applyUnlocksToUI() {
- const labels = { healer: ['healerCard', 'Healer ' + String.fromCodePoint(0x1F49A)], ember: ['emberCard', 'Ember ' + String.fromCodePoint(0x1F432,0x1F525)], gunner: ['gunnerCard', 'Gunner ' + String.fromCodePoint(0x1F52B)], admin: ['adminCard', 'ADMIN ' + String.fromCodePoint(0x1F5A5,0xFE0F)], rootbinder: ['rootbinderCard', 'Wurzelbändiger ' + String.fromCodePoint(0x1FAB5)] /* FIX #98: Karte blieb sonst GESPERRT, obwohl freigeschaltet */ };
+ const labels = { healer: ['healerCard', 'Healer ' + String.fromCodePoint(0x1F49A)], ember: ['emberCard', 'Ember ' + String.fromCodePoint(0x1F432,0x1F525)], gunner: ['gunnerCard', 'Gunner ' + String.fromCodePoint(0x1F52B)], admin: ['adminCard', 'ADMIN ' + String.fromCodePoint(0x1F5A5,0xFE0F)], rootbinder: ['rootbinderCard', 'Wurzelbändiger ' + String.fromCodePoint(0x1FAB5)], general: ['generalCard', 'General ' + String.fromCodePoint(0x1FA96)] /* FIX #98: Karte blieb sonst GESPERRT, obwohl freigeschaltet */ };
  for (const cls of Object.keys(labels)) {
   if (!state.unlocks[cls]) continue;
   const card = $(labels[cls][0]);
@@ -271,7 +271,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=106").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=107").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -307,7 +307,8 @@ export function endGame(win) {
   state.unlocks.rootbinder = true; /* WURZELBAENDIGER (Hugo #97): die Klasse aus dem ERDDRACHEN */
   setMultiline($('overlayText'), 'Der ERDDRACHE ist besiegt! WURZELBÄNDIGER FREIGESCHALTET: 200 HP, braun mit 2 kleinen Blättern und einem HOLZSTAB, aus dem der WURZEL-BAUM sprießt — 100 Schaden und der Boss wird VERLANGSAMT (Bewegung + Angriffs-Cooldown)! 4 Sekunden Cooldown.');
  } else if (win && state.selectedBoss === 'slimeGeneral') {
-  setMultiline($('overlayText'), 'Der SLIME-GENERAL ist besiegt! Er wollte noch angreifen, aber seine 16 Teile waren schon zu verletzt \u2014 er ist einfach zerflossen. LEVEL 2 KOMPLETT!');
+  state.unlocks.general = true; /* GENERAL-Klasse (Hugo #107) + HEALER-UPGRADE */
+  setMultiline($('overlayText'), 'Der SLIME-GENERAL ist besiegt! Er wollte noch angreifen, aber seine 16 Teile waren schon zu verletzt \u2014 er ist einfach zerflossen. LEVEL 2 KOMPLETT! GENERAL-KLASSE FREIGESCHALTET (Wikinger-Helm: eigene Schleime beschw\u00f6ren + schleudern) \u2014 UND der HEALER ist geupgradet: 200 HP + 4 schie\u00dfende Schleime!');
  } else setMultiline($('overlayText'), win ? 'Der Boss wurde besiegt!' : 'Der Boss hat dich besiegt. Versuche es erneut!');
  applyUnlocksToUI();
  saveUnlocks();
@@ -317,7 +318,7 @@ export function endGame(win) {
 
 /* BECOMALL (Hugo #81): alles freischalten, als haette man alles geschafft */
 export function unlockEverything() {
- for (const k of ['healer', 'ember', 'gunner', 'whip', 'sauger', 'rootbinder', 'snakeGame', 'parkour']) state.unlocks[k] = true; /* rootbinder (Hugo #97) */
+ for (const k of ['healer', 'ember', 'gunner', 'whip', 'sauger', 'rootbinder', 'general', 'snakeGame', 'parkour']) state.unlocks[k] = true; /* rootbinder (Hugo #97) */
  state.unlocks.admin = true;
  for (const b of ['shadow', 'slime', 'dragon', 'gunball', 'snake', 'plant', 'earthDragon', 'slimeGeneral']) state.beaten[b] = true;
  try { localStorage.setItem('bossrushBeaten', JSON.stringify(state.beaten)) } catch (e) { }
@@ -411,6 +412,7 @@ const ONLINE_CLASS_DESC = {
  sauger: 'Zunge zieht Gegner an. Kaut beim Angriff.',
  rootbinder: 'Holzstab: WURZEL-BAUM spriesst am Boss — 100 Schaden + Boss VERLANGSAMT (4s Cooldown).',
  healer: 'Heilung alle 30 Sekunden. Kein Angriff.',
+ general: 'Eigene Schleime beschwoeren (max 8) und mit 4 Waffen schleudern (1-4), T transformiert, H heilt.',
  ember: 'Drachenkopf: 5s Feuerstrahl, 4s Aufladung.',
  gunner: 'Schießt in Blickrichtung. 5s Nachladen.',
  phantom: 'SECRET (Superadmin): sehr schnell, Doppelmesser.',
@@ -688,7 +690,7 @@ export function attachUI({ startGame }) {
  $('pkEnter').onclick = () => { try { showScreen('parkourScreen'); startParkour() } catch (e) { } }; /* SLIME-PARKOUR (Hugo #60) */
  $('sgEnter').onclick = () => { try { showScreen('snakeGameScreen'); startSnakeGame() } catch (e) { } }; /* SNAKE-SPIEL (Hugo #61) */
  $('pauseBtn').onclick = () => setPause(true);
- const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=106").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
+ const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=107").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
  $('resume').onclick = () => setPause(false);
  $('restart').onclick = startGame;
  $('toLobby').onclick = backToLobby;
