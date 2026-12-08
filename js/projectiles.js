@@ -1,10 +1,10 @@
-import { state } from "./state.js?v=110";
-import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=110";
-import { damageGSlime } from "./general.js?v=110";
-import { damageSmallSnake } from "./bosses/snake.js?v=110";
-import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=110";
-import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=110";
-import { sfx } from "./audio.js?v=110";
+import { state } from "./state.js?v=111";
+import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=111";
+import { damageGSlime, landGSlime } from "./general.js?v=111";
+import { damageSmallSnake } from "./bosses/snake.js?v=111";
+import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=111";
+import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=111";
+import { sfx } from "./audio.js?v=111";
 
 export function updatePlayerProjectiles(dt){
  for(const p of state.projectiles){
@@ -24,11 +24,16 @@ export function updatePlayerProjectiles(dt){
     state.screenShake=10;sfx('gun');
     p.life=0;break
    }
-   /* Hugo #110: geschleuderte Schleime sind MEINE PATRONEN — durchdringen Gegner
-      und sterben NICHT beim Aufprall (pro Gegner nur 1 Treffer) */
-   if(p.fling){ p.hitIds=p.hitIds||new Set(); if(p.hitIds.has(b.id))continue; p.hitIds.add(b.id); damageBoss(b,p.damage); continue }
+   /* Hugo #111: Patrone trifft GEGNER -> Waffenschaden, Schleim wird dort wieder NORMAL */
+   if(p.fling){ damageBoss(b,p.damage); landGSlime(p); p.life=0; break }
    damageBoss(b,p.damage);
    p.life=0;break}}
+  /* Hugo #111: Patrone trifft WAND (Arena-Rand / Map-Walls) -> Schleim wird dort wieder normal */
+  if(p.life>0&&p.fling){
+   const m=28;
+   if(p.x<m||p.y<m||p.x>state.arena.w-m||p.y>state.arena.h-m){landGSlime(p);p.life=0}
+   else for(const w of (state.mapWalls||[])){if(p.x>w.x&&p.x<w.x+w.w&&p.y>w.y&&p.y<w.y+w.h){landGSlime(p);p.life=0;break}}
+  }
  }
  state.projectiles=state.projectiles.filter(p=>p.life>0)
 }
