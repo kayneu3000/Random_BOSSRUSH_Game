@@ -1,10 +1,12 @@
-import { state } from "./state.js?v=103";
-import { createSlime } from "./bosses/slime.js?v=103";
-import { exhaustDragon } from "./bosses/dragon.js?v=103";
-import { exhaustShadow } from "./bosses/shadow.js?v=103";
-import { endGame, showGameMessage } from "./ui.js?v=103";
-import { $ } from "./utils.js?v=103";
-import { netClientDamage } from "./net.js?v=103";
+import { state } from "./state.js?v=104";
+import { createSlime } from "./bosses/slime.js?v=104";
+import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=104";
+const SG_TIERS_OF = { sgMinion: 1, sgBig: 2, sgHuge: 3, sgMega: 4 };
+import { exhaustDragon } from "./bosses/dragon.js?v=104";
+import { exhaustShadow } from "./bosses/shadow.js?v=104";
+import { endGame, showGameMessage } from "./ui.js?v=104";
+import { $ } from "./utils.js?v=104";
+import { netClientDamage } from "./net.js?v=104";
 
 export function createHealerSlimes(){
  for(let i=0;i<2;i++)state.companions.push({x:state.player.x+(i===0?-55:55),y:state.player.y+35,r:20,hp:Infinity,maxHp:Infinity,side:i===0?-1:1,attackCooldown:2,wobble:Math.random()*6.28,type:'healerCompanion'})
@@ -61,7 +63,7 @@ export function particle(x,y,color,size){
  state.particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.4+Math.random()*.6,max:.8,color,size})
 }
 
-import { sfx } from "./audio.js?v=103";
+import { sfx } from "./audio.js?v=104";
 
 export function damageBoss(b,amount,ignoreGuard){
  if(!b.alive)return;
@@ -72,6 +74,14 @@ export function damageBoss(b,amount,ignoreGuard){
  /* EARTH DRAGON (Hugo #70): solange seine 4 Tuerme stehen, nimmt er GAR NICHTS —
    auch nicht durch friendly fire (hartes Guard VOR ignoreGuard). */
  if(b.type==='earthDragon'&&!b.earthVulnerable)return;
+ /* SLIME-GENERAL (Hugo #104): SCHILD-Minion blockt MANCHE Angriffe; der
+    STACHELSCHILD-Riese laesst waehrend seines Sprints ALLE Angriffe abprallen. */
+ if(b.type==='sgMinion'&&b.weapon==='shield'&&Math.random()<.5){
+  b.flash=.12;for(let i=0;i<6;i++)particle(b.x,b.y,'#9adfe8',3+Math.random()*3);sfx('bossHit');return
+ }
+ if(b.type==='sgHuge'&&b.weapon==='shield'&&b.sprinting){
+  b.flash=.12;for(let i=0;i<8;i++)particle(b.x,b.y,'#cfeff5',3+Math.random()*4);sfx('bossHit');return
+ }
  if(!ignoreGuard){
   if(b.type==='dragon'&&b.mode!=='exhausted')return;
   if(b.type==='gunball'&&b.mode!=='vulnerable')return;
@@ -96,6 +106,10 @@ export function damageBoss(b,amount,ignoreGuard){
  if(b.hp<=0){
   b.hp=0;b.alive=false;state.kills++;
   if(b.type==='slime')splitSlime(b);
+  /* SLIME-GENERAL (Hugo #104): Phase 1 stirbt -> 16 Minions; End-General zerfliesst
+     von selbst (alive=false in slimeGeneral.js); Uebrige Stufen -> Ueberreste */
+  if(b.type==='slimeGeneral'&&!b.final)splitSlimeGeneral(b);
+  if(SG_TIERS_OF[b.type])spawnSgRemains(b.x,b.y,SG_TIERS_OF[b.type]);
   if(b.type==='snakeSkin'){const sn=state.bosses.find(s=>s.type==='snake'&&s.alive);if(sn)sn.skinRespawn=15;state.effects.push({type:'towerDestroy',x:b.x,y:b.y,life:1})}
   $('kills').textContent=state.kills+' besiegt'
  }

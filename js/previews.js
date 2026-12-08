@@ -1,6 +1,6 @@
-import { beginPreviewCtx, endPreviewCtx } from "./canvas.js?v=103";
-import { drawSnake, drawShadow, drawGunball, drawDragon, drawPlant, drawEarthDragon } from "./render.js?v=103";
-import { state } from "./state.js?v=103";
+import { beginPreviewCtx, endPreviewCtx } from "./canvas.js?v=104";
+import { drawSnake, drawShadow, drawGunball, drawDragon, drawPlant, drawEarthDragon, drawSlimeGeneral } from "./render.js?v=104";
+import { state } from "./state.js?v=104";
 
 /* ECHTE BOSS-BILDER in der Lobby (Hugo-Wunsch): die Karten zeigen die
    Original-Texturen aus render.js auf Mini-Canvases statt CSS-Emojis. */
@@ -17,7 +17,8 @@ export function initBossPreviews(){
    {sel:'.dragonPreview',paint:g=>{g.translate(102,88);g.scale(.92,.92);drawDragon({type:'dragon',x:0,y:0,r:34,angle:-.55,wobble:0,mode:'guarded',beamAngle:0,beamCharge:0,beamTimer:0,exhaustedTimer:0,fireCooldown:1,attackCooldown:0,infernoCooldown:5})}},
    {sel:'.gunballPreview',paint:g=>{g.translate(95,85);g.scale(.9,.9);drawGunball({type:'gunball',x:0,y:0,r:32,rotation:.5,mode:'attacking',phaseTimer:10,weaponIndex:0,weaponTimer:0,fireTimer:0,attackCooldown:0,wobble:0})}},
    {sel:'.earthPreview',paint:g=>{g.translate(100,96);g.scale(.82,.82);drawEarthDragon({type:'earthDragon',x:0,y:0,r:34,angle:-.5,alive:true,hp:900,maxHp:1200,flash:0,wobble:state.elapsed*2.2,mode:'hunt',earthVulnerable:false,shield:0,attackCd:2,whipCd:2,rotIdx:0,rotation:[]})}},
-   {sel:'.plantPreview',paint:g=>{g.translate(95,118);g.scale(.85,.85);drawPlant({type:'plant',x:0,y:0,r:62,hp:700,maxHp:700,alive:true,flash:0,wobble:state.elapsed*2.4,mouthOpen:.4+Math.sin(state.elapsed*3)*.5,chew:0,shieldHits:4,vulnerable:false,vulnTimer:0,burrowed:false,tongue:{active:false},faceAngle:0})}}
+   {sel:'.plantPreview',paint:g=>{g.translate(95,118);g.scale(.85,.85);drawPlant({type:'plant',x:0,y:0,r:62,hp:700,maxHp:700,alive:true,flash:0,wobble:state.elapsed*2.4,mouthOpen:.4+Math.sin(state.elapsed*3)*.5,chew:0,shieldHits:4,vulnerable:false,vulnTimer:0,burrowed:false,tongue:{active:false},faceAngle:0})}},
+   {sel:'.generalPreview',paint:g=>{g.translate(100,92);g.scale(.8,.8);drawSlimeGeneral({type:'slimeGeneral',x:0,y:0,r:36,hp:1500,maxHp:1500,final:false,vx:0,vy:0,angle:-.5,wobble:state.elapsed*2.2,flash:0,windup:0})}}
   ];
   const live=[];
   for(const spec of specs){

@@ -45,6 +45,20 @@ export const SHADOW_HP=500;
 export const GUNBALL_HP=1000;
 /* SECRETS-PAKET 2 (Hugo #84): NEXUS - komplett neuer SECRET-BOSS mit eigenen Faehigkeiten */
 export const NEXUS_HP=900;
+/* SLIME-GENERAL (Hugo #104, Level 2 Boss #4): Wikinger-Schleim auf verschneiter Map.
+   Stirbt -> teilt sich in 16 Minions (4x Armbrust, 4x Schwert, 4x Schild, 4x Speer).
+   Jeder Tote hinterlaesst unzerstoerbare Ueberreste; je 2 Ueberreste fusionieren
+   zur naechsten Stufe (Koloss -> Riese -> Mega -> der zerfliessende General). */
+export const SLIME_GENERAL_HP=1500;
+export const SG_FINAL_HP=200;   /* der wiedergeborene General zerfliesst von selbst */
+export const SG_MINION_HP=40;
+export const SG_MINION_R=16;
+export const SG_BIG_HP=260;      /* Stufe 2: Hammer ODER Kanone */
+export const SG_BIG_R=34;
+export const SG_HUGE_HP=520;     /* Stufe 3: Riesenschild ODER Axt (Erdriss) */
+export const SG_HUGE_R=52;
+export const SG_MEGA_HP=900;     /* Stufe 4: Riesenspeer ODER Bumerang */
+export const SG_MEGA_R=70;
 export const SNAKE_START_SEGMENTS=8;
 export const SNAKE_MAX_SEGMENTS=10;
 export const SNAKE_SEGMENT_HP=100;

@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=103";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=103";
-import { ctx, canvas } from "./canvas.js?v=103";
-import { rayMapLength } from "./utils.js?v=103";
-import { headRadiusOf } from "./bosses/snake.js?v=103";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=103";
+import { state } from "./state.js?v=104";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=104";
+import { ctx, canvas } from "./canvas.js?v=104";
+import { rayMapLength } from "./utils.js?v=104";
+import { headRadiusOf } from "./bosses/snake.js?v=104";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=104";
 
 function drawBackground(){
  const s=state;
@@ -58,6 +58,14 @@ function drawBackground(){
    ctx.fillStyle='#57a639';ctx.beginPath();ctx.arc(0,-36,13,0,Math.PI*2);ctx.fill();
    ctx.restore()}
   ctx.fillStyle='#0f2a08';ctx.fillRect(0,0,s.arena.w,25);ctx.fillRect(0,s.arena.h-25,s.arena.w,25);ctx.fillRect(0,0,25,s.arena.h);ctx.fillRect(s.arena.w-25,0,25,s.arena.h);ctx.strokeStyle='#7dff3f';ctx.lineWidth=4;ctx.strokeRect(25,25,s.arena.w-50,s.arena.h-50)
+ }else if(s.selectedBoss==='slimeGeneral'){
+  /* SLIME-GENERAL-ARENA (Hugo #104): VERSCHNEIT + DRECKIG, dunkel-tuerkiser Rand */
+  ctx.fillStyle='#aebdc9';ctx.fillRect(0,0,s.arena.w,s.arena.h);
+  for(let x=0;x<s.arena.w;x+=100)for(let y=0;y<s.arena.h;y+=100){ctx.fillStyle=((x/100+y/100)%2===0)?'#c2d0da':'#9fb0bd';ctx.fillRect(x,y,100,100);ctx.strokeStyle='#7e93a1';ctx.lineWidth=2;ctx.strokeRect(x,y,100,100)}
+  for(let i=0;i<60;i++){const x=(i*317+83)%s.arena.w,y=(i*193+127)%s.arena.h;ctx.fillStyle='#6b5636aa';ctx.beginPath();ctx.ellipse(x,y,8+(i%3)*4,5+(i%2)*3,.6,0,Math.PI*2);ctx.fill()}
+  for(let i=0;i<110;i++){const x=(i*271+41)%s.arena.w,y=(i*149+67)%s.arena.h;ctx.fillStyle='#ffffffcc';ctx.beginPath();ctx.arc(x,y,1.5+(i%3),0,Math.PI*2);ctx.fill()}
+  for(let i=0;i<40;i++){const x=(i*197+59)%s.arena.w,y=(i*233+97)%s.arena.h;ctx.fillStyle='#e8f2f8aa';ctx.beginPath();ctx.ellipse(x,y,10+(i%3)*4,5,0,0,Math.PI*2);ctx.fill()}
+  ctx.fillStyle='#5c4a2e';ctx.fillRect(0,0,s.arena.w,25);ctx.fillRect(0,s.arena.h-25,s.arena.w,25);ctx.fillRect(0,0,25,s.arena.h);ctx.fillRect(s.arena.w-25,0,25,s.arena.h);ctx.strokeStyle='#0e7c86';ctx.lineWidth=4;ctx.strokeRect(25,25,s.arena.w-50,s.arena.h-50)
  }else{
   ctx.fillStyle='#63dff5';ctx.fillRect(0,0,s.arena.w,s.arena.h);
   for(let x=0;x<s.arena.w;x+=100)for(let y=0;y<s.arena.h;y+=100){ctx.fillStyle=((x/100+y/100)%2===0)?'#83efff':'#55cce9';ctx.fillRect(x,y,100,100);ctx.strokeStyle='#36b5d9';ctx.lineWidth=2;ctx.strokeRect(x,y,100,100)}
@@ -118,6 +126,95 @@ export function drawSlime(b){
  ctx.fillStyle='#06314d';ctx.beginPath();ctx.ellipse(-r*.3,-r*.05,r*.12,r*.14,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(r*.3,-r*.05,r*.12,r*.14,0,0,Math.PI*2);ctx.fill();
  ctx.restore();ctx.restore();
  if(b.type!=='healerCompanion'){ctx.fillStyle='#071622';ctx.fillRect(x-r*.65,y-r-15,r*1.3,5);ctx.fillStyle='#55eaff';ctx.fillRect(x-r*.65,y-r-15,r*1.3*Math.max(0,b.hp/b.maxHp),5)}
+}
+
+/* SLIME-GENERAL (Hugo #104): Schleim-Körper in DUNKEL-TUERKIS + WIKINGER-HELM
+   (graue Kuppel + 2 Hoerner) + BANNER. final=true: Risse + Tropfen in der Textur
+   (seine Einzelteile waren zu verletzt) + Windup-Ring. */
+export function drawSlimeGeneral(b){
+ const x=b.x,y=b.y,r=b.r;ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='#06131d55';ctx.beginPath();ctx.ellipse(5,r*.55,r*1.02,r*.27,0,0,Math.PI*2);ctx.fill();
+ /* BANNER (hinten links) */
+ ctx.strokeStyle='#5a4632';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-r*.7,-r*.2);ctx.lineTo(-r*.7,-r*1.7);ctx.stroke();
+ ctx.fillStyle='#0e7c86';ctx.strokeStyle='#063a41';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(-r*.7,-r*1.7);ctx.lineTo(-r*.05,-r*1.45);ctx.lineTo(-r*.7,-r*1.18);ctx.closePath();ctx.fill();ctx.stroke();
+ /* KOERPER */
+ const w=Math.sin(b.wobble*2.2);ctx.scale(1+w*.06,1-w*.06);
+ const g=ctx.createLinearGradient(-r,-r,r,r);g.addColorStop(0,'#7fe8e0');g.addColorStop(.3,'#2aa8ad');g.addColorStop(.72,'#0e7c86');g.addColorStop(1,'#07454d');ctx.fillStyle=g;
+ ctx.beginPath();ctx.moveTo(-r,r*.42);ctx.bezierCurveTo(-r*1.12,-r*.1,-r*.65,-r*.93,0,-r*.9);ctx.bezierCurveTo(r*.75,-r*.98,r*1.13,-r*.2,r,r*.42);ctx.quadraticCurveTo(r*.7,r*.76,0,r*.67);ctx.quadraticCurveTo(-r*.7,r*.76,-r,r*.42);ctx.fill();
+ ctx.fillStyle='#062a2e';ctx.beginPath();ctx.ellipse(-r*.3,-r*.05,r*.12,r*.14,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(r*.3,-r*.05,r*.12,r*.14,0,0,Math.PI*2);ctx.fill();
+ /* WIKINGER-HELM */
+ ctx.fillStyle='#8b939e';ctx.strokeStyle='#4a5058';ctx.lineWidth=2;
+ ctx.beginPath();ctx.arc(0,-r*.55,r*.62,Math.PI,0);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.fillStyle='#e8e2d0';ctx.strokeStyle='#9a9484';
+ ctx.beginPath();ctx.moveTo(-r*.58,-r*.62);ctx.quadraticCurveTo(-r*.95,-r*.95,-r*.8,-r*1.15);ctx.quadraticCurveTo(-r*.6,-r*.85,-r*.45,-r*.72);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.beginPath();ctx.moveTo(r*.58,-r*.62);ctx.quadraticCurveTo(r*.95,-r*.95,r*.8,-r*1.15);ctx.quadraticCurveTo(r*.6,-r*.85,r*.45,-r*.72);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.fillStyle='#5a626c';ctx.fillRect(-r*.62,-r*.62,r*1.24,r*.14);
+ /* FINAL: Risse + Tropfen in der Textur */
+ if(b.final){
+  ctx.strokeStyle='#04262b';ctx.lineWidth=2.5;
+  for(let i=0;i<5;i++){const a=i*1.26+.4;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.2,Math.sin(a)*r*.2);ctx.lineTo(Math.cos(a+1)*r*.7,Math.sin(a+1)*r*.7);ctx.stroke()}
+  ctx.fillStyle='#0a5a63';ctx.beginPath();ctx.ellipse(r*.4,r*.5,r*.09,r*.2,0,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+ /* Windup-Telegraph des finalen Generals */
+ if(b.final&&b.windup>0){ctx.save();ctx.globalAlpha=.4+.3*Math.sin(state.elapsed*20);ctx.strokeStyle='#0e7c86';ctx.lineWidth=4;ctx.beginPath();ctx.arc(x,y,r+14+b.windup*8,0,Math.PI*2);ctx.stroke();ctx.restore()}
+ ctx.fillStyle='#05181b';ctx.fillRect(x-r*.65,y-r-15,r*1.3,5);ctx.fillStyle='#12b5bd';ctx.fillRect(x-r*.65,y-r-15,r*1.3*Math.max(0,b.hp/b.maxHp),5);
+}
+
+/* SLIME-GENERAL-Minions (Hugo #104): kleiner tuerkiser Schleim + Waffe */
+export function drawSgMinion(b){
+ const x=b.x,y=b.y,r=b.r;ctx.save();ctx.translate(x,y);
+ const w=Math.sin(b.wobble*3);ctx.scale(1+w*.08,1-w*.08);
+ const g=ctx.createLinearGradient(-r,-r,r,r);g.addColorStop(0,'#8ff0e8');g.addColorStop(.5,'#2aa8ad');g.addColorStop(1,'#0a5a63');
+ ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-r,r*.4);ctx.bezierCurveTo(-r*1.1,-r*.2,-r*.6,-r*.9,0,-r*.85);ctx.bezierCurveTo(r*.7,-r*.95,r*1.1,-r*.2,r,r*.4);ctx.quadraticCurveTo(0,r*.75,0,r*.6);ctx.quadraticCurveTo(-r*.7,r*.7,-r,r*.4);ctx.fill();
+ ctx.fillStyle='#062a2e';ctx.beginPath();ctx.arc(-r*.3,-r*.1,r*.13,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(r*.3,-r*.1,r*.13,0,Math.PI*2);ctx.fill();
+ ctx.save();ctx.rotate(b.angle||0);
+ ctx.strokeStyle='#d8c9a3';ctx.fillStyle='#d8c9a3';ctx.lineWidth=2.5;
+ if(b.weapon==='crossbow'){ctx.beginPath();ctx.arc(0,0,r*.9,-1.2,1.2);ctx.stroke();ctx.beginPath();ctx.moveTo(-r*.9,0);ctx.lineTo(r*1.2,0);ctx.stroke()}
+ else if(b.weapon==='sword'){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(r*1.5,0);ctx.stroke();ctx.beginPath();ctx.moveTo(-r*.3,-r*.25);ctx.lineTo(r*.3,-r*.25);ctx.lineTo(r*.3,r*.25);ctx.lineTo(-r*.3,r*.25);ctx.closePath();ctx.fill()}
+ else if(b.weapon==='shield'){ctx.fillStyle='#7d8894';ctx.beginPath();ctx.arc(0,0,r*.95,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#3c434c';ctx.stroke();ctx.fillStyle='#0e7c86';ctx.beginPath();ctx.arc(0,0,r*.5,0,Math.PI*2);ctx.fill()}
+ else{ctx.beginPath();ctx.moveTo(-r*.6,0);ctx.lineTo(r*1.3,0);ctx.stroke();ctx.fillStyle='#cfd6dd';ctx.beginPath();ctx.moveTo(r*1.3,0);ctx.lineTo(r*.9,-r*.22);ctx.lineTo(r*.9,r*.22);ctx.closePath();ctx.fill()}
+ ctx.restore();
+ /* SPEER-PAUSE: gruener Ring = JETZT angreifbar ohne Gegenangriff */
+ if(b.weapon==='spear'&&b.pauseT>0){ctx.strokeStyle='#7dff3f';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,r+8,0,Math.PI*2);ctx.stroke()}
+ ctx.restore();
+ ctx.fillStyle='#05181b';ctx.fillRect(x-r*.65,y-r-10,r*1.3,4);ctx.fillStyle='#12b5bd';ctx.fillRect(x-r*.65,y-r-10,r*1.3*Math.max(0,b.hp/b.maxHp),4);
+}
+
+/* SLIME-GENERAL-Koloss/Riese/Mega (Hugo #104): grosse tuerkise Kugel + Riesen-Waffe */
+export function drawSgBig(b){
+ const x=b.x,y=b.y,r=b.r;ctx.save();ctx.translate(x,y);
+ const w=Math.sin(b.wobble*2.2);ctx.scale(1+w*.05,1-w*.05);
+ const g=ctx.createLinearGradient(-r,-r,r,r);g.addColorStop(0,'#8ff0e8');g.addColorStop(.4,'#1f9aa0');g.addColorStop(1,'#07454d');
+ ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-r,r*.42);ctx.bezierCurveTo(-r*1.12,-r*.1,-r*.65,-r*.93,0,-r*.9);ctx.bezierCurveTo(r*.75,-r*.98,r*1.13,-r*.2,r,r*.42);ctx.quadraticCurveTo(r*.7,r*.76,0,r*.67);ctx.quadraticCurveTo(-r*.7,r*.76,-r,r*.42);ctx.fill();
+ ctx.fillStyle='#062a2e';ctx.beginPath();ctx.ellipse(-r*.3,-r*.1,r*.11,r*.13,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(r*.3,-r*.1,r*.11,r*.13,0,0,Math.PI*2);ctx.fill();
+ ctx.save();ctx.rotate(b.angle||0);
+ if(b.weapon==='hammer'){ctx.strokeStyle='#6b5636';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(r*1.2,-r*.4);ctx.stroke();ctx.fillStyle='#3c434c';ctx.strokeStyle='#20242c';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(r*1.0,-r*.75,r*.7,r*.7,6);ctx.fill();ctx.stroke()}
+ else if(b.weapon==='cannon'){ctx.fillStyle='#2c313c';ctx.strokeStyle='#12151c';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(r*.3,-r*.3,r*1.3,r*.6,8);ctx.fill();ctx.stroke();ctx.fillStyle='#0b0d12';ctx.beginPath();ctx.arc(r*1.6,0,r*.3,0,Math.PI*2);ctx.fill()}
+ else if(b.weapon==='shield'){
+  ctx.fillStyle='#7d8894';ctx.strokeStyle='#3c434c';ctx.lineWidth=3;ctx.beginPath();ctx.arc(r*.4,0,r*1.05,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#0e7c86';ctx.beginPath();ctx.arc(r*.4,0,r*.55,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#cfd6dd';for(let i=0;i<6;i++){const sa=-1.2+i*.48;ctx.beginPath();ctx.moveTo(r*.4+Math.cos(sa)*r*1.05,Math.sin(sa)*r*1.05);ctx.lineTo(r*.4+Math.cos(sa)*r*1.45,Math.sin(sa)*r*1.45);ctx.lineTo(r*.4+Math.cos(sa+.18)*r*1.05,Math.sin(sa+.18)*r*1.05);ctx.closePath();ctx.fill()}
+  if(b.sprinting){ctx.globalAlpha=.5+.3*Math.sin(state.elapsed*18);ctx.strokeStyle='#cfeff5';ctx.lineWidth=4;ctx.beginPath();ctx.arc(r*.4,0,r*1.25,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}
+ }
+ else if(b.weapon==='axe'){ctx.strokeStyle='#6b5636';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-r*.3,0);ctx.lineTo(r*1.2,-r*.5);ctx.stroke();ctx.fillStyle='#9aa3ad';ctx.strokeStyle='#3c434c';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(r*1.0,-r*.95);ctx.quadraticCurveTo(r*1.9,-r*.5,r*1.15,r*.05);ctx.lineTo(r*.95,-r*.1);ctx.closePath();ctx.fill();ctx.stroke()}
+ else if(b.weapon==='spear'){ctx.strokeStyle='#d8c9a3';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-r*.8,0);ctx.lineTo(r*1.6,0);ctx.stroke();ctx.fillStyle='#cfd6dd';ctx.beginPath();ctx.moveTo(r*1.6,0);ctx.lineTo(r*1.1,-r*.25);ctx.lineTo(r*1.1,r*.25);ctx.closePath();ctx.fill()}
+ else{ctx.strokeStyle='#c98f3d';ctx.lineWidth=8;ctx.beginPath();ctx.arc(r*.7,-r*.5,r*.55,Math.PI*.2,Math.PI*1.5);ctx.stroke();ctx.beginPath();ctx.arc(r*.7,-r*.5,r*.55,Math.PI*1.2,Math.PI*2.4);ctx.stroke()}
+ ctx.restore();
+ /* KO-Sterne */
+ if(b.koT>0){ctx.fillStyle='#ffe75a';for(let i=0;i<3;i++){const sa=i*2.1+state.elapsed*6;ctx.beginPath();ctx.arc(x+Math.cos(sa)*r*.6,y-r*.95+Math.sin(sa)*r*.15,r*.1,0,Math.PI*2);ctx.fill()}}
+ ctx.restore();
+ ctx.fillStyle='#05181b';ctx.fillRect(x-r*.65,y-r-14,r*1.3,5);ctx.fillStyle='#12b5bd';ctx.fillRect(x-r*.65,y-r-14,r*1.3*Math.max(0,b.hp/b.maxHp),5);
+}
+
+/* SLIME-GENERAL-Ueberreste (Hugo #104): dunkle, unzerstoerbare Pfütze */
+export function drawSgRemains(r){
+ ctx.save();ctx.translate(r.x,r.y);
+ ctx.fillStyle='#0a3a41cc';ctx.beginPath();ctx.ellipse(0,0,r.r,r.r*.55,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#0e7c86';ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle='#062a2e';ctx.beginPath();ctx.arc(-r.r*.3,-r.r*.1,r.r*.12,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(r.r*.3,-r.r*.1,r.r*.12,0,Math.PI*2);ctx.fill();
+ ctx.restore()
 }
 
 /* Gunball: dunkle Kriegsmaschine mit rotierendem Pistolenlauf-Kranz */
@@ -1446,6 +1543,9 @@ export function draw(){
   else if(b.type==='snakeSkin')drawSkin(b);
   else if(b.type==='plant')drawPlant(b);
   else if(b.type==='nexus')drawNexus(b);
+  else if(b.type==='slimeGeneral')drawSlimeGeneral(b);
+  else if(b.type==='sgMinion')drawSgMinion(b);
+  else if(b.type==='sgBig'||b.type==='sgHuge'||b.type==='sgMega')drawSgBig(b);
   else drawSlime(b);
   if(lift){ctx.restore()}
   /* WURZELBAENDIGER (Hugo #97): BOSS VERLANGSAMT — pulsierender Ranken-Ring */
@@ -1454,6 +1554,7 @@ export function draw(){
    ctx.beginPath();ctx.arc(b.x,b.y,b.r+13,0,Math.PI*2);ctx.stroke();
    ctx.setLineDash([]);ctx.restore()}
  }});
+ safeDraw('sg-ueberreste',()=>{for(const r of (s.sgRemains||[]))if(r.alive)drawSgRemains(r)});
  safeDraw('ranken',()=>{for(const v of s.vineSweeps){
   if(v.delay>0){
    /* VORWARNUNG (Hugo #50): blinkende Ziel-Linien zeigen, WO die Ranken zuschlagen */
@@ -1567,7 +1668,7 @@ export function draw(){
    ctx.shadowBlur=0;ctx.fillStyle='#454d7a';ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();
    ctx.restore();continue
   }
-  const colors={venom:'#8cf838',snake:'#7ee0c2',boomerang:'#e0c7ff',growth:'#a4e87b',mirror:'#d6d0ff',teleport:'#b36bff',giant:'#ffb06c',splitter:'#ffcf75',planet:'#a9bfff',chain:'#d8aaff',time:'#79e6ff',rain:'#d2b3ff',fusion:'#ff8dce',magnet:'#ff5c8a',blackhole:'#28143f',core:'#ffdc75',shard:'#ffe5a3',chainLink:'#bfa4ff',planetMoon:'#b6d5ff',vine:'#8cf838',acid:'#c8f75a',seed:'#e7ffa3',acidrain:'#a4f23c'}; /* acidrain = KATASTROPHE #81 */
+  const colors={venom:'#8cf838',sgBolt:'#0e7c86',sgShot:'#0f6b75',sgBoomerang:'#c98f3d',snake:'#7ee0c2',boomerang:'#e0c7ff',growth:'#a4e87b',mirror:'#d6d0ff',teleport:'#b36bff',giant:'#ffb06c',splitter:'#ffcf75',planet:'#a9bfff',chain:'#d8aaff',time:'#79e6ff',rain:'#d2b3ff',fusion:'#ff8dce',magnet:'#ff5c8a',blackhole:'#28143f',core:'#ffdc75',shard:'#ffe5a3',chainLink:'#bfa4ff',planetMoon:'#b6d5ff',vine:'#8cf838',acid:'#c8f75a',seed:'#e7ffa3',acidrain:'#a4f23c'}; /* acidrain = KATASTROPHE #81 */
   const color=colors[p.type]||'#ff9c36';
   if(p.type==='venom'){
    /* LIGHT: Venom flach ohne Glow — Safari-GPU-Schonung */
@@ -1586,6 +1687,15 @@ export function draw(){
  safeDraw('partikel',()=>{for(const p of s.particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}});
  ctx.globalAlpha=1;
  safeDraw('effekte',()=>{for(const e of s.effects){
+  if(e.type==='sgCrack'){
+   /* SLIME-GENERAL AXT (Hugo #104): Erdriss-Ring nach dem Bodenschlag */
+   const k=1-e.life/1.3;
+   ctx.globalAlpha=.85;ctx.strokeStyle='#5c4a2e';ctx.lineWidth=6;
+   ctx.beginPath();ctx.arc(e.x,e.y,e.r*k,0,Math.PI*2);ctx.stroke();
+   ctx.strokeStyle='#0e7c86';ctx.lineWidth=2.5;ctx.setLineDash([10,8]);
+   ctx.beginPath();ctx.arc(e.x,e.y,e.r*k,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+   ctx.globalAlpha=1
+  }
   if(e.type==='slash'){
    if(e.weapon==='whip'){
     /* PEITSCHE: langer, leicht geschwungener Linienschlag */

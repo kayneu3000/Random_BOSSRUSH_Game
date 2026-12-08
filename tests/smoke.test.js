@@ -2185,7 +2185,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103)/.test(html), 'Build-Marker 70-84');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104)/.test(html), 'Build-Marker 70-104');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2220,7 +2220,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 103'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 104'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2467,7 +2467,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 103'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 104'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3018,7 +3018,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 103'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 104'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3099,7 +3099,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 103'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 104'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3258,7 +3258,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 103'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 104'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -4097,9 +4097,105 @@ test('ONLINE #101: Broker-ROTATION auch im Nur-Empfangs-Modus + CONNECT-TIMEOUT 
   state.user = savedUser;
 });
 
+test('SLIME-GENERAL (Hugo #104): 16 Minions (4x4 Waffen), Ueberreste fusionieren bis zum zerfliessenden General', async () => {
+  const SG = await import(vv('../js/bosses/slimeGeneral.js'));
+  const { damageBoss } = await import(vv('../js/entities.js'));
+  const saved = { bosses: state.bosses, remains: state.sgRemains, player: state.player, peace: state.peace };
+  state.bosses = []; state.sgRemains = []; state.peace = true;
+  state.player = { x: 400, y: 400, r: 20, hp: 9999, maxHp: 9999, angle: 0 };
+  try {
+    SG.createSlimeGeneral(600, 400, false);
+    const g = state.bosses.find(b => b.type === 'slimeGeneral');
+    assert.ok(g && !g.final, 'Phase-1-General gespawnt');
+    damageBoss(g, 99999);
+    const minions = state.bosses.filter(b => b.type === 'sgMinion' && b.alive);
+    assert.equal(minions.length, 16, 'General teilt sich in 16 Minions');
+    for (const w of ['crossbow', 'sword', 'shield', 'spear']) assert.equal(minions.filter(m => m.weapon === w).length, 4, 'genau 4x ' + w);
+    const kill = (b) => { for (let k = 0; k < 60 && b.alive; k++) damageBoss(b, 99999) }; /* Schild blockt zufaellig -> wiederholt */
+    for (const m of minions) kill(m);
+    assert.equal(state.sgRemains.length, 16, 'jeder Minion hinterlaesst einen unzerstoerbaren Ueberrest');
+    let final = null, guard = 0; const seen = new Set();
+    while (guard++ < 25) {
+      final = state.bosses.find(b => b.type === 'slimeGeneral' && b.final);
+      if (final) break;
+      for (const b of state.bosses.filter(b => b.alive && b.type !== 'slimeGeneral')) { seen.add(b.type); kill(b) }
+      for (let i = 0; i < 5; i++) SG.updateSgFusion(.5);
+    }
+    assert.ok(final, 'letzte Fusion spawnt den finalen General');
+    for (const t of ['sgBig', 'sgHuge', 'sgMega']) assert.ok(seen.has(t), 'Zwischenstufe ' + t + ' kam vor');
+    for (let i = 0; i < 20 && final.alive; i++) SG.updateSlimeGeneral(final, .5);
+    assert.equal(final.alive, false, 'finaler General zerfliesst nach dem Windup');
+    assert.equal(state.bosses.filter(b => b.alive).length, 0, 'keine lebenden Bosse mehr -> Sieg');
+  } finally {
+    state.bosses = saved.bosses; state.sgRemains = saved.remains; state.player = saved.player; state.peace = saved.peace;
+  }
+});
+
+test('SLIME-GENERAL (Hugo #104): Schild-Minion blockt manche Angriffe, Stachelschild-Riese prallt im Sprint ab', async () => {
+  const SG = await import(vv('../js/bosses/slimeGeneral.js'));
+  const { damageBoss } = await import(vv('../js/entities.js'));
+  const saved = { bosses: state.bosses, remains: state.sgRemains, player: state.player, peace: state.peace };
+  state.bosses = []; state.sgRemains = []; state.peace = true;
+  state.player = { x: 400, y: 400, r: 20, hp: 9999, maxHp: 9999, angle: 0 };
+  try {
+    SG.createSlimeGeneral(600, 400, false);
+    const g = state.bosses.find(b => b.type === 'slimeGeneral');
+    damageBoss(g, 99999);
+    const shield = state.bosses.find(b => b.type === 'sgMinion' && b.weapon === 'shield');
+    let blocked = 0;
+    for (let i = 0; i < 40; i++) { const hp = shield.hp; damageBoss(shield, 1); if (shield.hp === hp && shield.alive) blocked++ }
+    assert.ok(blocked > 0, 'Schild blockt mindestens manche Angriffe');
+    const huge = { id: ++state.spawnId, x: 300, y: 300, r: 52, hp: 520, maxHp: 520, type: 'sgHuge', weapon: 'shield', sprinting: true, koT: 0, alive: true, angle: 0, flash: 0, wobble: 0, attackCooldown: 0 };
+    state.bosses.push(huge);
+    damageBoss(huge, 100);
+    assert.equal(huge.hp, 520, 'Angriffe prallen am Stachelschild waehrend des Sprints ab');
+    huge.sprinting = false; huge.koT = 3;
+    damageBoss(huge, 100);
+    assert.equal(huge.hp, 420, 'im KO-Fenster trifft jeder Angriff');
+  } finally {
+    state.bosses = saved.bosses; state.sgRemains = saved.remains; state.player = saved.player; state.peace = saved.peace;
+  }
+});
+
+test('SLIME-GENERAL (Hugo #104): startGame + alle Render-Pfade (General, Minions, Koloss/Riese/Mega, Ueberreste, Schnee-Map) laufen ohne Throw', async () => {
+  const { draw } = await import(vv('../js/render.js'));
+  const SG = await import(vv('../js/bosses/slimeGeneral.js'));
+  const savedBoss = state.selectedBoss, savedSel = state.selected;
+  state.selected = 'archer'; state.selectedBoss = 'slimeGeneral';
+  startGame();
+  assert.ok(state.bosses.some(b => b.type === 'slimeGeneral'), 'startGame spawnt den General');
+  for (let i = 0; i < 10 && !state.finished; i++) update(1 / 60);
+  draw(); /* verschneite Map + General */
+  state.bosses = [
+    { id: 1, type: 'slimeGeneral', x: 400, y: 300, r: 76, hp: 1500, maxHp: 1500, alive: true, angle: 0, wobble: 1, flash: 0, windup: 0, vx: 0, vy: 0, dash: 0, wait: 0, attackCooldown: 0 },
+    { id: 2, type: 'slimeGeneral', x: 600, y: 300, r: 60, hp: 200, maxHp: 200, alive: true, angle: 0, wobble: 1, flash: 0, windup: 1.2, final: true, vx: 0, vy: 0 },
+    { id: 3, type: 'sgMinion', x: 300, y: 400, r: 16, hp: 40, maxHp: 40, alive: true, weapon: 'spear', pauseT: 1, angle: 0, wobble: 1 },
+    { id: 4, type: 'sgMinion', x: 340, y: 400, r: 16, hp: 40, maxHp: 40, alive: true, weapon: 'shield', angle: 0, wobble: 1 },
+    { id: 5, type: 'sgMinion', x: 380, y: 400, r: 16, hp: 40, maxHp: 40, alive: true, weapon: 'crossbow', angle: 0, wobble: 1 },
+    { id: 6, type: 'sgMinion', x: 420, y: 400, r: 16, hp: 40, maxHp: 40, alive: true, weapon: 'sword', angle: 0, wobble: 1 },
+    { id: 7, type: 'sgBig', x: 500, y: 420, r: 34, hp: 260, maxHp: 260, alive: true, weapon: 'hammer', angle: 0, wobble: 1 },
+    { id: 8, type: 'sgBig', x: 540, y: 420, r: 34, hp: 260, maxHp: 260, alive: true, weapon: 'cannon', angle: 0, wobble: 1 },
+    { id: 9, type: 'sgHuge', x: 300, y: 500, r: 52, hp: 520, maxHp: 520, alive: true, weapon: 'shield', sprinting: true, sprintT: 1, koT: 0, angle: 0, wobble: 1 },
+    { id: 10, type: 'sgHuge', x: 360, y: 500, r: 52, hp: 520, maxHp: 520, alive: true, weapon: 'axe', koT: 2, angle: 0, wobble: 1 },
+    { id: 11, type: 'sgMega', x: 450, y: 520, r: 70, hp: 900, maxHp: 900, alive: true, weapon: 'boomerang', angle: 0, wobble: 1 },
+    { id: 12, type: 'sgMega', x: 540, y: 520, r: 70, hp: 900, maxHp: 900, alive: true, weapon: 'spear', koT: 1, angle: 0, wobble: 1 }
+  ];
+  state.sgRemains = [{ x: 250, y: 300, r: 20, tier: 1, alive: true, wobble: 0 }, { x: 280, y: 320, r: 26, tier: 2, alive: true, wobble: 0 }];
+  state.enemyProjectiles = [
+    { x: 200, y: 200, vx: 100, vy: 0, r: 7, life: 2, damage: 14, type: 'sgBolt', age: 0 },
+    { x: 220, y: 200, vx: 100, vy: 0, r: 14, life: 2, damage: 22, type: 'sgShot', weapon: 'sword', age: 0 },
+    { x: 240, y: 200, vx: 100, vy: 0, r: 20, life: 2, damage: 30, type: 'sgBoomerang', age: 0, owner: state.bosses[10] }
+  ];
+  state.effects.push({ type: 'sgCrack', x: 400, y: 500, life: 1, r: 150 });
+  draw();
+  draw();
+  state.selectedBoss = savedBoss; state.selected = savedSel;
+  state.sgRemains = []; state.enemyProjectiles = [];
+});
+
 test('jeder waehlbare Boss hat eine eigene Musik-Episode (Hugo #103: ERDDRACHE bekam Slime-Fallback)', async () => {
   const A = await import(vv('../js/audio.js'));
-  const bosses = ['slime', 'dragon', 'gunball', 'shadow', 'snake', 'plant', 'earthDragon'];
+  const bosses = ['slime', 'dragon', 'gunball', 'shadow', 'snake', 'plant', 'earthDragon', 'slimeGeneral'];
   for (const b of bosses) {
     const th = A.THEMES[b];
     assert.ok(th, `kein THEMES-Eintrag fuer Boss "${b}"`);

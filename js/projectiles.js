@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=103";
-import { damageBoss, damagePlayer, damageTower } from "./entities.js?v=103";
-import { damageSmallSnake } from "./bosses/snake.js?v=103";
-import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=103";
-import { ACID_POOL_LIFE } from "./config.js?v=103";
-import { sfx } from "./audio.js?v=103";
+import { state } from "./state.js?v=104";
+import { damageBoss, damagePlayer, damageTower } from "./entities.js?v=104";
+import { damageSmallSnake } from "./bosses/snake.js?v=104";
+import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=104";
+import { ACID_POOL_LIFE } from "./config.js?v=104";
+import { sfx } from "./audio.js?v=104";
 
 export function updatePlayerProjectiles(dt){
  for(const p of state.projectiles){
@@ -44,6 +44,10 @@ function moveEnemyProjectile(p,dt){
   p.vx+=dx/d*70*dt;p.vy+=dy/d*70*dt;p.x+=p.vx*dt;p.y+=p.vy*dt
  }else if(p.type==='core'){
   if(p.age>2.5){p.r=Math.min(65,p.r+dt*24);p.vx*=1.02;p.vy*=1.02}
+  p.x+=p.vx*dt;p.y+=p.vy*dt
+ }else if(p.type==='sgBoomerang'){
+  /* SLIME-GENERAL (Hugo #104): grosser Bumerang — fliegt raus, kehrt zum Werfer zurueck */
+  if(p.age>1.1&&p.owner&&p.owner.alive){const a=Math.atan2(p.owner.y-p.y,p.owner.x-p.x);p.vx=Math.cos(a)*380;p.vy=Math.sin(a)*380}
   p.x+=p.vx*dt;p.y+=p.vy*dt
  }else{p.x+=p.vx*dt;p.y+=p.vy*dt}
  if(p.type==='mirror'&&p.age>1.4&&!p.mirrored){p.mirrored=true;p.vy=-p.vy}
