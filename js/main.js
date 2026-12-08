@@ -1,36 +1,36 @@
-import { state } from "./state.js?v=107";
-import { MAP, classes, HEALER_UPGRADE_HP } from "./config.js?v=107";
-import { $ } from "./utils.js?v=107";
-import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=107";
-import { attachInput, getInput } from "./input.js?v=107";
-import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=107";
-import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=107";
-import { netTick } from "./net.js?v=107"; /* ONLINE CO-OP (Hugo #75) */
-import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=107"; /* KATASTROPHEN (Hugo #81) */
-import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=107"; /* SECRETS-PAKET 2 (Hugo #84) */
-import { updateNexus } from "./bosses/nexus.js?v=107"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
-import { createSlime, updateSlime } from "./bosses/slime.js?v=107";
-import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=107";
-import { createGunball, updateGunball } from "./bosses/gunball.js?v=107";
-import { createShadow, updateShadow } from "./bosses/shadow.js?v=107";
-import { createSnake, updateSnake } from "./bosses/snake.js?v=107";
-import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=107";
-import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=107";
-import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=107";
-import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=107";
-import { updateGSlimes, G_WEAPON_LABEL } from "./general.js?v=107";
-import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=107";
-import { resizeCanvas, canvas } from "./canvas.js?v=107";
-import { draw } from "./render.js?v=107";
-import { initBossPreviews } from "./previews.js?v=107";
-import { initAudio } from "./audio.js?v=107";
-import { replayStart, replayWin, replayDiscard } from "./replay.js?v=107";
-import { stopParkour } from "./parkour.js?v=107";
-import { stopSnakeGame } from "./snakegame.js?v=107";
-import { updateMorph, morphAbility } from "./morph.js?v=107";
-import { showTutorialPause } from "./ui.js?v=107";
-import { attachConsole, spawnNextBossRush } from "./console.js?v=107";
-import { showErrBox } from "./ui.js?v=107";
+import { state } from "./state.js?v=108";
+import { MAP, classes, HEALER_UPGRADE_HP } from "./config.js?v=108";
+import { $ } from "./utils.js?v=108";
+import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=108";
+import { attachInput, getInput } from "./input.js?v=108";
+import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=108";
+import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=108";
+import { netTick } from "./net.js?v=108"; /* ONLINE CO-OP (Hugo #75) */
+import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=108"; /* KATASTROPHEN (Hugo #81) */
+import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=108"; /* SECRETS-PAKET 2 (Hugo #84) */
+import { updateNexus } from "./bosses/nexus.js?v=108"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
+import { createSlime, updateSlime } from "./bosses/slime.js?v=108";
+import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=108";
+import { createGunball, updateGunball } from "./bosses/gunball.js?v=108";
+import { createShadow, updateShadow } from "./bosses/shadow.js?v=108";
+import { createSnake, updateSnake } from "./bosses/snake.js?v=108";
+import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=108";
+import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=108";
+import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=108";
+import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=108";
+import { updateGSlimes, G_WEAPON_LABEL, setGWeapon } from "./general.js?v=108";
+import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=108";
+import { resizeCanvas, canvas } from "./canvas.js?v=108";
+import { draw } from "./render.js?v=108";
+import { initBossPreviews } from "./previews.js?v=108";
+import { initAudio } from "./audio.js?v=108";
+import { replayStart, replayWin, replayDiscard } from "./replay.js?v=108";
+import { stopParkour } from "./parkour.js?v=108";
+import { stopSnakeGame } from "./snakegame.js?v=108";
+import { updateMorph, morphAbility } from "./morph.js?v=108";
+import { showTutorialPause } from "./ui.js?v=108";
+import { attachConsole, spawnNextBossRush } from "./console.js?v=108";
+import { showErrBox } from "./ui.js?v=108";
 
 window.addEventListener('resize', resizeCanvas);
 window.addEventListener('orientationchange', () => { setTimeout(resizeCanvas, 120) });
@@ -157,6 +157,8 @@ function startGame() {
  $('attackLabel').textContent = s.selected === 'ember' ? 'FEUERSTRAHL' : s.selected === 'gunner' ? 'SCHUSS' : s.selected === 'general' ? 'SCHLEUDERN \u00b7 ' + (G_WEAPON_LABEL[s.gFlingWeapon] || 'PISTOLE') : 'ANGRIFF';
  $('attackBtn').style.display = s.selected === 'healer' ? 'none' : 'flex';
  $('healBtn').style.display = (s.selected === 'healer' || s.selected === 'general') ? 'flex' : 'none'; /* GENERAL: H = Schleime heilen */
+ /* GENERAL (Hugo #108): Waffenwechsel-Leiste nur als GENERAL sichtbar */
+ try { $('flingBar').style.display = s.selected === 'general' ? 'flex' : 'none'; setGWeapon(s.gFlingWeapon || 'pistol') } catch (e) { }
  $('cmdBtn').style.display = s.isAdmin ? 'flex' : 'none';
  $('overlay').style.display = 'none'; $('resume').style.display = 'block'; $('game').style.display = 'block';
  document.querySelectorAll('.screen').forEach(x => x.classList.remove('active'));

@@ -24,7 +24,7 @@ faust:{name:'FAUSTKÄMPFER',hp:100,damage:10,cool:.5,range:70,speed:260,icon:'�
     VERLANGSAMT (Bewegung + Angriffs-Cooldown). 4s Cooldown. */
  rootbinder:{name:'WURZELBÄNDIGER',hp:200,damage:100,cool:4,range:430,speed:235,icon:'🪵'},
  /* GENERAL (Hugo #107): Klasse aus dem SLIME-GENERAL — Wikinger-Helm-Icon, beschwoert eigene Schleime und schleudert sie */
- general:{name:'GENERAL',hp:200,damage:40,cool:1.2,range:420,speed:235,icon:'🪖'},
+ general:{name:'GENERAL',hp:200,damage:80,cool:1.2,range:420,speed:235,icon:'🪖'}, /* Hugo #108: mehr Schaden */
  /* ADMIN (Hugo #42): echte Klasse, eigener Skin (schwarz + dunkelblauer Hammer), erstmal kein Angriff */
 };
 
@@ -68,10 +68,10 @@ export const G_MINION_HP=60;     /* eigene Schleime koennen sterben */
 export const G_SHIELD_HP=120;    /* Schild-Slime tanken mehr */
 export const G_BIG_HP=200;
 export const G_MINION_WEAPONS=['crossbow','sword','shield','spear'];
-export const G_FLING={ sniper:{dmg:60,speed:950,cd:1.6},  /* schnell, 60 dmg, schwer zu zielen */
-                       rocket:{dmg:80,speed:560,cd:2.5,aoe:130}, /* Schleim stirbt beim Aufprall, Explosion 80 */
-                       pistol:{dmg:40,speed:700,cd:.8},  /* so viel wie 1 Gunner-Schuss */
-                       catapult:{dmg:8,speed:520,cd:0} }; /* 0s Cooldown, schleudert nur */
+export const G_FLING={ sniper:{dmg:120,speed:950,cd:1.6},  /* Hugo #108: VIEL mehr Schaden — schnell, schwer zu zielen */
+                       rocket:{dmg:160,speed:560,cd:2.5,aoe:130}, /* Schleim stirbt beim Aufprall, Explosion */
+                       pistol:{dmg:80,speed:700,cd:.8},  /* doppelt so viel wie 1 Gunner-Schuss */
+                       catapult:{dmg:25,speed:520,cd:0} }; /* 0s Cooldown, schleudert nur */
 /* HEALER-UPGRADE nach SLIME-GENERAL-Sieg (Hugo #107): 200 HP + 4 schiessende Schleime */
 export const HEALER_UPGRADE_HP=200;
 export const HEALER_UPGRADE_SLIMES=4;
