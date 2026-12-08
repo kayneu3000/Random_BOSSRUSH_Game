@@ -1,35 +1,35 @@
-import { state } from "./state.js?v=105";
-import { MAP, classes } from "./config.js?v=105";
-import { $ } from "./utils.js?v=105";
-import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=105";
-import { attachInput, getInput } from "./input.js?v=105";
-import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=105";
-import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=105";
-import { netTick } from "./net.js?v=105"; /* ONLINE CO-OP (Hugo #75) */
-import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=105"; /* KATASTROPHEN (Hugo #81) */
-import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=105"; /* SECRETS-PAKET 2 (Hugo #84) */
-import { updateNexus } from "./bosses/nexus.js?v=105"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
-import { createSlime, updateSlime } from "./bosses/slime.js?v=105";
-import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=105";
-import { createGunball, updateGunball } from "./bosses/gunball.js?v=105";
-import { createShadow, updateShadow } from "./bosses/shadow.js?v=105";
-import { createSnake, updateSnake } from "./bosses/snake.js?v=105";
-import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=105";
-import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=105";
-import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=105";
-import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=105";
-import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=105";
-import { resizeCanvas, canvas } from "./canvas.js?v=105";
-import { draw } from "./render.js?v=105";
-import { initBossPreviews } from "./previews.js?v=105";
-import { initAudio } from "./audio.js?v=105";
-import { replayStart, replayWin, replayDiscard } from "./replay.js?v=105";
-import { stopParkour } from "./parkour.js?v=105";
-import { stopSnakeGame } from "./snakegame.js?v=105";
-import { updateMorph, morphAbility } from "./morph.js?v=105";
-import { showTutorialPause } from "./ui.js?v=105";
-import { attachConsole, spawnNextBossRush } from "./console.js?v=105";
-import { showErrBox } from "./ui.js?v=105";
+import { state } from "./state.js?v=106";
+import { MAP, classes } from "./config.js?v=106";
+import { $ } from "./utils.js?v=106";
+import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=106";
+import { attachInput, getInput } from "./input.js?v=106";
+import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=106";
+import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=106";
+import { netTick } from "./net.js?v=106"; /* ONLINE CO-OP (Hugo #75) */
+import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=106"; /* KATASTROPHEN (Hugo #81) */
+import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=106"; /* SECRETS-PAKET 2 (Hugo #84) */
+import { updateNexus } from "./bosses/nexus.js?v=106"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
+import { createSlime, updateSlime } from "./bosses/slime.js?v=106";
+import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=106";
+import { createGunball, updateGunball } from "./bosses/gunball.js?v=106";
+import { createShadow, updateShadow } from "./bosses/shadow.js?v=106";
+import { createSnake, updateSnake } from "./bosses/snake.js?v=106";
+import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=106";
+import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=106";
+import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=106";
+import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=106";
+import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=106";
+import { resizeCanvas, canvas } from "./canvas.js?v=106";
+import { draw } from "./render.js?v=106";
+import { initBossPreviews } from "./previews.js?v=106";
+import { initAudio } from "./audio.js?v=106";
+import { replayStart, replayWin, replayDiscard } from "./replay.js?v=106";
+import { stopParkour } from "./parkour.js?v=106";
+import { stopSnakeGame } from "./snakegame.js?v=106";
+import { updateMorph, morphAbility } from "./morph.js?v=106";
+import { showTutorialPause } from "./ui.js?v=106";
+import { attachConsole, spawnNextBossRush } from "./console.js?v=106";
+import { showErrBox } from "./ui.js?v=106";
 
 window.addEventListener('resize', resizeCanvas);
 window.addEventListener('orientationchange', () => { setTimeout(resizeCanvas, 120) });
@@ -76,6 +76,7 @@ function startGame() {
  s.acidPools = []; s.miniPlants = []; s.shockwaves = []; /* PLANT (Hugo #47) */
  s.vineSweeps = []; s.craters = []; /* HUGO #49: Ranken-Schwaenge + Krater */
  s.earthFX = []; /* EARTH DRAGON (Hugo #70) */
+ s.sgRemains = []; /* SLIME-GENERAL (Hugo #106): Ueberreste vom letzten Spiel NICHT uebernehmen */
  s.catastrophes = []; s.secretMap = null; /* KATASTROPHEN + SECRET MAP (Hugo #81) */
  s.bombs = []; s.mapWalls = []; s.mapHazards = []; s.mapCritters = []; s.jungleTrees = []; s.dungeonRooms = []; s.buildMode = null; s.buildWalls = []; s.buildEnemies = []; /* SECRETS-PAKET 2 (Hugo #84) */
  s.frozenT = 0; /* EARTH DRAGON: Einfrieren zuruecksetzen */
@@ -341,7 +342,8 @@ function update(dt) {
 
  if (s.bossRushQueue.length > 0) {
   if (s.bosses.every(b => !b.alive)) spawnNextBossRush()
- } else if (s.bosses.filter(b => b.alive).length === 0) {
+ } else if (s.bosses.filter(b => b.alive).length === 0 && (s.sgRemains || []).every(r => !r.alive)) {
+  /* SLIME-GENERAL (Hugo #106): Sieg erst, wenn ALLE Ueberreste fusioniert sind */
   /* REPLAY (Hugo #57): Sieg → Aufnahme sichern, DANN endGame */
   replayWin();
   endGame(true)
