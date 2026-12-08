@@ -1,36 +1,36 @@
-import { state } from "./state.js?v=108";
-import { MAP, classes, HEALER_UPGRADE_HP } from "./config.js?v=108";
-import { $ } from "./utils.js?v=108";
-import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=108";
-import { attachInput, getInput } from "./input.js?v=108";
-import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=108";
-import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=108";
-import { netTick } from "./net.js?v=108"; /* ONLINE CO-OP (Hugo #75) */
-import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=108"; /* KATASTROPHEN (Hugo #81) */
-import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=108"; /* SECRETS-PAKET 2 (Hugo #84) */
-import { updateNexus } from "./bosses/nexus.js?v=108"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
-import { createSlime, updateSlime } from "./bosses/slime.js?v=108";
-import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=108";
-import { createGunball, updateGunball } from "./bosses/gunball.js?v=108";
-import { createShadow, updateShadow } from "./bosses/shadow.js?v=108";
-import { createSnake, updateSnake } from "./bosses/snake.js?v=108";
-import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=108";
-import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=108";
-import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=108";
-import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=108";
-import { updateGSlimes, G_WEAPON_LABEL, setGWeapon } from "./general.js?v=108";
-import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=108";
-import { resizeCanvas, canvas } from "./canvas.js?v=108";
-import { draw } from "./render.js?v=108";
-import { initBossPreviews } from "./previews.js?v=108";
-import { initAudio } from "./audio.js?v=108";
-import { replayStart, replayWin, replayDiscard } from "./replay.js?v=108";
-import { stopParkour } from "./parkour.js?v=108";
-import { stopSnakeGame } from "./snakegame.js?v=108";
-import { updateMorph, morphAbility } from "./morph.js?v=108";
-import { showTutorialPause } from "./ui.js?v=108";
-import { attachConsole, spawnNextBossRush } from "./console.js?v=108";
-import { showErrBox } from "./ui.js?v=108";
+import { state, healerUpgraded } from "./state.js?v=109";
+import { MAP, classes, HEALER_UPGRADE_HP } from "./config.js?v=109";
+import { $ } from "./utils.js?v=109";
+import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=109";
+import { attachInput, getInput } from "./input.js?v=109";
+import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=109";
+import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=109";
+import { netTick } from "./net.js?v=109"; /* ONLINE CO-OP (Hugo #75) */
+import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=109"; /* KATASTROPHEN (Hugo #81) */
+import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=109"; /* SECRETS-PAKET 2 (Hugo #84) */
+import { updateNexus } from "./bosses/nexus.js?v=109"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
+import { createSlime, updateSlime } from "./bosses/slime.js?v=109";
+import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=109";
+import { createGunball, updateGunball } from "./bosses/gunball.js?v=109";
+import { createShadow, updateShadow } from "./bosses/shadow.js?v=109";
+import { createSnake, updateSnake } from "./bosses/snake.js?v=109";
+import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=109";
+import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=109";
+import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=109";
+import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=109";
+import { updateGSlimes, G_WEAPON_LABEL, setGWeapon } from "./general.js?v=109";
+import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=109";
+import { resizeCanvas, canvas } from "./canvas.js?v=109";
+import { draw } from "./render.js?v=109";
+import { initBossPreviews } from "./previews.js?v=109";
+import { initAudio } from "./audio.js?v=109";
+import { replayStart, replayWin, replayDiscard } from "./replay.js?v=109";
+import { stopParkour } from "./parkour.js?v=109";
+import { stopSnakeGame } from "./snakegame.js?v=109";
+import { updateMorph, morphAbility } from "./morph.js?v=109";
+import { showTutorialPause } from "./ui.js?v=109";
+import { attachConsole, spawnNextBossRush } from "./console.js?v=109";
+import { showErrBox } from "./ui.js?v=109";
 
 window.addEventListener('resize', resizeCanvas);
 window.addEventListener('orientationchange', () => { setTimeout(resizeCanvas, 120) });
@@ -78,7 +78,7 @@ function startGame() {
  s.vineSweeps = []; s.craters = []; /* HUGO #49: Ranken-Schwaenge + Krater */
  s.earthFX = []; /* EARTH DRAGON (Hugo #70) */
  s.sgRemains = []; /* SLIME-GENERAL (Hugo #106): Ueberreste vom letzten Spiel NICHT uebernehmen */
- s.gSlimes = []; s.gFlingWeapon = 'pistol'; s.gSummonCd = 0; s.gHealCd = 0; /* GENERAL-Klasse (Hugo #107) */
+ s.gSlimes = []; s.gFlingWeapon = 'pistol'; s.gSummonCd = 0; s.gHealCd = 0; s.gTarget = null; /* GENERAL-Klasse (Hugo #107/#109) */
  s.catastrophes = []; s.secretMap = null; /* KATASTROPHEN + SECRET MAP (Hugo #81) */
  s.bombs = []; s.mapWalls = []; s.mapHazards = []; s.mapCritters = []; s.jungleTrees = []; s.dungeonRooms = []; s.buildMode = null; s.buildWalls = []; s.buildEnemies = []; /* SECRETS-PAKET 2 (Hugo #84) */
  s.frozenT = 0; /* EARTH DRAGON: Einfrieren zuruecksetzen */
@@ -146,8 +146,9 @@ function startGame() {
  /* ONLINE CO-OP (Hugo #75): HARD MODE = Boss hat DOPPELTES Leben. */
  if (s.hardMode) { for (const b of s.bosses) { b.hp *= 2; b.maxHp *= 2 } }
 
- /* HEALER-UPGRADE (Hugo #107): nach SLIME-GENERAL-Sieg 200 HP + 4 Schleime */
- if (s.selected === 'healer' && s.unlocks.general) { s.player.hp = HEALER_UPGRADE_HP; s.player.maxHp = HEALER_UPGRADE_HP }
+ /* HEALER-UPGRADE (Hugo #107/#109): nach SLIME-GENERAL-Sieg 200 HP + 4 Schleime —
+    greift auch ueber beaten.slimeGeneral (alte Saves ohne unlocks.general) */
+ if (s.selected === 'healer' && healerUpgraded()) { s.player.hp = HEALER_UPGRADE_HP; s.player.maxHp = HEALER_UPGRADE_HP }
  if (s.selected === 'healer') createHealerSlimes();
 
  const clsLabel = (s.isAdmin && s.selected !== 'admin' ? 'ADMIN · ' : '') + c.name;

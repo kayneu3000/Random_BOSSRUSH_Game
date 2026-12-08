@@ -3,8 +3,8 @@ export const state = {
  selectedBoss: 'shadow',
  unlocks: { healer: false, ember: false, gunner: false, whip: false, sauger: false, rootbinder: false, general: false, snakeGame: false, parkour: false },
 
- gSlimes: [], /* GENERAL-Klasse (Hugo #107): eigene beschworene Schleime */
- gFlingWeapon: 'pistol', gSummonCd: 0, gHealCd: 0,
+ gSlimes: [], /* GENERAL-Klasse (Hugo #107/#109): eigene beschworene Schleime */
+ gFlingWeapon: 'pistol', gSummonCd: 0, gHealCd: 0, gTarget: null, /* Hugo #109: angetippter Gegner (Q) */
 
  player: null,
  bosses: [],
@@ -244,3 +244,7 @@ try {
   if (accs[cu]) { accountApply(accs[cu]); state.user.name = cu; state.user.pw = accs[cu].pw; markSuperAdmin(cu) }
  }
 } catch (e) { }
+
+/* Hugo #109: Healer-Upgrade greift auch, wenn der SLIME-GENERAL schon besiegt
+   wurde, BEVOR es die Klasse gab (alte Saves haben unlocks.general nicht) */
+export function healerUpgraded(){ return !!(state.unlocks.general || (state.beaten && state.beaten.slimeGeneral)) }

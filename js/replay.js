@@ -6,7 +6,7 @@
    migriert automatisch die alten Einzel-Videos), Fallback: Sitzungs-Speicher.
    Alles feature-detected: Ohne MediaRecorder/captureStream bleibt das Spiel
    unberuehrt. */
-import { $ } from "./utils.js?v=108";
+import { $ } from "./utils.js?v=109";
 
 const MIME_CANDIDATES = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
 

@@ -1,4 +1,4 @@
-import { MAP } from "./config.js?v=108";
+import { MAP } from "./config.js?v=109";
 
 export const $ = id => document.getElementById(id);
 

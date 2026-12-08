@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=108";
-import { attack, dash } from "./combat.js?v=108";
-import { morphAbility } from "./morph.js?v=108";
-import { G_WEAPONS, setGWeapon, transformGSlime, healGSlimes } from "./general.js?v=108";
-import { showGameMessage } from "./ui.js?v=108";
-import { $ } from "./utils.js?v=108";
+import { state } from "./state.js?v=109";
+import { attack, dash } from "./combat.js?v=109";
+import { morphAbility } from "./morph.js?v=109";
+import { G_WEAPONS, setGWeapon, transformGSlime, healGSlimes, trySummonGSlime, pickGTarget, clearGTarget } from "./general.js?v=109";
+import { showGameMessage } from "./ui.js?v=109";
+import { $ } from "./utils.js?v=109";
 
 export function getInput(){
  let x=state.stick.x,y=state.stick.y;
@@ -22,7 +22,10 @@ export function attachInput(){
  document.querySelectorAll('.flingBtn').forEach(b=>b.addEventListener('pointerdown',e=>{
   e.preventDefault();
   if(state.selected!=='general')return;
-  setGWeapon(b.dataset.w)
+  if(b.dataset.act==='summon')trySummonGSlime();       /* Hugo #109: Beschwoeren per Button (G) */
+  else if(b.dataset.act==='target')pickGTarget();        /* Hugo #109: Gegner antippen (Q) */
+  else if(b.dataset.act==='clear')clearGTarget();        /* Hugo #109: Ziel aufheben (R) */
+  else setGWeapon(b.dataset.w)
  }));
  $('healBtn').addEventListener('pointerdown',e=>{
   e.preventDefault();
@@ -39,10 +42,14 @@ export function attachInput(){
   if(e.code==='Space'||e.code==='KeyJ')attack();
   /* COMPUTER-FIX (Hugo #73): DASH mit E (neben Shift/K) */
   if(e.code==='ShiftLeft'||e.code==='KeyE'||e.code==='KeyK')dash()
-  /* GENERAL-Klasse (Hugo #107/#108): 1-4 = Schleuder-Waffe wechseln, T = transformieren, H = heilen */
+  /* GENERAL-Klasse (Hugo #107-#109): 1-4 = Schleuder-Waffe wechseln, T = transformieren,
+     H = heilen, G = Schleim beschwoeren (10s CD), Q = Gegner ins Visier nehmen, R = Ziel aufheben */
   if(state.selected==='general'&&/^Digit[1-4]$/.test(e.code)) setGWeapon(G_WEAPONS[+e.code.slice(-1)-1]);
   if(e.code==='KeyT'&&state.selected==='general')transformGSlime();
-  if(e.code==='KeyH'&&state.selected==='general')healGSlimes()
+  if(e.code==='KeyH'&&state.selected==='general')healGSlimes();
+  if(e.code==='KeyG'&&state.selected==='general')trySummonGSlime();
+  if(e.code==='KeyQ'&&state.selected==='general')pickGTarget();
+  if(e.code==='KeyR'&&state.selected==='general')clearGTarget()
  });
  window.addEventListener('keyup',e=>state.keys[e.code]=false);
 

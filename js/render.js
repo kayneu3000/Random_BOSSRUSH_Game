@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=108";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=108";
-import { ctx, canvas } from "./canvas.js?v=108";
-import { rayMapLength } from "./utils.js?v=108";
-import { headRadiusOf } from "./bosses/snake.js?v=108";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=108";
+import { state } from "./state.js?v=109";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=109";
+import { ctx, canvas } from "./canvas.js?v=109";
+import { rayMapLength } from "./utils.js?v=109";
+import { headRadiusOf } from "./bosses/snake.js?v=109";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=109";
 
 function drawBackground(){
  const s=state;
@@ -1551,6 +1551,8 @@ export function draw(){
   else drawSlime(b);
   if(lift){ctx.restore()}
   /* WURZELBAENDIGER (Hugo #97): BOSS VERLANGSAMT — pulsierender Ranken-Ring */
+  /* GENERAL (Hugo #109): angetippter Gegner (Q) bekommt einen roten Ziel-Ring */
+  if(s.gTarget===b&&b.alive){ctx.save();ctx.globalAlpha=.6+.3*Math.sin(s.elapsed*10);ctx.strokeStyle='#ff5c5c';ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(b.x,b.y,b.r+12,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore()}
   if(b.slowT>0){ctx.save();ctx.globalAlpha=.45+.25*Math.sin(s.elapsed*8);
    ctx.strokeStyle='#7dff3f';ctx.lineWidth=3;ctx.setLineDash([9,7]);
    ctx.beginPath();ctx.arc(b.x,b.y,b.r+13,0,Math.PI*2);ctx.stroke();
@@ -1559,7 +1561,7 @@ export function draw(){
  safeDraw('sg-ueberreste',()=>{for(const r of (s.sgRemains||[]))if(r.alive)drawSgRemains(r)});
  safeDraw('gslimes',()=>{for(const g of (s.gSlimes||[])){if(!g.alive)continue;
   ctx.save();ctx.fillStyle='#7dff3f2e';ctx.beginPath();ctx.ellipse(g.x,g.y+g.r*.5,g.r*1.15,g.r*.42,0,0,Math.PI*2);ctx.fill();ctx.restore();
-  if(g.big)drawSgBig(g);else drawSgMinion(g)}}); /* GENERAL-Klasse (Hugo #107): eigene Schleime (grüner Boden-Ring) */
+  if((g.tier||1)>1)drawSgBig(g);else drawSgMinion(g)}}); /* GENERAL-Klasse (Hugo #107/#109): eigene Schleime nach Stufe (grüner Boden-Ring) */
  safeDraw('ranken',()=>{for(const v of s.vineSweeps){
   if(v.delay>0){
    /* VORWARNUNG (Hugo #50): blinkende Ziel-Linien zeigen, WO die Ranken zuschlagen */
