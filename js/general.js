@@ -1,9 +1,11 @@
-import { state } from "./state.js?v=112";
-import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=112";
-import { damageBoss, particle } from "./entities.js?v=112";
-import { sfx } from "./audio.js?v=112";
-import { showGameMessage } from "./ui.js?v=112";
-import { $ } from "./utils.js?v=112";
+import { state } from "./state.js?v=113";
+import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=113";
+import { damageBoss, damageTower, particle } from "./entities.js?v=113";
+import { damageSmallSnake } from "./bosses/snake.js?v=113";
+import { damageMiniPlant } from "./bosses/plant.js?v=113";
+import { sfx } from "./audio.js?v=113";
+import { showGameMessage } from "./ui.js?v=113";
+import { $ } from "./utils.js?v=113";
 
 /* GENERAL-KLASSE (Hugo #107, erweitert #109):
    - G = Schleim beschwoeren (10s Cooldown), max 8 SLOTS — Stufen: Minion 1,
@@ -57,13 +59,29 @@ export function trySummonGSlime() {
  return false
 }
 
+/* Hugo #113: ALLE Gegner sind anwaehlbar/angreifbar — Bosse, Tuerme, kleine Schlangen, Mini-Pflanzen */
+function gEnemies() {
+ return [...state.bosses.filter(b => b.alive && !b.hidden),
+  ...(state.infernoTowers || []).filter(t => !t.destroyed),
+  ...(state.smallSnakes || []).filter(s => !s.destroyed),
+  ...(state.miniPlants || [])]
+}
+function gTargetValid(t) { return !!t && !t.hidden && !t.destroyed && t.alive !== false }
+export function gDamage(t, dmg) {
+ if (!t) return;
+ if (state.bosses.includes(t)) damageBoss(t, dmg);
+ else if ((state.infernoTowers || []).includes(t)) damageTower(t, dmg);
+ else if ((state.smallSnakes || []).includes(t)) damageSmallSnake(t, dmg);
+ else if ((state.miniPlants || []).includes(t)) damageMiniPlant(t, dmg)
+}
+
 /* Hugo #109: Q = Gegner antippen -> alle Schleime nehmen ihn ins Visier */
 export function pickGTarget() {
  let best = null, bd = 1e9;
- for (const b of state.bosses) { if (!b.alive || b.hidden) continue; const d = Math.hypot(b.x - state.player.x, b.y - state.player.y); if (d < bd) { bd = d; best = b } }
+ for (const b of gEnemies()) { const d = Math.hypot(b.x - state.player.x, b.y - state.player.y); if (d < bd) { bd = d; best = b } }
  if (!best) { showGameMessage('KEIN GEGNER IN SICHT!', .8); return }
  state.gTarget = best; sfx('seed');
- showGameMessage('ZIEL: ' + String(best.type || '').toUpperCase(), 1)
+ showGameMessage('ZIEL: ' + String(best.type || 'GEGNER').toUpperCase(), 1)
 }
 /* Hugo #109: R = Ziel aufheben -> wieder einfach IRGENDWELCHE Gegner */
 export function clearGTarget() {
@@ -119,15 +137,14 @@ export function pickGTargetAt(clientX, clientY) {
  const r = c.getBoundingClientRect();
  const wx = (clientX - r.left) + state.camera.x, wy = (clientY - r.top) + state.camera.y;
  let best = null, bd = 1e9;
- for (const b of state.bosses) {
-  if (!b.alive || b.hidden) continue;
+ for (const b of gEnemies()) {
   const d = Math.hypot(b.x - wx, b.y - wy);
-  if (d < b.r + 18 && d < bd) { bd = d; best = b }
+  if (d < (b.r || 20) + 18 && d < bd) { bd = d; best = b }
  }
  if (!best) return false;
  state.gTarget = best;
  sfx('seed');
- showGameMessage('ZIEL: ' + String(best.type || '').toUpperCase(), 1);
+ showGameMessage('ZIEL: ' + String(best.type || 'GEGNER').toUpperCase(), 1);
  return true
 }
 
@@ -163,11 +180,11 @@ export function updateGSlimes(dt) {
  for (const g of state.gSlimes) {
   if (!g.alive) continue;
   g.wobble += dt * 5; g.flash = Math.max(0, g.flash - dt); g.attackCooldown = Math.max(0, g.attackCooldown - dt);
-  /* Hugo #109: Ziel = angetippter Gegner (Q) oder naechster Boss */
-  let t = (state.gTarget && state.gTarget.alive && !state.gTarget.hidden) ? state.gTarget : null;
+  /* Hugo #109/#113: Ziel = angetippter Gegner (Klick/Q) oder naechster Gegner (Boss/Turm/Schlange/Mini-Pflanze) */
+  let t = gTargetValid(state.gTarget) ? state.gTarget : null;
   if (!t) {
    let bd = 1e9;
-   for (const b of state.bosses) { if (!b.alive || b.hidden) continue; const d = Math.hypot(b.x - g.x, b.y - g.y); if (d < bd) { bd = d; t = b } }
+   for (const b of gEnemies()) { const d = Math.hypot(b.x - g.x, b.y - g.y); if (d < bd) { bd = d; t = b } }
   }
   if (!t) continue;
   const dx = t.x - g.x, dy = t.y - g.y, d = Math.hypot(dx, dy) || 1;
@@ -185,7 +202,7 @@ export function updateGSlimes(dt) {
     }
    } else if (g.weapon === 'sword') {
     move(195);
-    if (d < g.r + t.r + 16 && g.attackCooldown <= 0) { damageBoss(t, G_SLIME_DMG.sword); g.attackCooldown = 4; sfx('slash') }
+    if (d < g.r + (t.r || 20) + 16 && g.attackCooldown <= 0) { gDamage(t, G_SLIME_DMG.sword); g.attackCooldown = 4; sfx('slash') }
    } else if (g.weapon === 'shield') {
     move(110); /* Tank-Slime */
    } else {
@@ -195,14 +212,14 @@ export function updateGSlimes(dt) {
      g.vx *= Math.pow(.38, dt); g.vy *= Math.pow(.38, dt);
      g.dash = Math.max(0, g.dash - dt);
      if (g.dash === 0) g.wait = 2;
-     if (d < g.r + t.r + 6 && g.attackCooldown <= 0) { damageBoss(t, G_SLIME_DMG.spear); g.attackCooldown = 1; sfx('whip') }
+     if (d < g.r + (t.r || 20) + 6 && g.attackCooldown <= 0) { gDamage(t, G_SLIME_DMG.spear); g.attackCooldown = 1; sfx('whip') }
     } else if (g.wait > 0) { g.wait = Math.max(0, g.wait - dt); g.vx = g.vy = 0 }
     else { g.vx = dx / d * 1050; g.vy = dy / d * 1050; g.dash = 1.25 }
    }
   } else if (tier === 2) {
    if (g.weapon === 'hammer') {
     move(90);
-    if (d < g.r + t.r + 25 && g.attackCooldown <= 0) { damageBoss(t, G_SLIME_DMG.hammer); g.attackCooldown = 3; sfx('bossHit') }
+    if (d < g.r + (t.r || 20) + 25 && g.attackCooldown <= 0) { gDamage(t, G_SLIME_DMG.hammer); g.attackCooldown = 3; sfx('bossHit') }
    } else {
     /* KANONEN-Koloss: schleudert kleine Schleime auf das Ziel */
     if (d < 280) move(-140); else if (d > 380) move(150);
@@ -224,7 +241,7 @@ export function updateGSlimes(dt) {
      g.attackCooldown = 6;
      const cx = g.x + Math.cos(g.angle) * 90, cy = g.y + Math.sin(g.angle) * 90;
      state.effects.push({ type: 'sgCrack', x: cx, y: cy, life: 1.3, r: 150 });
-     if (Math.hypot(t.x - cx, t.y - cy) < 150 + t.r) damageBoss(t, G_SLIME_DMG.axe);
+     if (Math.hypot(t.x - cx, t.y - cy) < 150 + (t.r || 20)) gDamage(t, G_SLIME_DMG.axe);
      sfx('burrow')
     }
    }
@@ -233,7 +250,7 @@ export function updateGSlimes(dt) {
    if (g.koT > 0) { g.koT -= dt; g.vx = g.vy = 0; continue }
    if (g.weapon === 'megaSpear') {
     move(135);
-    if (d < g.r + t.r + 45 && g.attackCooldown <= 0) { g.attackCooldown = 3.2; g.koT = 2.5; damageBoss(t, G_SLIME_DMG.megaSpear); sfx('whip') }
+    if (d < g.r + (t.r || 20) + 45 && g.attackCooldown <= 0) { g.attackCooldown = 3.2; g.koT = 2.5; gDamage(t, G_SLIME_DMG.megaSpear); sfx('whip') }
    } else {
     if (d < 320) move(-170); else if (d > 460) move(170);
     g.throwTimer -= dt;

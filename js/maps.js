@@ -8,9 +8,9 @@
      erst wenn ALLE Raeume geleert sind, kommt der Boss zurueck.
    - BUILD (Online-Map): ALLE sind unsterblich und BAUEN (Wände, Gegner);
      ueber "build test" / AUSTESTEN-Knopf spielt man das Gebaute durch. */
-import { state } from "./state.js?v=112";
-import { showGameMessage } from "./ui.js?v=112";
-import { damagePlayer, particle } from "./entities.js?v=112";
+import { state } from "./state.js?v=113";
+import { showGameMessage } from "./ui.js?v=113";
+import { damagePlayer, particle } from "./entities.js?v=113";
 
 /* ---------- LABYRINTH: handgebautes Labyrinth (Zelle 130px) ----------
    # = Wand, . = frei. 17 Spalten x 12 Reihen -> 2210x1560 (passt zu MAP). */

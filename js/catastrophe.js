@@ -6,9 +6,9 @@
      Spieler ist SCHNELLER als die Welle und kann wegrennen; ein Kontakt gibt
      Schaden + Rueckstoss (Knockback), danach klebt man nicht daran (Hit-CD).
    Update: main.js update() -> updateCatastrophes(dt). Rendering: render.js. */
-import { state } from "./state.js?v=112";
-import { showGameMessage } from "./ui.js?v=112";
-import { damagePlayer, particle } from "./entities.js?v=112";
+import { state } from "./state.js?v=113";
+import { showGameMessage } from "./ui.js?v=113";
+import { damagePlayer, particle } from "./entities.js?v=113";
 
 const ACID_DURATION = 12, ACID_EVERY = .16, ACID_SPEED = 230, ACID_R = 18, ACID_DMG = 15;
 const TSUNAMI_SPEED = 250, TSUNAMI_DMG = 30, TSUNAMI_W = 90;
@@ -48,7 +48,7 @@ export function updateBombs(dt) {
    b.done = true;
    s.screenShake = b.kind === 'nuke' ? 26 : 10;
    for (let i = 0; i < 26; i++) particle(b.x, b.y, b.kind === 'nuke' ? '#ff8b28' : '#8cf838', 7)
-   import("./entities.js?v=112").then(E => {
+   import("./entities.js?v=113").then(E => {
     if (b.kind === 'nuke') { if (s.player && s.player.hp > 0) E.damagePlayer(9999) }
     else { if (s.player) { s.player.hp = s.player.maxHp; s.invuln = 3 } }
    }).catch(() => { });
