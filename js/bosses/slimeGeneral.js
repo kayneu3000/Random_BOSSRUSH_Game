@@ -1,9 +1,9 @@
-import { state } from "../state.js?v=105";
-import { SLIME_GENERAL_HP, SG_FINAL_HP, SG_MINION_HP, SG_MINION_R, SG_BIG_HP, SG_BIG_R, SG_HUGE_HP, SG_HUGE_R, SG_MEGA_HP, SG_MEGA_R } from "../config.js?v=105";
-import { damagePlayer, particle, duelTargetOf } from "../entities.js?v=105";
-import { updateSlime } from "./slime.js?v=105";
-import { showGameMessage } from "../ui.js?v=105";
-import { sfx } from "../audio.js?v=105";
+import { state } from "../state.js?v=106";
+import { SLIME_GENERAL_HP, SG_FINAL_HP, SG_MINION_HP, SG_MINION_R, SG_BIG_HP, SG_BIG_R, SG_HUGE_HP, SG_HUGE_R, SG_MEGA_HP, SG_MEGA_R } from "../config.js?v=106";
+import { damagePlayer, particle, duelTargetOf } from "../entities.js?v=106";
+import { updateSlime } from "./slime.js?v=106";
+import { showGameMessage } from "../ui.js?v=106";
+import { sfx } from "../audio.js?v=106";
 
 /* SLIME-GENERAL (Hugo #104, Level 2 Boss #4): Wikinger-Schleim (Helm + Banner)
    auf verschneiter/dreckiger Map. Phase 1 = ganz normaler Slime (Tier 0).
@@ -75,9 +75,9 @@ function spawnNextTier(x, y, tier) {
    vx: 0, vy: 0, angle: 0, flash: 0, attackCooldown: 2, throwTimer: 2.5, koT: 0, wobble: Math.random() * 6.28, alive: true, type: 'sgMega' });
   showGameMessage(w === 'spear' ? 'MEGA MIT RIESENSPEER!' : 'MEGA MIT BUMERANG!', 1.8)
  } else {
-  /* letzte Fusion: der SLIME-GENERAL selbst — aber zu verletzt, um zu kaempfen */
+  /* letzte Fusion: der SLIME-GENERAL selbst — aber zu verletzt, um zu kaempfen.
+     Hugo #106: KEIN Text hier — stattdessen Angriffs-Animations-Windup (siehe update). */
   createSlimeGeneral(x, y, true);
-  showGameMessage('DER SLIME-GENERAL IST ZURUECK — ABER ZU VERLETZT!', 2.4)
  }
  for (let i = 0; i < 30; i++) particle(x, y, '#0e7c86', Math.random() * 7 + 3);
  state.screenShake = 8;
@@ -98,6 +98,10 @@ export function updateSgFusion(dt) {
  if (fusionTimer > 0) return;
  fusionTimer = .4;
  for (let tier = 1; tier <= 4; tier++) {
+  /* Hugo #106: Ueberreste einer Stufe fusionieren ERST, wenn ALLE Bosse dieser
+     Stufe tot sind — der Boss ist erst besiegt, wenn ALLE Ueberreste
+     zusammengesetzt wurden (sonst gaebe es unaufloesbare einzelne Ueberreste). */
+  if (state.bosses.some(b => b.alive && SG_TIERS[b.type] === tier)) continue;
   const group = state.sgRemains.filter(r => r.alive && r.tier === tier);
   while (group.length >= 2) {
    const a = group.shift(), b2 = group.shift();
@@ -126,14 +130,22 @@ export function updateSlimeGeneral(b, dt) {
 
  if (b.type === 'slimeGeneral') {
   if (b.final) {
-   /* DER ZERFLIESSENDE GENERAL: Angriffs-Windup, dann loest er sich auf —
-      seine Einzelteile waren schon zu verletzt (sichtbar: Risse in der Textur). */
+   /* DER ZERFLIESSENDE GENERAL (Hugo #106: ANIMATION statt Text): er will
+      angreifen — Windup (zeichnet sich auf/leaned zurueck), dann ein
+      Angriffs-Versuch (Erdriss-Effekt vor ihm), dann loest er sich auf, weil
+      seine Einzelteile zu verletzt waren (Risse in der Textur). KEIN Text. */
+   facePlayer(b, dt);
    b.windup += dt;
+   if (b.windup > 1.4 && !b.attackTried) {
+    b.attackTried = true; /* er versucht anzugreifen — schlaegt fehl */
+    state.effects.push({ type: 'sgCrack', x: b.x + Math.cos(b.angle) * 140, y: b.y + Math.sin(b.angle) * 140, life: 1.1, r: 190 });
+    state.screenShake = 10;
+    sfx('burrow')
+   }
    if (b.windup > 2.5) {
     b.alive = false; b.hp = 0;
     for (let i = 0; i < 50; i++) particle(b.x, b.y, '#0e7c86', Math.random() * 8 + 3);
     state.screenShake = 12;
-    showGameMessage('DER GENERAL ZERFLIESST...', 2.2);
     sfx('venom')
    }
    return

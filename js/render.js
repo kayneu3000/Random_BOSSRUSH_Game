@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=105";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=105";
-import { ctx, canvas } from "./canvas.js?v=105";
-import { rayMapLength } from "./utils.js?v=105";
-import { headRadiusOf } from "./bosses/snake.js?v=105";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=105";
+import { state } from "./state.js?v=106";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=106";
+import { ctx, canvas } from "./canvas.js?v=106";
+import { rayMapLength } from "./utils.js?v=106";
+import { headRadiusOf } from "./bosses/snake.js?v=106";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=106";
 
 function drawBackground(){
  const s=state;
@@ -133,6 +133,8 @@ export function drawSlime(b){
    (seine Einzelteile waren zu verletzt) + Windup-Ring. */
 export function drawSlimeGeneral(b){
  const x=b.x,y=b.y,r=b.r;ctx.save();ctx.translate(x,y);
+ /* Hugo #106: finale ANGRIFFS-Animation — er baeumt sich auf (leaned zurueck, groesser) */
+ if(b.final&&b.windup>0){const k=Math.min(1,b.windup/2.5);ctx.rotate(-k*.22);ctx.scale(1+k*.2,1+k*.12)}
  ctx.fillStyle='#06131d55';ctx.beginPath();ctx.ellipse(5,r*.55,r*1.02,r*.27,0,0,Math.PI*2);ctx.fill();
  /* BANNER (hinten links) */
  ctx.strokeStyle='#5a4632';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(-r*.7,-r*.2);ctx.lineTo(-r*.7,-r*1.7);ctx.stroke();
