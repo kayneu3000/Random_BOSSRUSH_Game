@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=111";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=111";
-import { ctx, canvas } from "./canvas.js?v=111";
-import { rayMapLength } from "./utils.js?v=111";
-import { headRadiusOf } from "./bosses/snake.js?v=111";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=111";
+import { state } from "./state.js?v=112";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=112";
+import { ctx, canvas } from "./canvas.js?v=112";
+import { rayMapLength } from "./utils.js?v=112";
+import { headRadiusOf } from "./bosses/snake.js?v=112";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=112";
 
 function drawBackground(){
  const s=state;
@@ -1200,12 +1200,22 @@ function drawPlayerFigure(x,y,ang,moving,walkT,cls,flicker){
   ctx.restore()
  }else{
   const cy=-bob;
-  ctx.fillStyle=cls==='archer'?'#28b78b':cls==='assassin'?'#7254bd':cls==='healer'?'#38a0ff':cls==='ember'?'#f16a21':cls==='gunner'?'#b58aff':cls==='faust'?'#e8b98a':cls==='whip'?'#1e6b24':cls==='sauger'?'#3fae49':cls==='phantom'?'#9be7ff':cls==='titan'?'#c9a227':cls==='rootbinder'?'#6b4a26':'#c4d8e9'; /* WURZELBAENDIGER braun (Hugo #97) */ /* SECRET (Hugo #81) */
+  ctx.fillStyle=cls==='archer'?'#28b78b':cls==='assassin'?'#7254bd':cls==='healer'?'#38a0ff':cls==='ember'?'#f16a21':cls==='gunner'?'#b58aff':cls==='faust'?'#e8b98a':cls==='whip'?'#1e6b24':cls==='sauger'?'#3fae49':cls==='phantom'?'#9be7ff':cls==='titan'?'#c9a227':cls==='rootbinder'?'#6b4a26':cls==='general'?'#0e7c86':'#c4d8e9'; /* WURZELBAENDIGER braun (Hugo #97), GENERAL dunkel-tuerkis (Hugo #112) */ /* SECRET (Hugo #81) */
   ctx.beginPath();ctx.arc(0,cy,15,0,Math.PI*2);ctx.fill();
   if(cls==='sauger'){ /* SAUGER (Hugo #47): gruen mit Stacheln */
    ctx.save();ctx.translate(0,cy);
    ctx.fillStyle='#1d5c28';
    for(let k=0;k<8;k++){const a=k*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(a)*13-Math.sin(a)*4,Math.sin(a)*13+Math.cos(a)*4);ctx.lineTo(Math.cos(a)*22,Math.sin(a)*22);ctx.lineTo(Math.cos(a)*13+Math.sin(a)*4,Math.sin(a)*13-Math.cos(a)*4);ctx.closePath();ctx.fill()}
+   ctx.restore()
+  }
+  if(cls==='general'){ /* GENERAL (Hugo #112): WIKINGER-HELM mit Hoernern auf dem Kopf */
+   ctx.save();ctx.translate(0,cy);
+   ctx.fillStyle='#8b939e';ctx.strokeStyle='#4a5058';ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(0,-6,11,Math.PI,0);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#e8e2d0';ctx.strokeStyle='#9a9484';ctx.lineWidth=1.5;
+   ctx.beginPath();ctx.moveTo(-10,-9);ctx.quadraticCurveTo(-18,-14,-16,-21);ctx.quadraticCurveTo(-11,-15,-7,-12);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.beginPath();ctx.moveTo(10,-9);ctx.quadraticCurveTo(18,-14,16,-21);ctx.quadraticCurveTo(11,-15,7,-12);ctx.closePath();ctx.fill();ctx.stroke();
+   ctx.fillStyle='#5a626c';ctx.fillRect(-11,-8,22,4);
    ctx.restore()
   }
   if(cls==='rootbinder'){ /* WURZELBAENDIGER (Hugo #97): braun mit 2 kleinen Blaettern auf dem Kopf */

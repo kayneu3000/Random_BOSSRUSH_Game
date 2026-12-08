@@ -1,12 +1,12 @@
-import { state, healerUpgraded } from "./state.js?v=111";
-import { createSlime } from "./bosses/slime.js?v=111";
-import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=111";
+import { state, healerUpgraded } from "./state.js?v=112";
+import { createSlime } from "./bosses/slime.js?v=112";
+import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=112";
 const SG_TIERS_OF = { sgMinion: 1, sgBig: 2, sgHuge: 3, sgMega: 4 };
-import { exhaustDragon } from "./bosses/dragon.js?v=111";
-import { exhaustShadow } from "./bosses/shadow.js?v=111";
-import { endGame, showGameMessage } from "./ui.js?v=111";
-import { $ } from "./utils.js?v=111";
-import { netClientDamage } from "./net.js?v=111";
+import { exhaustDragon } from "./bosses/dragon.js?v=112";
+import { exhaustShadow } from "./bosses/shadow.js?v=112";
+import { endGame, showGameMessage } from "./ui.js?v=112";
+import { $ } from "./utils.js?v=112";
+import { netClientDamage } from "./net.js?v=112";
 
 export function createHealerSlimes(){
  /* HEALER-UPGRADE (Hugo #107/#109): nach SLIME-GENERAL-Sieg 4 statt 2 Schleime (auch ueber alten beaten-Save) */
@@ -72,7 +72,7 @@ export function particle(x,y,color,size){
  state.particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.4+Math.random()*.6,max:.8,color,size})
 }
 
-import { sfx } from "./audio.js?v=111";
+import { sfx } from "./audio.js?v=112";
 
 export function damageBoss(b,amount,ignoreGuard){
  if(!b.alive)return;
