@@ -1,12 +1,12 @@
-import { state } from "./state.js?v=104";
-import { createSlime } from "./bosses/slime.js?v=104";
-import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=104";
+import { state } from "./state.js?v=105";
+import { createSlime } from "./bosses/slime.js?v=105";
+import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=105";
 const SG_TIERS_OF = { sgMinion: 1, sgBig: 2, sgHuge: 3, sgMega: 4 };
-import { exhaustDragon } from "./bosses/dragon.js?v=104";
-import { exhaustShadow } from "./bosses/shadow.js?v=104";
-import { endGame, showGameMessage } from "./ui.js?v=104";
-import { $ } from "./utils.js?v=104";
-import { netClientDamage } from "./net.js?v=104";
+import { exhaustDragon } from "./bosses/dragon.js?v=105";
+import { exhaustShadow } from "./bosses/shadow.js?v=105";
+import { endGame, showGameMessage } from "./ui.js?v=105";
+import { $ } from "./utils.js?v=105";
+import { netClientDamage } from "./net.js?v=105";
 
 export function createHealerSlimes(){
  for(let i=0;i<2;i++)state.companions.push({x:state.player.x+(i===0?-55:55),y:state.player.y+35,r:20,hp:Infinity,maxHp:Infinity,side:i===0?-1:1,attackCooldown:2,wobble:Math.random()*6.28,type:'healerCompanion'})
@@ -63,7 +63,7 @@ export function particle(x,y,color,size){
  state.particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.4+Math.random()*.6,max:.8,color,size})
 }
 
-import { sfx } from "./audio.js?v=104";
+import { sfx } from "./audio.js?v=105";
 
 export function damageBoss(b,amount,ignoreGuard){
  if(!b.alive)return;
@@ -74,12 +74,15 @@ export function damageBoss(b,amount,ignoreGuard){
  /* EARTH DRAGON (Hugo #70): solange seine 4 Tuerme stehen, nimmt er GAR NICHTS —
    auch nicht durch friendly fire (hartes Guard VOR ignoreGuard). */
  if(b.type==='earthDragon'&&!b.earthVulnerable)return;
- /* SLIME-GENERAL (Hugo #104): SCHILD-Minion blockt MANCHE Angriffe; der
-    STACHELSCHILD-Riese laesst waehrend seines Sprints ALLE Angriffe abprallen. */
- if(b.type==='sgMinion'&&b.weapon==='shield'&&Math.random()<.5){
+ /* SLIME-GENERAL (Hugo #104): SCHILDE blocken nur 2 ANGRIFFE (blocksLeft), dann
+    sind sie kurz ANGRIFFBAR (Schild-Minion: shieldDown=3s; Stachelschild-Riese:
+    nach 2 Blocks im Sprint prallt nichts mehr ab) — danach wieder 2 Blocks. */
+ if(b.type==='sgMinion'&&b.weapon==='shield'&&b.shieldDown<=0&&b.blocksLeft>0){
+  b.blocksLeft--;if(b.blocksLeft<=0)b.shieldDown=3;
   b.flash=.12;for(let i=0;i<6;i++)particle(b.x,b.y,'#9adfe8',3+Math.random()*3);sfx('bossHit');return
  }
- if(b.type==='sgHuge'&&b.weapon==='shield'&&b.sprinting){
+ if(b.type==='sgHuge'&&b.weapon==='shield'&&b.sprinting&&b.blocksLeft>0){
+  b.blocksLeft--;
   b.flash=.12;for(let i=0;i<8;i++)particle(b.x,b.y,'#cfeff5',3+Math.random()*4);sfx('bossHit');return
  }
  if(!ignoreGuard){

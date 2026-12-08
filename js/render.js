@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=104";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=104";
-import { ctx, canvas } from "./canvas.js?v=104";
-import { rayMapLength } from "./utils.js?v=104";
-import { headRadiusOf } from "./bosses/snake.js?v=104";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=104";
+import { state } from "./state.js?v=105";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=105";
+import { ctx, canvas } from "./canvas.js?v=105";
+import { rayMapLength } from "./utils.js?v=105";
+import { headRadiusOf } from "./bosses/snake.js?v=105";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=105";
 
 function drawBackground(){
  const s=state;
@@ -173,11 +173,11 @@ export function drawSgMinion(b){
  ctx.strokeStyle='#d8c9a3';ctx.fillStyle='#d8c9a3';ctx.lineWidth=2.5;
  if(b.weapon==='crossbow'){ctx.beginPath();ctx.arc(0,0,r*.9,-1.2,1.2);ctx.stroke();ctx.beginPath();ctx.moveTo(-r*.9,0);ctx.lineTo(r*1.2,0);ctx.stroke()}
  else if(b.weapon==='sword'){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(r*1.5,0);ctx.stroke();ctx.beginPath();ctx.moveTo(-r*.3,-r*.25);ctx.lineTo(r*.3,-r*.25);ctx.lineTo(r*.3,r*.25);ctx.lineTo(-r*.3,r*.25);ctx.closePath();ctx.fill()}
- else if(b.weapon==='shield'){ctx.fillStyle='#7d8894';ctx.beginPath();ctx.arc(0,0,r*.95,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#3c434c';ctx.stroke();ctx.fillStyle='#0e7c86';ctx.beginPath();ctx.arc(0,0,r*.5,0,Math.PI*2);ctx.fill()}
- else{ctx.beginPath();ctx.moveTo(-r*.6,0);ctx.lineTo(r*1.3,0);ctx.stroke();ctx.fillStyle='#cfd6dd';ctx.beginPath();ctx.moveTo(r*1.3,0);ctx.lineTo(r*.9,-r*.22);ctx.lineTo(r*.9,r*.22);ctx.closePath();ctx.fill()}
+ else if(b.weapon==='shield'){ctx.fillStyle=(b.shieldDown>0)?'#4a515b':'#7d8894';ctx.beginPath();ctx.arc(0,0,r*.95,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#3c434c';ctx.stroke();ctx.fillStyle=(b.shieldDown>0)?'#0a3a41':'#0e7c86';ctx.beginPath();ctx.arc(0,0,r*.5,0,Math.PI*2);ctx.fill()}
+ else{const L=(b.dash>0)?r*2.6:r*1.3;ctx.beginPath();ctx.moveTo(-r*.6,0);ctx.lineTo(L,0);ctx.stroke();ctx.fillStyle='#cfd6dd';ctx.beginPath();ctx.moveTo(L,0);ctx.lineTo(L-r*.4,-r*.22);ctx.lineTo(L-r*.4,r*.22);ctx.closePath();ctx.fill()}
  ctx.restore();
- /* SPEER-PAUSE: gruener Ring = JETZT angreifbar ohne Gegenangriff */
- if(b.weapon==='spear'&&b.pauseT>0){ctx.strokeStyle='#7dff3f';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,r+8,0,Math.PI*2);ctx.stroke()}
+ /* SPEER-WAIT (wie Slime nach dem Dash): gruener Ring = JETZT angreifbar ohne Gegenangriff */
+ if(b.weapon==='spear'&&b.wait>0){ctx.strokeStyle='#7dff3f';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,r+8,0,Math.PI*2);ctx.stroke()}
  ctx.restore();
  ctx.fillStyle='#05181b';ctx.fillRect(x-r*.65,y-r-10,r*1.3,4);ctx.fillStyle='#12b5bd';ctx.fillRect(x-r*.65,y-r-10,r*1.3*Math.max(0,b.hp/b.maxHp),4);
 }
@@ -193,7 +193,7 @@ export function drawSgBig(b){
  if(b.weapon==='hammer'){ctx.strokeStyle='#6b5636';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(r*1.2,-r*.4);ctx.stroke();ctx.fillStyle='#3c434c';ctx.strokeStyle='#20242c';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(r*1.0,-r*.75,r*.7,r*.7,6);ctx.fill();ctx.stroke()}
  else if(b.weapon==='cannon'){ctx.fillStyle='#2c313c';ctx.strokeStyle='#12151c';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(r*.3,-r*.3,r*1.3,r*.6,8);ctx.fill();ctx.stroke();ctx.fillStyle='#0b0d12';ctx.beginPath();ctx.arc(r*1.6,0,r*.3,0,Math.PI*2);ctx.fill()}
  else if(b.weapon==='shield'){
-  ctx.fillStyle='#7d8894';ctx.strokeStyle='#3c434c';ctx.lineWidth=3;ctx.beginPath();ctx.arc(r*.4,0,r*1.05,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle=(b.blocksLeft<=0)?'#4a515b':'#7d8894';ctx.strokeStyle='#3c434c';ctx.lineWidth=3;ctx.beginPath();ctx.arc(r*.4,0,r*1.05,0,Math.PI*2);ctx.fill();ctx.stroke();
   ctx.fillStyle='#0e7c86';ctx.beginPath();ctx.arc(r*.4,0,r*.55,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#cfd6dd';for(let i=0;i<6;i++){const sa=-1.2+i*.48;ctx.beginPath();ctx.moveTo(r*.4+Math.cos(sa)*r*1.05,Math.sin(sa)*r*1.05);ctx.lineTo(r*.4+Math.cos(sa)*r*1.45,Math.sin(sa)*r*1.45);ctx.lineTo(r*.4+Math.cos(sa+.18)*r*1.05,Math.sin(sa+.18)*r*1.05);ctx.closePath();ctx.fill()}
   if(b.sprinting){ctx.globalAlpha=.5+.3*Math.sin(state.elapsed*18);ctx.strokeStyle='#cfeff5';ctx.lineWidth=4;ctx.beginPath();ctx.arc(r*.4,0,r*1.25,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}

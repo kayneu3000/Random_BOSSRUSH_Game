@@ -1,9 +1,9 @@
-import { state } from "../state.js?v=104";
-import { SLIME_GENERAL_HP, SG_FINAL_HP, SG_MINION_HP, SG_MINION_R, SG_BIG_HP, SG_BIG_R, SG_HUGE_HP, SG_HUGE_R, SG_MEGA_HP, SG_MEGA_R } from "../config.js?v=104";
-import { damagePlayer, particle, duelTargetOf } from "../entities.js?v=104";
-import { updateSlime } from "./slime.js?v=104";
-import { showGameMessage } from "../ui.js?v=104";
-import { sfx } from "../audio.js?v=104";
+import { state } from "../state.js?v=105";
+import { SLIME_GENERAL_HP, SG_FINAL_HP, SG_MINION_HP, SG_MINION_R, SG_BIG_HP, SG_BIG_R, SG_HUGE_HP, SG_HUGE_R, SG_MEGA_HP, SG_MEGA_R } from "../config.js?v=105";
+import { damagePlayer, particle, duelTargetOf } from "../entities.js?v=105";
+import { updateSlime } from "./slime.js?v=105";
+import { showGameMessage } from "../ui.js?v=105";
+import { sfx } from "../audio.js?v=105";
 
 /* SLIME-GENERAL (Hugo #104, Level 2 Boss #4): Wikinger-Schleim (Helm + Banner)
    auf verschneiter/dreckiger Map. Phase 1 = ganz normaler Slime (Tier 0).
@@ -36,7 +36,8 @@ export function createSlimeGeneral(x, y, final) {
 function createSgMinion(x, y, weapon) {
  state.bosses.push({ id: ++state.spawnId, x, y, r: SG_MINION_R, hp: SG_MINION_HP, maxHp: SG_MINION_HP,
   weapon, vx: 0, vy: 0, angle: 0, flash: 0, attackCooldown: Math.random() * 2, shootTimer: 1 + Math.random() * 2,
-  sprintT: 0, pauseT: 0, wobble: Math.random() * 6.28, alive: true, type: 'sgMinion' })
+  dash: 0, wait: Math.random() * 1.2, blocksLeft: weapon === 'shield' ? 2 : 0, shieldDown: 0,
+  wobble: Math.random() * 6.28, alive: true, type: 'sgMinion' })
 }
 
 export function splitSlimeGeneral(b) {
@@ -66,7 +67,7 @@ function spawnNextTier(x, y, tier) {
  } else if (tier === 2) {
   const w = Math.random() < .5 ? 'shield' : 'axe';
   state.bosses.push({ id: ++state.spawnId, x, y, r: SG_HUGE_R, hp: SG_HUGE_HP, maxHp: SG_HUGE_HP, weapon: w,
-   vx: 0, vy: 0, angle: 0, flash: 0, attackCooldown: 2, sprinting: false, sprintT: 0, koT: 0, wobble: Math.random() * 6.28, alive: true, type: 'sgHuge' });
+   vx: 0, vy: 0, angle: 0, flash: 0, attackCooldown: 2, sprinting: false, sprintT: 0, koT: 0, blocksLeft: 2, wobble: Math.random() * 6.28, alive: true, type: 'sgHuge' });
   showGameMessage(w === 'shield' ? 'RIESE MIT STACHELSCHILD!' : 'RIESE MIT AXT!', 1.8)
  } else if (tier === 3) {
   const w = Math.random() < .5 ? 'spear' : 'boomerang';
@@ -144,7 +145,7 @@ export function updateSlimeGeneral(b, dt) {
  b.attackCooldown = Math.max(0, b.attackCooldown - dt);
 
  if (b.type === 'sgMinion') {
-  const { T, d } = facePlayer(b, dt);
+  const { T, d, dx, dy } = facePlayer(b, dt);
   if (b.weapon === 'crossbow') {
    /* sprinten NICHT nach dir — stehen und feuern immer nur 1 Pfeil */
    b.vx = b.vy = 0;
@@ -158,14 +159,22 @@ export function updateSlimeGeneral(b, dt) {
    chase(b, dt, 205);
    if (d < b.r + T.r + 20 && b.attackCooldown <= 0) { damagePlayer(18); b.attackCooldown = 4; sfx('slash') }
   } else if (b.weapon === 'shield') {
-   chase(b, dt, 125); /* Block-Chance sitzt in damageBoss */
+   /* Schild blockt nur 2 Angriffe (blocksLeft), dann shieldDown=3s angreifbar,
+      danach wieder 2 Blocks — Zaehler-Tick sitzt hier, Abzug in damageBoss */
+   if (b.shieldDown > 0) { b.shieldDown -= dt; if (b.shieldDown <= 0) b.blocksLeft = 2 }
+   chase(b, dt, 125);
   } else if (b.weapon === 'spear') {
-   /* SPRINT -> PAUSE: in der Pause angreifbar, ohne dass er angreift */
-   if (b.pauseT > 0) { b.pauseT -= dt; b.vx = b.vy = 0 }
-   else if (b.sprintT > 0) {
-    b.sprintT -= dt; chase(b, dt, 390);
-    if (d < b.r + T.r + 6) { damagePlayer(16); b.sprintT = 0; b.pauseT = 2.2; sfx('whip') }
-   } else { b.sprintT = 1.2 }
+   /* WIE DER SCHLEIM: begrenzter Dash (1.25s, Tempo verfällt), dann WAIT —
+      KEIN endloses Dashen. Speer ist waehrend des Dash ausgestreckt (Render).
+      In der WAIT-Phase (grüner Ring) angreifbar, ohne dass er angreift. */
+   if (b.dash > 0) {
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    b.vx *= Math.pow(.38, dt); b.vy *= Math.pow(.38, dt);
+    b.dash = Math.max(0, b.dash - dt);
+    if (b.dash === 0) b.wait = 2;
+    if (d < b.r + T.r + 6 && b.attackCooldown <= 0) { damagePlayer(16); b.attackCooldown = 1; sfx('whip') }
+   } else if (b.wait > 0) { b.wait = Math.max(0, b.wait - dt); b.vx = b.vy = 0 }
+   else { const sp = 1050; b.vx = dx / d * sp; b.vy = dy / d * sp; b.dash = 1.25 }
   }
   return
  }
@@ -202,7 +211,7 @@ export function updateSlimeGeneral(b, dt) {
    else {
     b.sprintT -= dt; chase(b, dt, 430);
     if (d < b.r + T.r + 8) { damagePlayer(28); sfx('bossHit') }
-    if (b.sprintT <= 0) { b.sprinting = false; b.koT = 3; b.sprintT = 1.2; showGameMessage('KO! JETZT ANGREIFEN!', 1) }
+    if (b.sprintT <= 0) { b.sprinting = false; b.koT = 3; b.sprintT = 1.2; b.blocksLeft = 2; showGameMessage('KO! JETZT ANGREIFEN!', 1) }
    }
   } else {
    /* AXT: grosser Cooldown, schlaegt auf den Boden -> ERDRISS (AoE) */
