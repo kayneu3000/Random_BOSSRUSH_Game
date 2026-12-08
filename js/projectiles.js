@@ -1,10 +1,10 @@
-import { state } from "./state.js?v=107";
-import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=107";
-import { damageGSlime } from "./general.js?v=107";
-import { damageSmallSnake } from "./bosses/snake.js?v=107";
-import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=107";
-import { ACID_POOL_LIFE } from "./config.js?v=107";
-import { sfx } from "./audio.js?v=107";
+import { state } from "./state.js?v=108";
+import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=108";
+import { damageGSlime } from "./general.js?v=108";
+import { damageSmallSnake } from "./bosses/snake.js?v=108";
+import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=108";
+import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=108";
+import { sfx } from "./audio.js?v=108";
 
 export function updatePlayerProjectiles(dt){
  for(const p of state.projectiles){
@@ -18,7 +18,7 @@ export function updatePlayerProjectiles(dt){
   for(const b of state.bosses){if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||(b.type==='earthDragon'&&!b.earthVulnerable)||b.type==='snake')continue;if(Math.hypot(p.x-b.x,p.y-b.y)<p.r+b.r){
    /* GENERAL (Hugo #107): RAKETE — Schleim stirbt beim Aufprall, Explosion macht 80 AoE-Schaden */
    if(p.fling==='rocket'){
-    for(const b2 of state.bosses){if(b2.alive&&Math.hypot(p.x-b2.x,p.y-b2.y)<130)damageBoss(b2,80)}
+    for(const b2 of state.bosses){if(b2.alive&&Math.hypot(p.x-b2.x,p.y-b2.y)<G_FLING.rocket.aoe)damageBoss(b2,G_FLING.rocket.dmg)} /* Hugo #108: Schaden aus Config */
     for(let i=0;i<24;i++)particle(p.x,p.y,'#ff9c36',4+Math.random()*5);
     state.screenShake=10;sfx('gun')
    }else damageBoss(b,p.damage);

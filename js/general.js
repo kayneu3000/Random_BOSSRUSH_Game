@@ -1,8 +1,9 @@
-import { state } from "./state.js?v=107";
-import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_BIG_HP, G_MINION_WEAPONS, G_FLING } from "./config.js?v=107";
-import { damageBoss, particle } from "./entities.js?v=107";
-import { sfx } from "./audio.js?v=107";
-import { showGameMessage } from "./ui.js?v=107";
+import { state } from "./state.js?v=108";
+import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_BIG_HP, G_MINION_WEAPONS, G_FLING } from "./config.js?v=108";
+import { damageBoss, particle } from "./entities.js?v=108";
+import { sfx } from "./audio.js?v=108";
+import { showGameMessage } from "./ui.js?v=108";
+import { $ } from "./utils.js?v=108";
 
 /* GENERAL-KLASSE (Hugo #107): Wikinger-Helm-Klasse aus dem SLIME-GENERAL.
    - bis zu 8 eigene Schleime (alle 10s einer), Grosse zaehlen 2 Slots
@@ -16,6 +17,14 @@ import { showGameMessage } from "./ui.js?v=107";
    - H = eigene Schleime heilen */
 export const G_WEAPONS = ['sniper', 'rocket', 'pistol', 'catapult'];
 export const G_WEAPON_LABEL = { sniper: 'SCHARFSCHUETZE', rocket: 'RAKETE', pistol: 'PISTOLE', catapult: 'KATAPULT' };
+
+/* Hugo #108: Waffenwechsel IM KAMPF (Tasten 1-4 ODER HUD-Buttons) */
+export function setGWeapon(w) {
+ if (!G_FLING[w]) return;
+ state.gFlingWeapon = w;
+ try { $('attackLabel').textContent = 'SCHLEUDERN \u00b7 ' + G_WEAPON_LABEL[w] } catch (e) { }
+ try { document.querySelectorAll('.flingBtn').forEach(x => x.classList.toggle('sel', x.dataset.w === w)) } catch (e) { }
+}
 
 export function gSlotsUsed() { let n = 0; for (const g of state.gSlimes) n += g.big ? 2 : 1; return n }
 
@@ -108,14 +117,14 @@ export function updateGSlimes(dt) {
   if (g.big) {
    if (g.weapon === 'hammer') {
     move(90);
-    if (d < g.r + t.r + 25 && g.attackCooldown <= 0) { damageBoss(t, 25); g.attackCooldown = 3; sfx('bossHit') }
+    if (d < g.r + t.r + 25 && g.attackCooldown <= 0) { damageBoss(t, 50); g.attackCooldown = 3; sfx('bossHit') } /* Hugo #108: mehr Schaden */
    } else {
     /* KANONEN-Typ: schleudert kleine Schleime auf den Boss */
     if (d < 280) move(-140); else if (d > 380) move(150);
     g.shootTimer -= dt;
     if (g.shootTimer <= 0 && d < 700) {
      g.shootTimer = 3;
-     state.projectiles.push({ x: g.x + Math.cos(g.angle) * g.r, y: g.y + Math.sin(g.angle) * g.r, vx: Math.cos(g.angle) * 480, vy: Math.sin(g.angle) * 480, life: 2, damage: 12, r: 10, fling: 'catapult' });
+     state.projectiles.push({ x: g.x + Math.cos(g.angle) * g.r, y: g.y + Math.sin(g.angle) * g.r, vx: Math.cos(g.angle) * 480, vy: Math.sin(g.angle) * 480, life: 2, damage: 24, r: 10, fling: 'catapult' }); /* Hugo #108 */
      sfx('sling')
     }
    }
@@ -124,12 +133,12 @@ export function updateGSlimes(dt) {
    g.shootTimer -= dt;
    if (g.shootTimer <= 0 && d < 620) {
     g.shootTimer = 2.8;
-    state.projectiles.push({ x: g.x + Math.cos(g.angle) * g.r, y: g.y + Math.sin(g.angle) * g.r, vx: Math.cos(g.angle) * 520, vy: Math.sin(g.angle) * 520, life: 1.6, damage: 8, r: 6 });
+    state.projectiles.push({ x: g.x + Math.cos(g.angle) * g.r, y: g.y + Math.sin(g.angle) * g.r, vx: Math.cos(g.angle) * 520, vy: Math.sin(g.angle) * 520, life: 1.6, damage: 16, r: 6 }); /* Hugo #108 */
     sfx('bow')
    }
   } else if (g.weapon === 'sword') {
    move(195);
-   if (d < g.r + t.r + 16 && g.attackCooldown <= 0) { damageBoss(t, 10); g.attackCooldown = 4; sfx('slash') }
+   if (d < g.r + t.r + 16 && g.attackCooldown <= 0) { damageBoss(t, 20); g.attackCooldown = 4; sfx('slash') } /* Hugo #108 */
   } else if (g.weapon === 'shield') {
    move(110); /* Tank-Slime */
   } else {
@@ -139,7 +148,7 @@ export function updateGSlimes(dt) {
     g.vx *= Math.pow(.38, dt); g.vy *= Math.pow(.38, dt);
     g.dash = Math.max(0, g.dash - dt);
     if (g.dash === 0) g.wait = 2;
-    if (d < g.r + t.r + 6 && g.attackCooldown <= 0) { damageBoss(t, 8); g.attackCooldown = 1; sfx('whip') }
+    if (d < g.r + t.r + 6 && g.attackCooldown <= 0) { damageBoss(t, 16); g.attackCooldown = 1; sfx('whip') } /* Hugo #108 */
    } else if (g.wait > 0) { g.wait = Math.max(0, g.wait - dt); g.vx = g.vy = 0 }
    else { g.vx = dx / d * 1050; g.vy = dy / d * 1050; g.dash = 1.25 }
   }

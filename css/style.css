@@ -531,3 +531,9 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 #bossBars.mini .bossBarRow{margin-top:2px;display:flex;align-items:center;gap:6px}
 #bossBars.mini .bossBarLabel{margin:0;font-size:8px;letter-spacing:1px;min-width:64px;text-align:right;flex-shrink:0}
 #bossBars.mini .bossHP{height:7px;flex:1}
+
+/* GENERAL (Hugo #108): Waffenwechsel IM KAMPF — 4 klickbare Schleuder-Waffen */
+#flingBar{position:absolute;right:18px;bottom:200px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+.flingBtn{width:46px;height:46px;border-radius:50%;background:linear-gradient(145deg,#0a4a54,#04262b);border:2px solid #0e7c86;font-size:20px;color:#7fe8e0;box-shadow:0 0 10px #0e7c8644}
+.flingBtn.sel{border-color:#2dd4bf;box-shadow:0 0 16px #2dd4bf99;background:linear-gradient(145deg,#0e7c86,#0a3a41)}
+#game.generalTheme .flingBtn{background:linear-gradient(145deg,#0a4a54,#04262b);border-color:#2dd4bf}

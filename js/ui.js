@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=107";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=107";
-import { toggleMute, sfx } from "./audio.js?v=107";
-import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=107";
-import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=107";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=107";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=107";
-import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=107"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=108";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=108";
+import { toggleMute, sfx } from "./audio.js?v=108";
+import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=108";
+import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=108";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=108";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=108";
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=108"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -33,6 +33,9 @@ export function loadUnlocks() {
 }
 
 export function applyUnlocksToUI() {
+ /* Hugo #108: MIGRATION — wer den SLIME-GENERAL schon besiegt hat, BEVOR es die
+    Klasse gab, bekommt das Unlock nachtraeglich (alte Saves kennen 'general' nicht) */
+ if (state.beaten && state.beaten.slimeGeneral) state.unlocks.general = true;
  const labels = { healer: ['healerCard', 'Healer ' + String.fromCodePoint(0x1F49A)], ember: ['emberCard', 'Ember ' + String.fromCodePoint(0x1F432,0x1F525)], gunner: ['gunnerCard', 'Gunner ' + String.fromCodePoint(0x1F52B)], admin: ['adminCard', 'ADMIN ' + String.fromCodePoint(0x1F5A5,0xFE0F)], rootbinder: ['rootbinderCard', 'Wurzelbändiger ' + String.fromCodePoint(0x1FAB5)], general: ['generalCard', 'General ' + String.fromCodePoint(0x1FA96)] /* FIX #98: Karte blieb sonst GESPERRT, obwohl freigeschaltet */ };
  for (const cls of Object.keys(labels)) {
   if (!state.unlocks[cls]) continue;
@@ -271,7 +274,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=107").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=108").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -664,6 +667,7 @@ export function attachUI({ startGame }) {
   if (dc === 'whip' && !state.unlocks.whip) return;
   if (dc === 'sauger' && !state.unlocks.sauger) return;
   if (dc === 'rootbinder' && !state.unlocks.rootbinder) return;
+  if (dc === 'general' && !state.unlocks.general) return; /* Hugo #108: Guard wie bei allen Klassen */
   if (dc === 'admin' && !state.unlocks.admin) {
    const code = prompt("ADMIN-CODE EINGEBEN:");
    const norm = code ? code.trim().toUpperCase() : '';
@@ -690,7 +694,7 @@ export function attachUI({ startGame }) {
  $('pkEnter').onclick = () => { try { showScreen('parkourScreen'); startParkour() } catch (e) { } }; /* SLIME-PARKOUR (Hugo #60) */
  $('sgEnter').onclick = () => { try { showScreen('snakeGameScreen'); startSnakeGame() } catch (e) { } }; /* SNAKE-SPIEL (Hugo #61) */
  $('pauseBtn').onclick = () => setPause(true);
- const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=107").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
+ const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=108").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
  $('resume').onclick = () => setPause(false);
  $('restart').onclick = startGame;
  $('toLobby').onclick = backToLobby;
