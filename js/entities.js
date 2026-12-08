@@ -1,16 +1,16 @@
-import { state } from "./state.js?v=108";
-import { createSlime } from "./bosses/slime.js?v=108";
-import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=108";
+import { state, healerUpgraded } from "./state.js?v=109";
+import { createSlime } from "./bosses/slime.js?v=109";
+import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=109";
 const SG_TIERS_OF = { sgMinion: 1, sgBig: 2, sgHuge: 3, sgMega: 4 };
-import { exhaustDragon } from "./bosses/dragon.js?v=108";
-import { exhaustShadow } from "./bosses/shadow.js?v=108";
-import { endGame, showGameMessage } from "./ui.js?v=108";
-import { $ } from "./utils.js?v=108";
-import { netClientDamage } from "./net.js?v=108";
+import { exhaustDragon } from "./bosses/dragon.js?v=109";
+import { exhaustShadow } from "./bosses/shadow.js?v=109";
+import { endGame, showGameMessage } from "./ui.js?v=109";
+import { $ } from "./utils.js?v=109";
+import { netClientDamage } from "./net.js?v=109";
 
 export function createHealerSlimes(){
- /* HEALER-UPGRADE (Hugo #107): nach SLIME-GENERAL-Sieg 4 statt 2 Schleime */
- const n = state.unlocks.general ? 4 : 2;
+ /* HEALER-UPGRADE (Hugo #107/#109): nach SLIME-GENERAL-Sieg 4 statt 2 Schleime (auch ueber alten beaten-Save) */
+ const n = healerUpgraded() ? 4 : 2;
  for(let i=0;i<n;i++){const a=i*(Math.PI*2/n)-Math.PI/2;state.companions.push({x:state.player.x+Math.cos(a)*60,y:state.player.y+Math.sin(a)*60,r:20,hp:Infinity,maxHp:Infinity,side:i%2===0?-1:1,attackCooldown:2,wobble:Math.random()*6.28,type:'healerCompanion'})}
 }
 
@@ -65,7 +65,7 @@ export function particle(x,y,color,size){
  state.particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.4+Math.random()*.6,max:.8,color,size})
 }
 
-import { sfx } from "./audio.js?v=108";
+import { sfx } from "./audio.js?v=109";
 
 export function damageBoss(b,amount,ignoreGuard){
  if(!b.alive)return;

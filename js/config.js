@@ -75,6 +75,12 @@ export const G_FLING={ sniper:{dmg:120,speed:950,cd:1.6},  /* Hugo #108: VIEL me
 /* HEALER-UPGRADE nach SLIME-GENERAL-Sieg (Hugo #107): 200 HP + 4 schiessende Schleime */
 export const HEALER_UPGRADE_HP=200;
 export const HEALER_UPGRADE_SLIMES=4;
+/* Hugo #109: eigene Schleime — Stufen (Slots/R/HP) + Schaden fast doppelt so viel
+   wie die ORIGINAL-Boss-Minions (14/18/16/45/22) */
+export const G_TIER_SLOTS=[0,1,2,4,8];   /* Mega fuellt das ganze 8er-Limit */
+export const G_TIER_R=[0,16,34,52,70];
+export const G_TIER_HP=[0,G_MINION_HP,G_BIG_HP,520,900];
+export const G_SLIME_DMG={crossbow:26,sword:34,spear:30,hammer:86,cannon:42,axe:60,megaSpear:70,megaBoomerang:80};
 export const SNAKE_START_SEGMENTS=8;
 export const SNAKE_MAX_SEGMENTS=10;
 export const SNAKE_SEGMENT_HP=100;
