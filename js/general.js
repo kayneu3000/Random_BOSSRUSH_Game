@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=110";
-import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=110";
-import { damageBoss, particle } from "./entities.js?v=110";
-import { sfx } from "./audio.js?v=110";
-import { showGameMessage } from "./ui.js?v=110";
-import { $ } from "./utils.js?v=110";
+import { state } from "./state.js?v=111";
+import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=111";
+import { damageBoss, particle } from "./entities.js?v=111";
+import { sfx } from "./audio.js?v=111";
+import { showGameMessage } from "./ui.js?v=111";
+import { $ } from "./utils.js?v=111";
 
 /* GENERAL-KLASSE (Hugo #107, erweitert #109):
    - G = Schleim beschwoeren (10s Cooldown), max 8 SLOTS — Stufen: Minion 1,
@@ -83,7 +83,14 @@ export function damageGSlime(g, amount) {
  }
 }
 
-/* ANGRIFF: Schleim schleudern — Hugo #109: der Schleim STIRBT DABEI NICHT mehr */
+/* Hugo #111: beim Schleudern verlässt der Schleim den Schwarm (kein Spam — er ist
+   unterwegs als PATRONE) und wird beim Impact (Gegner ODER Wand) dort wieder NORMAL */
+export function landGSlime(p) {
+ createGSlime(p.x, p.y, null, 1);
+ for (let i = 0; i < 10; i++) particle(p.x, p.y, '#7fe8e0', 2 + Math.random() * 3);
+}
+
+/* ANGRIFF: Schleim als Patrone verschießen */
 export function flingGSlime(weapon) {
  weapon = weapon || state.gFlingWeapon || 'pistol';
  const w = G_FLING[weapon] || G_FLING.pistol;
@@ -94,6 +101,8 @@ export function flingGSlime(weapon) {
   if (d < bd) { bd = d; best = g }
  }
  if (!best || bd > 320) { showGameMessage('KEIN SCHLEIM IN REICHWEITE!', .8); return 0 }
+ best.alive = false; /* fliegt jetzt als Patrone — fehlt also im Schwarm (kein Spam) */
+ state.gSlimes = state.gSlimes.filter(g => g.alive);
  const a = state.player.angle + (weapon === 'sniper' ? (Math.random() - .5) * .12 : 0); /* Sniper: schwer zu zielen */
  state.projectiles.push({ x: state.player.x + Math.cos(a) * 24, y: state.player.y + Math.sin(a) * 24,
   vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, life: 2.2,
@@ -102,6 +111,24 @@ export function flingGSlime(weapon) {
  state.effects.push({ type: 'slash', x: state.player.x, y: state.player.y, angle: state.player.angle, life: .2, r: 42, weapon: 'general' });
  sfx(weapon === 'rocket' ? 'gun' : weapon === 'catapult' ? 'sling' : 'bow');
  return w.cd
+}
+
+/* Hugo #111: ZIEL per KLICK aufs Gegner-Sprite auf dem Bildschirm */
+export function pickGTargetAt(clientX, clientY) {
+ const c = $('canvas'); if (!c || !c.getBoundingClientRect) return false;
+ const r = c.getBoundingClientRect();
+ const wx = (clientX - r.left) + state.camera.x, wy = (clientY - r.top) + state.camera.y;
+ let best = null, bd = 1e9;
+ for (const b of state.bosses) {
+  if (!b.alive || b.hidden) continue;
+  const d = Math.hypot(b.x - wx, b.y - wy);
+  if (d < b.r + 18 && d < bd) { bd = d; best = b }
+ }
+ if (!best) return false;
+ state.gTarget = best;
+ sfx('seed');
+ showGameMessage('ZIEL: ' + String(best.type || '').toUpperCase(), 1);
+ return true
 }
 
 /* T: 2 GLEICHE Schleime -> naechste Stufe (Koloss 2 Slots, Riese 4, Mega 8 = nur Mega allein) */

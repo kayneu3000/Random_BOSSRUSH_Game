@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=110";
-import { attack, dash } from "./combat.js?v=110";
-import { morphAbility } from "./morph.js?v=110";
-import { G_WEAPONS, setGWeapon, transformGSlime, healGSlimes, trySummonGSlime, pickGTarget, clearGTarget } from "./general.js?v=110";
-import { showGameMessage } from "./ui.js?v=110";
-import { $ } from "./utils.js?v=110";
+import { state } from "./state.js?v=111";
+import { attack, dash } from "./combat.js?v=111";
+import { morphAbility } from "./morph.js?v=111";
+import { G_WEAPONS, setGWeapon, transformGSlime, healGSlimes, trySummonGSlime, pickGTarget, clearGTarget, pickGTargetAt } from "./general.js?v=111";
+import { showGameMessage } from "./ui.js?v=111";
+import { $ } from "./utils.js?v=111";
 
 export function getInput(){
  let x=state.stick.x,y=state.stick.y;
@@ -66,5 +66,9 @@ export function attachInput(){
  stickArea.addEventListener('pointerup',resetStick);stickArea.addEventListener('pointercancel',resetStick)
  /* COMPUTER-FIX (Hugo #73): MAUS-Klick aufs Spielfeld = Angriff (nur echte Maus,
     Touch hat eigene Buttons). Die grosse Taste (Leertaste) greift schon an. */
- $('canvas').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){e.preventDefault();attack()}})
+ /* Hugo #111: als GENERAL klickt man einen GEGNER direkt an -> der wird ins Visier genommen */
+ $('canvas').addEventListener('pointerdown',e=>{
+  if(state.selected==='general'&&pickGTargetAt(e.clientX,e.clientY)){e.preventDefault();return}
+  if(e.pointerType==='mouse'){e.preventDefault();attack()}
+ })
 }
