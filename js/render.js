@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=112";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=112";
-import { ctx, canvas } from "./canvas.js?v=112";
-import { rayMapLength } from "./utils.js?v=112";
-import { headRadiusOf } from "./bosses/snake.js?v=112";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=112";
+import { state } from "./state.js?v=113";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=113";
+import { ctx, canvas } from "./canvas.js?v=113";
+import { rayMapLength } from "./utils.js?v=113";
+import { headRadiusOf } from "./bosses/snake.js?v=113";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=113";
 
 function drawBackground(){
  const s=state;
@@ -1569,6 +1569,8 @@ export function draw(){
    ctx.setLineDash([]);ctx.restore()}
  }});
  safeDraw('sg-ueberreste',()=>{for(const r of (s.sgRemains||[]))if(r.alive)drawSgRemains(r)});
+ safeDraw('g-target',()=>{const t=s.gTarget;if(!t||s.bosses.includes(t)||t.destroyed||t.alive===false||t.hidden)return; /* Hugo #113: Ziel-Ring auch fuer Tuerme/Schlangen/Mini-Pflanzen (Boss-Ring ist schon im Boss-Loop) */
+  ctx.save();ctx.globalAlpha=.6+.3*Math.sin(s.elapsed*10);ctx.strokeStyle='#ff5c5c';ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(t.x,t.y,(t.r||20)+12,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore()});
  safeDraw('gslimes',()=>{for(const g of (s.gSlimes||[])){if(!g.alive)continue;
   ctx.save();ctx.fillStyle='#7dff3f2e';ctx.beginPath();ctx.ellipse(g.x,g.y+g.r*.5,g.r*1.15,g.r*.42,0,0,Math.PI*2);ctx.fill();ctx.restore();
   if((g.tier||1)>1)drawSgBig(g);else drawSgMinion(g)}}); /* GENERAL-Klasse (Hugo #107/#109): eigene Schleime nach Stufe (grüner Boden-Ring) */
