@@ -1,11 +1,11 @@
-import { state } from "./state.js?v=113";
-import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=113";
-import { damageBoss, damageTower, particle } from "./entities.js?v=113";
-import { damageSmallSnake } from "./bosses/snake.js?v=113";
-import { damageMiniPlant } from "./bosses/plant.js?v=113";
-import { sfx } from "./audio.js?v=113";
-import { showGameMessage } from "./ui.js?v=113";
-import { $ } from "./utils.js?v=113";
+import { state } from "./state.js?v=114";
+import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=114";
+import { damageBoss, damageTower, particle } from "./entities.js?v=114";
+import { damageSmallSnake } from "./bosses/snake.js?v=114";
+import { damageMiniPlant } from "./bosses/plant.js?v=114";
+import { sfx } from "./audio.js?v=114";
+import { showGameMessage } from "./ui.js?v=114";
+import { $ } from "./utils.js?v=114";
 
 /* GENERAL-KLASSE (Hugo #107, erweitert #109):
    - G = Schleim beschwoeren (10s Cooldown), max 8 SLOTS — Stufen: Minion 1,
@@ -39,7 +39,7 @@ export function createGSlime(x, y, weapon, tier) {
   : tier === 3 ? (Math.random() < .5 ? 'shield' : 'axe')
   : (Math.random() < .5 ? 'megaSpear' : 'megaBoomerang'));
  const hp = tier === 1 ? (w === 'shield' ? G_SHIELD_HP : G_MINION_HP) : G_TIER_HP[tier];
- state.gSlimes.push({ id: ++state.spawnId, x, y, r: G_TIER_R[tier], tier, hp, maxHp: hp, weapon: w,
+ state.gSlimes.push({ id: ++state.spawnId, x, y, r: G_TIER_R[tier], tier, hp, maxHp: hp, weapon: w, green: true, /* Hugo #114: eigene Schleime sind GRUEN	oenig */
   vx: 0, vy: 0, angle: 0, flash: 0, attackCooldown: 1 + Math.random() * 2, shootTimer: 1 + Math.random() * 2,
   dash: 0, wait: Math.random() * 1.2, sprinting: false, sprintT: 0, koT: 0, throwTimer: 2.5,
   wobble: Math.random() * 6.28, alive: true, type: 'gslime' })
@@ -175,11 +175,25 @@ export function healGSlimes() {
  sfx('seed')
 }
 
+/* Hugo #114: F = alle eigenen Schleime kommen zu dir (Follow an/aus) */
+export function toggleGFollow() {
+ state.gFollow = !state.gFollow;
+ showGameMessage(state.gFollow ? 'SCHLEIME KOMMEN ZU DIR (F)' : 'SCHLEIME greifen wieder Gegner an (F)', 1.1);
+ sfx('seed')
+}
+
 export function updateGSlimes(dt) {
  state.gSummonCd = Math.max(0, (state.gSummonCd || 0) - dt);
  for (const g of state.gSlimes) {
   if (!g.alive) continue;
   g.wobble += dt * 5; g.flash = Math.max(0, g.flash - dt); g.attackCooldown = Math.max(0, g.attackCooldown - dt);
+  /* Hugo #114: FOLLOW-Modus — Schleime kommen zum Spieler statt Gegner anzugreifen */
+  if (state.gFollow) {
+   const pdx = state.player.x - g.x, pdy = state.player.y - g.y, pd = Math.hypot(pdx, pdy) || 1;
+   g.angle = Math.atan2(pdy, pdx);
+   if (pd > g.r + state.player.r + 24) { g.x += pdx / pd * 260 * dt; g.y += pdy / pd * 260 * dt }
+   continue
+  }
   /* Hugo #109/#113: Ziel = angetippter Gegner (Klick/Q) oder naechster Gegner (Boss/Turm/Schlange/Mini-Pflanze) */
   let t = gTargetValid(state.gTarget) ? state.gTarget : null;
   if (!t) {

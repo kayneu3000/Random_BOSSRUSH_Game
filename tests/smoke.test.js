@@ -2185,7 +2185,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113)/.test(html), 'Build-Marker 70-113');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114)/.test(html), 'Build-Marker 70-114');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2220,7 +2220,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 113'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 114'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2467,7 +2467,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 113'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 114'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3018,7 +3018,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 113'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 114'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3099,7 +3099,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 113'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 114'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3258,7 +3258,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 113'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 114'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -4499,6 +4499,61 @@ test('GENERAL (Hugo #113): Schleime greifen/anwaehlen ALLE Gegner — auch Tuerm
     assert.ok(state.infernoTowers[0].hp < 75 || state.infernoTowers[1].hp < 75, 'ohne Ziel: naechster Gegner (Turm) wird angegriffen');
   } finally {
     state.gSlimes = saved.g; state.selected = saved.sel; state.player = saved.player; state.bosses = saved.bosses; state.infernoTowers = saved.towers; state.projectiles = saved.proj; state.peace = saved.peace; state.gTarget = saved.tgt; state.camera = saved.cam; state.arena = saved.arena; state.smallSnakes = saved.snakes; state.miniPlants = saved.minis;
+  }
+});
+
+test('Hugo #114: eigene Schleime gruen + Follow (F) + Mega-Rework (1 Speer + 1 Bumerang, Speer-Wurf/Dash, Bumerang-Spezial) + finaler General groesser mit Zerfliess-Effekt', async () => {
+  const G = await import(vv('../js/general.js'));
+  const SG = await import(vv('../js/bosses/slimeGeneral.js'));
+  const saved = { g: state.gSlimes, sel: state.selected, player: state.player, bosses: state.bosses, proj: state.projectiles, eproj: state.enemyProjectiles, effects: state.effects, peace: state.peace, tgt: state.gTarget, follow: state.gFollow, remains: state.sgRemains };
+  state.gSlimes = []; state.selected = 'general'; state.peace = true; state.gTarget = null; state.gFollow = false;
+  state.player = { x: 400, y: 400, r: 17, hp: 200, maxHp: 200, angle: 0 };
+  state.bosses = []; state.projectiles = []; state.enemyProjectiles = []; state.effects = []; state.sgRemains = [];
+  try {
+    /* eigene Schleime sind gruen markiert */
+    G.createGSlime(300, 300, 'sword', 1);
+    assert.equal(state.gSlimes[0].green, true, 'eigener Schleim ist als green markiert (grüne Tönung im Render)');
+    /* Follow: Schleim kommt zum Spieler */
+    G.createGSlime(900, 400, 'sword', 1);
+    state.gFollow = true;
+    const before = Math.hypot(state.gSlimes[1].x - 400, state.gSlimes[1].y - 400);
+    for (let i = 0; i < 60; i++) G.updateGSlimes(1 / 60);
+    const after = Math.hypot(state.gSlimes[1].x - 400, state.gSlimes[1].y - 400);
+    assert.ok(after < before - 50, 'Follow (F): Schleim nähert sich dem Spieler (' + before.toFixed(0) + ' -> ' + after.toFixed(0) + ')');
+    state.gFollow = false;
+    /* Mega-Rework: 2 Megas = genau 1 Speer + 1 Bumerang */
+    SG.spawnNextTier(500, 500, 3);
+    SG.spawnNextTier(700, 500, 3);
+    const megas = state.bosses.filter(b => b.type === 'sgMega');
+    assert.equal(megas.length, 2);
+    assert.deepEqual(megas.map(m => m.weapon).sort(), ['boomerang', 'spear'], 'genau 1 Speer + 1 Bumerang bei den Megas');
+    /* Speer-Mega: wirft Speer, dasht ihm hinterher, nimmt ihn auf */
+    const spear = megas.find(m => m.weapon === 'spear');
+    spear.attackCooldown = 0;
+    SG.updateSlimeGeneral(spear, .1);
+    assert.equal(spear.spear, false, 'Speer wurde geworfen');
+    assert.ok(spear.spearRef && state.enemyProjectiles.some(p => p.type === 'sgSpear'), 'Speer-Projektil unterwegs');
+    for (let i = 0; i < 120; i++) SG.updateSlimeGeneral(spear, 1 / 60);
+    assert.equal(spear.spear, true, 'Speer wieder aufgenommen (Dash zum Speer)');
+    /* Bumerang-Mega: Bumerang kommt zurueck (caught) -> Spezialattacke mit Re-Throw */
+    const boom = megas.find(m => m.weapon === 'boomerang');
+    boom.caught = true;
+    SG.updateSlimeGeneral(boom, .1);
+    assert.equal(boom.specialT, 0, 'Spezialattacke startet beim Auffangen');
+    for (let i = 0; i < 60; i++) SG.updateSlimeGeneral(boom, 1 / 60); /* 1s: vorwaerts-Dash + Re-Throw bei 0.8s */
+    assert.ok(state.enemyProjectiles.filter(p => p.type === 'sgBoomerang').length >= 1, 'Bumerang wurde in der Spezialattacke erneut geworfen');
+    for (let i = 0; i < 120; i++) SG.updateSlimeGeneral(boom, 1 / 60);
+    assert.equal(boom.specialT, null, 'Spezialattacke beendet — Bumerang wird wieder getragen');
+    /* finaler General: GROESSER + Zerfliess-Effekt */
+    state.bosses = [];
+    SG.createSlimeGeneral(600, 400, true);
+    const fin = state.bosses[0];
+    assert.equal(fin.r, 90, 'finaler General ist groesser (r=90)');
+    for (let i = 0; i < 30 && fin.alive; i++) SG.updateSlimeGeneral(fin, .1);
+    assert.equal(fin.alive, false);
+    assert.ok(state.effects.some(e => e.type === 'sgDissolve'), 'sichtbarer Zerfliess-Effekt (sgDissolve)');
+  } finally {
+    state.gSlimes = saved.g; state.selected = saved.sel; state.player = saved.player; state.bosses = saved.bosses; state.projectiles = saved.proj; state.enemyProjectiles = saved.eproj; state.effects = saved.effects; state.peace = saved.peace; state.gTarget = saved.tgt; state.gFollow = saved.follow; state.sgRemains = saved.remains;
   }
 });
 

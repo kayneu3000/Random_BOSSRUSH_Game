@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=113";
-import { attack, dash } from "./combat.js?v=113";
-import { morphAbility } from "./morph.js?v=113";
-import { G_WEAPONS, setGWeapon, transformGSlime, healGSlimes, trySummonGSlime, pickGTarget, clearGTarget, pickGTargetAt } from "./general.js?v=113";
-import { showGameMessage } from "./ui.js?v=113";
-import { $ } from "./utils.js?v=113";
+import { state } from "./state.js?v=114";
+import { attack, dash } from "./combat.js?v=114";
+import { morphAbility } from "./morph.js?v=114";
+import { G_WEAPONS, setGWeapon, transformGSlime, healGSlimes, trySummonGSlime, pickGTarget, clearGTarget, pickGTargetAt, toggleGFollow } from "./general.js?v=114";
+import { showGameMessage } from "./ui.js?v=114";
+import { $ } from "./utils.js?v=114";
 
 export function getInput(){
  let x=state.stick.x,y=state.stick.y;
@@ -25,6 +25,7 @@ export function attachInput(){
   if(b.dataset.act==='summon')trySummonGSlime();       /* Hugo #109: Beschwoeren per Button (G) */
   else if(b.dataset.act==='target')pickGTarget();        /* Hugo #109: Gegner antippen (Q) */
   else if(b.dataset.act==='clear')clearGTarget();        /* Hugo #109: Ziel aufheben (R) */
+  else if(b.dataset.act==='follow')toggleGFollow();      /* Hugo #114: Schleime kommen zu dir (F) */
   else setGWeapon(b.dataset.w)
  }));
  $('healBtn').addEventListener('pointerdown',e=>{
@@ -49,7 +50,8 @@ export function attachInput(){
   if(e.code==='KeyH'&&state.selected==='general')healGSlimes();
   if(e.code==='KeyG'&&state.selected==='general')trySummonGSlime();
   if(e.code==='KeyQ'&&state.selected==='general')pickGTarget();
-  if(e.code==='KeyR'&&state.selected==='general')clearGTarget()
+  if(e.code==='KeyR'&&state.selected==='general')clearGTarget();
+  if(e.code==='KeyF'&&state.selected==='general')toggleGFollow() /* Hugo #114: Schleime zu dir kommen lassen */
  });
  window.addEventListener('keyup',e=>state.keys[e.code]=false);
 
