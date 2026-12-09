@@ -1,9 +1,9 @@
-import { state } from "../state.js?v=113";
-import { SLIME_GENERAL_HP, SG_FINAL_HP, SG_MINION_HP, SG_MINION_R, SG_BIG_HP, SG_BIG_R, SG_HUGE_HP, SG_HUGE_R, SG_MEGA_HP, SG_MEGA_R } from "../config.js?v=113";
-import { damagePlayer, particle, duelTargetOf } from "../entities.js?v=113";
-import { updateSlime } from "./slime.js?v=113";
-import { showGameMessage } from "../ui.js?v=113";
-import { sfx } from "../audio.js?v=113";
+import { state } from "../state.js?v=114";
+import { SLIME_GENERAL_HP, SG_FINAL_HP, SG_MINION_HP, SG_MINION_R, SG_BIG_HP, SG_BIG_R, SG_HUGE_HP, SG_HUGE_R, SG_MEGA_HP, SG_MEGA_R } from "../config.js?v=114";
+import { damagePlayer, particle, duelTargetOf } from "../entities.js?v=114";
+import { updateSlime } from "./slime.js?v=114";
+import { showGameMessage } from "../ui.js?v=114";
+import { sfx } from "../audio.js?v=114";
 
 /* SLIME-GENERAL (Hugo #104, Level 2 Boss #4): Wikinger-Schleim (Helm + Banner)
    auf verschneiter/dreckiger Map. Phase 1 = ganz normaler Slime (Tier 0).
@@ -28,7 +28,7 @@ const SG_TIERS = {
 
 export function createSlimeGeneral(x, y, final) {
  const hp = final ? SG_FINAL_HP : SLIME_GENERAL_HP;
- state.bosses.push({ id: ++state.spawnId, x, y, r: final ? 60 : 76, hp, maxHp: hp, tier: 0, final: !!final,
+ state.bosses.push({ id: ++state.spawnId, x, y, r: final ? 90 : 76, hp, maxHp: hp, tier: 0, final: !!final, /* Hugo #114: finaler General GROESSER (90) */
   vx: 0, vy: 0, angle: 0, wait: Math.random() * 1.2, dash: 0, flash: 0, attackCooldown: 0,
   wobble: Math.random() * 6.28, alive: true, type: 'slimeGeneral', windup: 0 })
 }
@@ -58,7 +58,7 @@ export function spawnSgRemains(x, y, tier) {
  for (let i = 0; i < 16; i++) particle(x, y, '#0a5a63', Math.random() * 5 + 2);
 }
 
-function spawnNextTier(x, y, tier) {
+export function spawnNextTier(x, y, tier) {
  if (tier === 1) {
   const w = Math.random() < .5 ? 'hammer' : 'cannon';
   state.bosses.push({ id: ++state.spawnId, x, y, r: SG_BIG_R, hp: SG_BIG_HP, maxHp: SG_BIG_HP, weapon: w,
@@ -70,10 +70,12 @@ function spawnNextTier(x, y, tier) {
    vx: 0, vy: 0, angle: 0, flash: 0, attackCooldown: 2, sprinting: false, sprintT: 0, koT: 0, blocksLeft: 2, wobble: Math.random() * 6.28, alive: true, type: 'sgHuge' });
   showGameMessage(w === 'shield' ? 'RIESE MIT STACHELSCHILD!' : 'RIESE MIT AXT!', 1.8)
  } else if (tier === 3) {
-  const w = Math.random() < .5 ? 'spear' : 'boomerang';
+  /* Hugo #114: bei den Megas kommt GENAU 1 Speer + 1 Bumerang */
+  const megaCount = state.bosses.filter(b => b.alive && b.type === 'sgMega').length;
+  const w = megaCount === 0 ? 'spear' : 'boomerang';
   state.bosses.push({ id: ++state.spawnId, x, y, r: SG_MEGA_R, hp: SG_MEGA_HP, maxHp: SG_MEGA_HP, weapon: w,
-   vx: 0, vy: 0, angle: 0, flash: 0, attackCooldown: 2, throwTimer: 2.5, koT: 0, wobble: Math.random() * 6.28, alive: true, type: 'sgMega' });
-  showGameMessage(w === 'spear' ? 'MEGA MIT RIESENSPEER!' : 'MEGA MIT BUMERANG!', 1.8)
+   vx: 0, vy: 0, angle: 0, flash: 0, attackCooldown: 2, throwTimer: 2.5, koT: 0, spear: true, spearRef: null, caught: false, specialT: null, rethrown: false, wobble: Math.random() * 6.28, alive: true, type: 'sgMega' });
+  showGameMessage(w === 'spear' ? 'MEGA MIT RIESENSPEER!' : 'MEGA MIT STACHEL-BUMERANG!', 1.8)
  } else {
   /* letzte Fusion: der SLIME-GENERAL selbst — aber zu verletzt, um zu kaempfen.
      Hugo #106: KEIN Text hier — stattdessen Angriffs-Animations-Windup (siehe update). */
@@ -145,6 +147,7 @@ export function updateSlimeGeneral(b, dt) {
    if (b.windup > 2.5) {
     b.alive = false; b.hp = 0;
     for (let i = 0; i < 50; i++) particle(b.x, b.y, '#0e7c86', Math.random() * 8 + 3);
+    state.effects.push({ type: 'sgDissolve', x: b.x, y: b.y, life: 1.4, r: b.r }); /* Hugo #114: sichtbares Zerfliessen */
     state.screenShake = 12;
     sfx('venom')
    }
@@ -243,15 +246,45 @@ export function updateSlimeGeneral(b, dt) {
   const { T, d } = facePlayer(b, dt);
   if (b.koT > 0) { b.koT -= dt; b.vx = b.vy = 0; return }
   if (b.weapon === 'spear') {
-   /* RIESENSPEER: sticht zu, dann KO, dann wieder Stich */
+   /* Hugo #114: RIESENSPEER — wirft den langen Speer nach dir (steckt im Boden),
+      dasht ihm hinterher und nimmt ihn wieder auf */
+   if (b.spearRef) {
+    const sp = b.spearRef;
+    const dx2 = sp.x - b.x, dy2 = sp.y - b.y, d2 = Math.hypot(dx2, dy2) || 1;
+    b.angle = Math.atan2(dy2, dx2);
+    b.x += dx2 / d2 * 430 * dt; b.y += dy2 / d2 * 430 * dt;
+    if (d2 < b.r + 16 || !sp.life || sp.life <= 0) { b.spearRef = null; b.spear = true; b.attackCooldown = 2.5; sfx('hop') } /* Speer wieder aufgenommen */
+    return
+   }
    chase(b, dt, 135);
-   if (d < b.r + T.r + 45 && b.attackCooldown <= 0) {
-    b.attackCooldown = 3.2; b.koT = 2.5;
-    damagePlayer(32); state.screenShake = 10; sfx('whip');
-    showGameMessage('STICH! ER IST KO!', 1.2)
+   if (d < 640 && b.attackCooldown <= 0 && b.spear !== false) {
+    b.attackCooldown = 3.4; b.spear = false;
+    const a = b.angle;
+    const sp = { x: b.x + Math.cos(a) * b.r, y: b.y + Math.sin(a) * b.r, vx: Math.cos(a) * 620, vy: Math.sin(a) * 620, r: 10, life: 1.3, damage: 32, type: 'sgSpear', age: 0 };
+    state.enemyProjectiles.push(sp);
+    b.spearRef = sp;
+    state.effects.push({ type: 'sgCrack', x: b.x + Math.cos(a) * 200, y: b.y + Math.sin(a) * 200, life: .5, r: 40 });
+    sfx('sling');
+    showGameMessage('SPEER-WURF!', 1)
    }
   } else {
-   /* BUMERANG: grosser, mit langem Cooldown */
+   /* Hugo #114: STACHEL-BUMERANG — grosser, langer Cooldown; SPEZIALATTACKE sobald
+      der Bumerang zurueckkommt: nach vorne dashen, nochmal werfen, nach hinten
+      dashen, auffangen und wieder tragen */
+   if (b.specialT != null) {
+    b.specialT += dt;
+    if (b.specialT < .8) chase(b, dt, 520); /* nach vorne dashen */
+    else if (!b.rethrown) {
+     b.rethrown = true;
+     const a = Math.atan2(T.y - b.y, T.x - b.x);
+     state.enemyProjectiles.push({ x: b.x + Math.cos(a) * b.r, y: b.y + Math.sin(a) * b.r, vx: Math.cos(a) * 430, vy: Math.sin(a) * 430, r: 20, life: 6, damage: 30, type: 'sgBoomerang', owner: b, age: 0 });
+     sfx('sling')
+    }
+    if (b.specialT >= .8 && b.specialT < 1.6) { const a = Math.atan2(b.y - T.y, b.x - T.x); b.x += Math.cos(a) * 430 * dt; b.y += Math.sin(a) * 430 * dt } /* nach hinten dashen */
+    if (b.specialT >= 1.6) { b.specialT = null; b.rethrown = false; b.caught = false; b.throwTimer = 5; sfx('hop') } /* aufgefangen + traegt wieder */
+    return
+   }
+   if (b.caught) { b.caught = false; b.specialT = 0; showGameMessage('BUMERANG ZURUECK — SPEZIAL!', 1.2); return } /* kam zurueck -> Spezial starten */
    if (d < 320) { b.x -= (T.x - b.x) / d * 170 * dt; b.y -= (T.y - b.y) / d * 170 * dt }
    else if (d > 460) chase(b, dt, 170);
    b.throwTimer -= dt;

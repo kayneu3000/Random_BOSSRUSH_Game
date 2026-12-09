@@ -1,10 +1,10 @@
-import { state } from "./state.js?v=113";
-import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=113";
-import { damageGSlime, landGSlime } from "./general.js?v=113";
-import { damageSmallSnake } from "./bosses/snake.js?v=113";
-import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=113";
-import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=113";
-import { sfx } from "./audio.js?v=113";
+import { state } from "./state.js?v=114";
+import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=114";
+import { damageGSlime, landGSlime } from "./general.js?v=114";
+import { damageSmallSnake } from "./bosses/snake.js?v=114";
+import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=114";
+import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=114";
+import { sfx } from "./audio.js?v=114";
 
 export function updatePlayerProjectiles(dt){
  for(const p of state.projectiles){
@@ -65,8 +65,13 @@ function moveEnemyProjectile(p,dt){
   if(p.age>2.5){p.r=Math.min(65,p.r+dt*24);p.vx*=1.02;p.vy*=1.02}
   p.x+=p.vx*dt;p.y+=p.vy*dt
  }else if(p.type==='sgBoomerang'){
-  /* SLIME-GENERAL (Hugo #104): grosser Bumerang — fliegt raus, kehrt zum Werfer zurueck */
-  if(p.age>1.1&&p.owner&&p.owner.alive){const a=Math.atan2(p.owner.y-p.y,p.owner.x-p.x);p.vx=Math.cos(a)*380;p.vy=Math.sin(a)*380}
+  /* SLIME-GENERAL (Hugo #104/#114): grosser Bumerang — fliegt raus, kehrt zum Werfer
+     zurueck; nahe am Werfer wird er AUFGEFANGEN (startet die Spezialattacke) */
+  if(p.age>1.1&&p.owner&&p.owner.alive){
+   const od=Math.hypot(p.owner.x-p.x,p.owner.y-p.y);
+   if(od<52){p.life=0;if(!p.owner.caught)p.owner.caught=true}
+   else{const a=Math.atan2(p.owner.y-p.y,p.owner.x-p.x);p.vx=Math.cos(a)*380;p.vy=Math.sin(a)*380}
+  }
   p.x+=p.vx*dt;p.y+=p.vy*dt
  }else{p.x+=p.vx*dt;p.y+=p.vy*dt}
  if(p.type==='mirror'&&p.age>1.4&&!p.mirrored){p.mirrored=true;p.vy=-p.vy}
