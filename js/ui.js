@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=116";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=116";
-import { toggleMute, sfx } from "./audio.js?v=116";
-import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=116";
-import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=116";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=116";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=116";
-import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=116"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=117";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=117";
+import { toggleMute, sfx } from "./audio.js?v=117";
+import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=117";
+import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=117";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=117";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=117";
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=117"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -274,7 +274,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=116").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=117").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -694,7 +694,7 @@ export function attachUI({ startGame }) {
  $('pkEnter').onclick = () => { try { showScreen('parkourScreen'); startParkour() } catch (e) { } }; /* SLIME-PARKOUR (Hugo #60) */
  $('sgEnter').onclick = () => { try { showScreen('snakeGameScreen'); startSnakeGame() } catch (e) { } }; /* SNAKE-SPIEL (Hugo #61) */
  $('pauseBtn').onclick = () => setPause(true);
- const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=116").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
+ const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=117").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
  $('resume').onclick = () => setPause(false);
  $('restart').onclick = startGame;
  $('toLobby').onclick = backToLobby;
