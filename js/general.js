@@ -1,11 +1,11 @@
-import { state } from "./state.js?v=114";
-import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=114";
-import { damageBoss, damageTower, particle } from "./entities.js?v=114";
-import { damageSmallSnake } from "./bosses/snake.js?v=114";
-import { damageMiniPlant } from "./bosses/plant.js?v=114";
-import { sfx } from "./audio.js?v=114";
-import { showGameMessage } from "./ui.js?v=114";
-import { $ } from "./utils.js?v=114";
+import { state } from "./state.js?v=115";
+import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=115";
+import { damageBoss, damageTower, particle } from "./entities.js?v=115";
+import { damageSmallSnake } from "./bosses/snake.js?v=115";
+import { damageMiniPlant } from "./bosses/plant.js?v=115";
+import { sfx } from "./audio.js?v=115";
+import { showGameMessage } from "./ui.js?v=115";
+import { $ } from "./utils.js?v=115";
 
 /* GENERAL-KLASSE (Hugo #107, erweitert #109):
    - G = Schleim beschwoeren (10s Cooldown), max 8 SLOTS — Stufen: Minion 1,
@@ -104,7 +104,8 @@ export function damageGSlime(g, amount) {
 /* Hugo #111: beim Schleudern verlässt der Schleim den Schwarm (kein Spam — er ist
    unterwegs als PATRONE) und wird beim Impact (Gegner ODER Wand) dort wieder NORMAL */
 export function landGSlime(p) {
- createGSlime(p.x, p.y, null, 1);
+ p.landed = true;
+ createGSlime(p.x, p.y, null, p.tier || 1); /* Hugo #115: Schleim behält beim Aufprall seine STUFE (kein Klassen-Wechsel) */
  for (let i = 0; i < 10; i++) particle(p.x, p.y, '#7fe8e0', 2 + Math.random() * 3);
 }
 
@@ -125,7 +126,7 @@ export function flingGSlime(weapon) {
  state.projectiles.push({ x: state.player.x + Math.cos(a) * 24, y: state.player.y + Math.sin(a) * 24,
   vx: Math.cos(a) * w.speed, vy: Math.sin(a) * w.speed, life: 2.2,
   damage: weapon === 'rocket' ? 0 : w.dmg,
-  r: 12, fling: weapon, from: best.id });
+  r: 12, fling: weapon, from: best.id, tier: best.tier || 1 });
  state.effects.push({ type: 'slash', x: state.player.x, y: state.player.y, angle: state.player.angle, life: .2, r: 42, weapon: 'general' });
  sfx(weapon === 'rocket' ? 'gun' : weapon === 'catapult' ? 'sling' : 'bow');
  return w.cd
