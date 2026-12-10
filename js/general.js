@@ -1,11 +1,11 @@
-import { state } from "./state.js?v=115";
-import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=115";
-import { damageBoss, damageTower, particle } from "./entities.js?v=115";
-import { damageSmallSnake } from "./bosses/snake.js?v=115";
-import { damageMiniPlant } from "./bosses/plant.js?v=115";
-import { sfx } from "./audio.js?v=115";
-import { showGameMessage } from "./ui.js?v=115";
-import { $ } from "./utils.js?v=115";
+import { state } from "./state.js?v=116";
+import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=116";
+import { damageBoss, damageTower, particle } from "./entities.js?v=116";
+import { damageSmallSnake } from "./bosses/snake.js?v=116";
+import { damageMiniPlant } from "./bosses/plant.js?v=116";
+import { sfx } from "./audio.js?v=116";
+import { showGameMessage } from "./ui.js?v=116";
+import { $ } from "./utils.js?v=116";
 
 /* GENERAL-KLASSE (Hugo #107, erweitert #109):
    - G = Schleim beschwoeren (10s Cooldown), max 8 SLOTS — Stufen: Minion 1,

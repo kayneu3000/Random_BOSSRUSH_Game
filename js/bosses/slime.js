@@ -1,6 +1,6 @@
-import { state } from "../state.js?v=115";
-import { SLIME_DASH, SLIME_DMG, SLIME_HP, SLIME_R, SLIME_SPEED } from "../config.js?v=115";
-import { damageBoss, damagePlayer, duelTargetOf } from "../entities.js?v=115";
+import { state } from "../state.js?v=116";
+import { SLIME_DASH, SLIME_DMG, SLIME_HP, SLIME_R, SLIME_SPEED } from "../config.js?v=116";
+import { damageBoss, damagePlayer, duelTargetOf } from "../entities.js?v=116";
 
 export function createSlime(x,y,tier){
  const hp=SLIME_HP[tier],r=SLIME_R[tier];
