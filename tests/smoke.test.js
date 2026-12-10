@@ -2185,7 +2185,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114)/.test(html), 'Build-Marker 70-114');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115)/.test(html), 'Build-Marker 70-115');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2220,7 +2220,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 114'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 115'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2467,7 +2467,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 114'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 115'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3018,7 +3018,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 114'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 115'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3099,7 +3099,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 114'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 115'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3258,7 +3258,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 114'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 115'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -4554,6 +4554,36 @@ test('Hugo #114: eigene Schleime gruen + Follow (F) + Mega-Rework (1 Speer + 1 B
     assert.ok(state.effects.some(e => e.type === 'sgDissolve'), 'sichtbarer Zerfliess-Effekt (sgDissolve)');
   } finally {
     state.gSlimes = saved.g; state.selected = saved.sel; state.player = saved.player; state.bosses = saved.bosses; state.projectiles = saved.proj; state.enemyProjectiles = saved.eproj; state.effects = saved.effects; state.peace = saved.peace; state.gTarget = saved.tgt; state.gFollow = saved.follow; state.sgRemains = saved.remains;
+  }
+});
+
+test('Hugo #115: Mega hat mehr Leben (1400) + Patrone die IN DER LUFT ablaeuft laesst den Schleim dort erscheinen + Schleim behaelt seine Stufe beim Aufprall', async () => {
+  const G = await import(vv('../js/general.js'));
+  const { updatePlayerProjectiles } = await import(vv('../js/projectiles.js'));
+  const { SG_MEGA_HP, G_TIER_HP } = await import(vv('../js/config.js'));
+  assert.equal(SG_MEGA_HP, 1400, 'Boss-Mega hat 1400 HP');
+  assert.equal(G_TIER_HP[4], 1400, 'eigener Mega hat 1400 HP');
+  const saved = { g: state.gSlimes, sel: state.selected, player: state.player, bosses: state.bosses, proj: state.projectiles, peace: state.peace, arena: state.arena };
+  state.gSlimes = []; state.selected = 'general'; state.peace = true;
+  state.player = { x: 400, y: 400, r: 17, hp: 200, maxHp: 200, angle: 0 };
+  state.bosses = []; state.projectiles = []; state.arena = { w: 2300, h: 1650 };
+  try {
+    /* Koloss-Patrone (Stufe 2) fliegt ins LEERE -> Lebenszeit endet -> Schleim erscheint dort ALS KOLOSS (Stufe bleibt) */
+    state.projectiles = [{ x: 500, y: 400, vx: 200, vy: 0, r: 12, life: 0.1, damage: 80, fling: 'pistol', tier: 2 }];
+    updatePlayerProjectiles(0.2); /* life abgelaufen, kein Treffer -> landet in der Luft */
+    assert.equal(state.projectiles.length, 0, 'Patrone abgelaufen');
+    assert.equal(state.gSlimes.length, 1, 'Schleim ist in der Luft "aufgetroffen" und dort erschienen');
+    assert.equal(state.gSlimes[0].tier, 2, 'Stufe bleibt erhalten — KEIN Klassen-Wechsel beim Aufprall');
+    /* Doppel-Landen verhindert: Impact landet einmal (landed-Flag) */
+    state.gSlimes = [];
+    state.bosses = [{ id: 1, type: 'slime', x: 600, y: 400, r: 40, hp: 1600, maxHp: 1600, alive: true, tier: 0, vx: 0, vy: 0, angle: 0, wait: 9, dash: 0, flash: 0, attackCooldown: 0, wobble: 0 }];
+    state.projectiles = [{ x: 580, y: 400, vx: 300, vy: 0, r: 12, life: 2, damage: 80, fling: 'pistol', tier: 2 }];
+    updatePlayerProjectiles(0.05);
+    updatePlayerProjectiles(0.05);
+    assert.equal(state.gSlimes.length, 1, 'Gegner-Treffer: Schleim landet GENAU EINMAL (kein Doppel-Landen)');
+    assert.equal(state.bosses[0].hp, 1520, 'Waffenschaden wurde gemacht');
+  } finally {
+    state.gSlimes = saved.g; state.selected = saved.sel; state.player = saved.player; state.bosses = saved.bosses; state.projectiles = saved.proj; state.peace = saved.peace; state.arena = saved.arena;
   }
 });
 

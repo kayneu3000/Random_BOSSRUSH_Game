@@ -59,7 +59,7 @@ export const SG_BIG_HP=260;      /* Stufe 2: Hammer ODER Kanone */
 export const SG_BIG_R=34;
 export const SG_HUGE_HP=520;     /* Stufe 3: Riesenschild ODER Axt (Erdriss) */
 export const SG_HUGE_R=52;
-export const SG_MEGA_HP=900;     /* Stufe 4: Riesenspeer ODER Bumerang */
+export const SG_MEGA_HP=1400;    /* Stufe 4: Riesenspeer ODER Bumerang — Hugo #115: mehr Leben */
 export const SG_MEGA_R=70;
 /* GENERAL-KLASSE (Hugo #107): eigene Schleime + Schleuder-Waffen */
 export const G_MAX_SLOTS=8;      /* max 8 Schleime, Grosse zaehlen 2 */
@@ -79,7 +79,7 @@ export const HEALER_UPGRADE_SLIMES=4;
    wie die ORIGINAL-Boss-Minions (14/18/16/45/22) */
 export const G_TIER_SLOTS=[0,1,2,4,8];   /* Mega fuellt das ganze 8er-Limit */
 export const G_TIER_R=[0,16,34,52,70];
-export const G_TIER_HP=[0,G_MINION_HP,G_BIG_HP,520,900];
+export const G_TIER_HP=[0,G_MINION_HP,G_BIG_HP,520,1400]; /* Hugo #115: eigener Mega auch 1400 HP */
 export const G_SLIME_DMG={crossbow:26,sword:34,spear:30,hammer:86,cannon:42,axe:60,megaSpear:70,megaBoomerang:80};
 export const SNAKE_START_SEGMENTS=8;
 export const SNAKE_MAX_SEGMENTS=10;

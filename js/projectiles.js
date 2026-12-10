@@ -1,10 +1,10 @@
-import { state } from "./state.js?v=114";
-import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=114";
-import { damageGSlime, landGSlime } from "./general.js?v=114";
-import { damageSmallSnake } from "./bosses/snake.js?v=114";
-import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=114";
-import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=114";
-import { sfx } from "./audio.js?v=114";
+import { state } from "./state.js?v=115";
+import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=115";
+import { damageGSlime, landGSlime } from "./general.js?v=115";
+import { damageSmallSnake } from "./bosses/snake.js?v=115";
+import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=115";
+import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=115";
+import { sfx } from "./audio.js?v=115";
 
 export function updatePlayerProjectiles(dt){
  for(const p of state.projectiles){
@@ -35,7 +35,8 @@ export function updatePlayerProjectiles(dt){
    else for(const w of (state.mapWalls||[])){if(p.x>w.x&&p.x<w.x+w.w&&p.y>w.y&&p.y<w.y+w.h){landGSlime(p);p.life=0;break}}
   }
  }
- state.projectiles=state.projectiles.filter(p=>p.life>0)
+ /* Hugo #115: Patrone prallt IN DER LUFT ab (Lebenszeit endet ohne Treffer) -> Schleim erscheint dort */
+ state.projectiles=state.projectiles.filter(p=>{if(p.life<=0&&p.fling&&!p.landed)landGSlime(p);return p.life>0})
 }
 
 function moveEnemyProjectile(p,dt){
