@@ -1,20 +1,21 @@
-import { state } from "./state.js?v=118";
-import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=118";
-import { damageGSlime, landGSlime } from "./general.js?v=118";
-import { damageSmallSnake } from "./bosses/snake.js?v=118";
-import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=118";
-import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=118";
-import { sfx } from "./audio.js?v=118";
+import { state } from "./state.js?v=119";
+import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=119";
+import { damageGSlime, landGSlime } from "./general.js?v=119";
+import { damageSmallSnake } from "./bosses/snake.js?v=119";
+import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=119";
+import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=119";
+import { sfx } from "./audio.js?v=119";
 
 export function updatePlayerProjectiles(dt){
  for(const p of state.projectiles){
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)continue;
-  for(const t of state.infernoTowers){if(!t.destroyed&&Math.hypot(p.x-t.x,p.y-t.y)<p.r+t.r){damageTower(t,p.damage);p.life=0;break}}
+  if(!p.peer) for(const t of state.infernoTowers){if(!t.destroyed&&Math.hypot(p.x-t.x,p.y-t.y)<p.r+t.r){damageTower(t,p.damage);p.life=0;break}} /* Hugo #119: Peer-Projektile nur visuell */
   if(p.life<=0)continue;
-  for(const a of state.smallSnakes){if(!a.destroyed&&Math.hypot(p.x-a.x,p.y-a.y)<p.r+a.r){damageSmallSnake(a,p.damage);p.life=0;break}}
+  if(!p.peer) for(const a of state.smallSnakes){if(!a.destroyed&&Math.hypot(p.x-a.x,p.y-a.y)<p.r+a.r){damageSmallSnake(a,p.damage);p.life=0;break}}
   if(p.life<=0)continue;
-  for(const a of state.miniPlants){if(Math.hypot(p.x-a.x,p.y-a.y)<p.r+a.r){damageMiniPlant(a,p.damage);p.life=0;break}} /* Minis toetbar (Hugo #49) */
+  if(!p.peer) for(const a of state.miniPlants){if(Math.hypot(p.x-a.x,p.y-a.y)<p.r+a.r){damageMiniPlant(a,p.damage);p.life=0;break}} /* Minis toetbar (Hugo #49) */
   if(p.life<=0)continue;
+  if(p.peer) continue; /* Hugo #119: Peer-Projektile machen keinen Schaden (nur visuell) */
   for(const b of state.bosses){if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||(b.type==='earthDragon'&&!b.earthVulnerable)||b.type==='snake')continue;
    if(Math.hypot(p.x-b.x,p.y-b.y)<p.r+b.r){
    /* GENERAL (Hugo #107): RAKETE — Explosion macht AoE-Schaden beim Aufprall */
@@ -29,14 +30,14 @@ export function updatePlayerProjectiles(dt){
    damageBoss(b,p.damage);
    p.life=0;break}}
   /* Hugo #111: Patrone trifft WAND (Arena-Rand / Map-Walls) -> Schleim wird dort wieder normal */
-  if(p.life>0&&p.fling){
+  if(p.life>0&&p.fling&&!p.peer){
    const m=28;
    if(p.x<m||p.y<m||p.x>state.arena.w-m||p.y>state.arena.h-m){landGSlime(p);p.life=0}
    else for(const w of (state.mapWalls||[])){if(p.x>w.x&&p.x<w.x+w.w&&p.y>w.y&&p.y<w.y+w.h){landGSlime(p);p.life=0;break}}
   }
  }
  /* Hugo #115: Patrone prallt IN DER LUFT ab (Lebenszeit endet ohne Treffer) -> Schleim erscheint dort */
- state.projectiles=state.projectiles.filter(p=>{if(p.life<=0&&p.fling&&!p.landed)landGSlime(p);return p.life>0})
+ state.projectiles=state.projectiles.filter(p=>{if(p.life<=0&&p.fling&&!p.landed&&!p.peer)landGSlime(p);return p.life>0})
 }
 
 function moveEnemyProjectile(p,dt){

@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=118";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=118";
-import { ctx, canvas } from "./canvas.js?v=118";
-import { rayMapLength } from "./utils.js?v=118";
-import { headRadiusOf } from "./bosses/snake.js?v=118";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=118";
+import { state } from "./state.js?v=119";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=119";
+import { ctx, canvas } from "./canvas.js?v=119";
+import { rayMapLength } from "./utils.js?v=119";
+import { headRadiusOf } from "./bosses/snake.js?v=119";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=119";
 
 function drawBackground(){
  const s=state;
@@ -169,7 +169,7 @@ export function drawSlimeGeneral(b){
 export function drawSgMinion(b){
  const x=b.x,y=b.y,r=b.r;ctx.save();ctx.translate(x,y);
  const w=Math.sin(b.wobble*3);ctx.scale(1+w*.08,1-w*.08);
- const pal=b.green?['#c8ffb8','#3fae49','#14501f']:['#8ff0e8','#2aa8ad','#0a5a63']; /* Hugo #114: eigene Schleime GRUEN */
+ const pal=b.peer?['#cfe6ff','#4aa3ff','#123a66']:b.green?['#c8ffb8','#3fae49','#14501f']:['#8ff0e8','#2aa8ad','#0a5a63']; /* Hugo #114/119: eigene GRUEN, Peer-Schleime BLAU */
  const g=ctx.createLinearGradient(-r,-r,r,r);g.addColorStop(0,pal[0]);g.addColorStop(.5,pal[1]);g.addColorStop(1,pal[2]);
  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-r,r*.4);ctx.bezierCurveTo(-r*1.1,-r*.2,-r*.6,-r*.9,0,-r*.85);ctx.bezierCurveTo(r*.7,-r*.95,r*1.1,-r*.2,r,r*.4);ctx.quadraticCurveTo(0,r*.75,0,r*.6);ctx.quadraticCurveTo(-r*.7,r*.7,-r,r*.4);ctx.fill();
  ctx.fillStyle='#062a2e';ctx.beginPath();ctx.arc(-r*.3,-r*.1,r*.13,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(r*.3,-r*.1,r*.13,0,Math.PI*2);ctx.fill();
@@ -190,7 +190,7 @@ export function drawSgMinion(b){
 export function drawSgBig(b){
  const x=b.x,y=b.y,r=b.r;ctx.save();ctx.translate(x,y);
  const w=Math.sin(b.wobble*2.2);ctx.scale(1+w*.05,1-w*.05);
- const pal=b.green?['#c8ffb8','#3fae49','#14501f']:['#8ff0e8','#1f9aa0','#07454d']; /* Hugo #114: eigene Schleime GRUEN */
+ const pal=b.peer?['#cfe6ff','#4aa3ff','#123a66']:b.green?['#c8ffb8','#3fae49','#14501f']:['#8ff0e8','#1f9aa0','#07454d']; /* Hugo #114/119: eigene GRUEN, Peer BLAU */
  const g=ctx.createLinearGradient(-r,-r,r,r);g.addColorStop(0,pal[0]);g.addColorStop(.4,pal[1]);g.addColorStop(1,pal[2]);
  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(-r,r*.42);ctx.bezierCurveTo(-r*1.12,-r*.1,-r*.65,-r*.93,0,-r*.9);ctx.bezierCurveTo(r*.75,-r*.98,r*1.13,-r*.2,r,r*.42);ctx.quadraticCurveTo(r*.7,r*.76,0,r*.67);ctx.quadraticCurveTo(-r*.7,r*.76,-r,r*.42);ctx.fill();
  ctx.fillStyle='#062a2e';ctx.beginPath();ctx.ellipse(-r*.3,-r*.1,r*.11,r*.13,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(r*.3,-r*.1,r*.11,r*.13,0,0,Math.PI*2);ctx.fill();
@@ -1737,6 +1737,14 @@ export function draw(){
  safeDraw('partikel',()=>{for(const p of s.particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}});
  ctx.globalAlpha=1;
  safeDraw('effekte',()=>{for(const e of s.effects){
+  if(e.type==='peerFx'){ /* Hugo #119: Angriff/Beschwoerung des MITSPIELERS als blauer Ring/Schwung */
+   const k=1-e.life/.45;
+   ctx.globalAlpha=Math.max(0,.8*(1-k));
+   ctx.strokeStyle='#4aa3ff';ctx.lineWidth=3;
+   ctx.beginPath();ctx.arc(e.x,e.y,10+k*46,0,Math.PI*2);ctx.stroke();
+   if(e.k==='swing'||e.k==='beam'){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.a||0);ctx.strokeStyle='#9fd0ff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(30+k*60,0);ctx.stroke();ctx.restore()}
+   ctx.globalAlpha=1
+  }
   if(e.type==='sgDissolve'){ /* Hugo #114: der finale General zerfließt SICHTBAR (Pfütze + Tropfen) */
    const k=1-e.life/1.4;
    ctx.globalAlpha=Math.max(0,.85*(1-k*.4));

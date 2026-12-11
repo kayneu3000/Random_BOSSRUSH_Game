@@ -1,14 +1,15 @@
-import { state } from "./state.js?v=118";
-import { classes, MAP } from "./config.js?v=118";
-import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=118";
-import { damageSmallSnake } from "./bosses/snake.js?v=118";
-import { damageMiniPlant } from "./bosses/plant.js?v=118";
-import { getInput } from "./input.js?v=118";
-import { showGameMessage } from "./ui.js?v=118";
-import { sfx } from "./audio.js?v=118";
-import { pointSegmentDistance, rayMapLength } from "./utils.js?v=118";
-import { morphAttack } from "./morph.js?v=118";
-import { flingGSlime } from "./general.js?v=118";
+import { state } from "./state.js?v=119";
+import { classes, MAP } from "./config.js?v=119";
+import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=119";
+import { damageSmallSnake } from "./bosses/snake.js?v=119";
+import { damageMiniPlant } from "./bosses/plant.js?v=119";
+import { getInput } from "./input.js?v=119";
+import { showGameMessage } from "./ui.js?v=119";
+import { sfx } from "./audio.js?v=119";
+import { pointSegmentDistance, rayMapLength } from "./utils.js?v=119";
+import { morphAttack } from "./morph.js?v=119";
+import { flingGSlime } from "./general.js?v=119";
+import { sendFx } from "./net.js?v=119"; /* Hugo #119: eigene Angriffe an den Mitspieler melden */
 
 function pickRangedTarget(){
  let target=null,dist=Infinity,isSnakeFood=false,isMini=false;
@@ -63,6 +64,15 @@ function shootGunner(){
 }
 
 export function attack(){
+ /* Hugo #119: Wrapper — nach dem Angriff FX an den Mitspieler senden (Schuss/Schwung/Strahl) */
+ const p0=state.projectiles.length, e0=state.effects.length, beam0=state.emberBeamTimer;
+ attackInner();
+ if(!(state.online.active&&state.online.roomId&&state.online.phase==='playing'))return;
+ if(state.projectiles.length>p0){const p=state.projectiles[state.projectiles.length-1];if(!p.peer)sendFx({k:'shot',x:Math.round(p.x),y:Math.round(p.y),vx:Math.round(p.vx||0),vy:Math.round(p.vy||0),r:Math.round(p.r||6),fling:p.fling||null})}
+ else if(state.selected==='ember'&&state.emberBeamTimer>0&&beam0<=0)sendFx({k:'beam',a:+state.player.angle.toFixed(2),x:Math.round(state.player.x),y:Math.round(state.player.y)});
+ else if(state.effects.length>e0)sendFx({k:'swing',a:+state.player.angle.toFixed(2),x:Math.round(state.player.x),y:Math.round(state.player.y)})
+}
+function attackInner(){
  if(!state.gameRunning||state.paused||state.finished)return;
  /* EARTH DRAGON (Hugo #70): eingefroren (Wurzel/Stomp) → KEIN Angriff moeglich */
  if(state.frozenT>0)return;

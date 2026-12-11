@@ -1,11 +1,12 @@
-import { state } from "./state.js?v=118";
-import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=118";
-import { damageBoss, damageTower, particle } from "./entities.js?v=118";
-import { damageSmallSnake } from "./bosses/snake.js?v=118";
-import { damageMiniPlant } from "./bosses/plant.js?v=118";
-import { sfx } from "./audio.js?v=118";
-import { showGameMessage } from "./ui.js?v=118";
-import { $ } from "./utils.js?v=118";
+import { state } from "./state.js?v=119";
+import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=119";
+import { damageBoss, damageTower, particle } from "./entities.js?v=119";
+import { damageSmallSnake } from "./bosses/snake.js?v=119";
+import { damageMiniPlant } from "./bosses/plant.js?v=119";
+import { sfx } from "./audio.js?v=119";
+import { sendFx } from "./net.js?v=119"; /* Hugo #119: Beschwoerung/Heilung/Transform an den Mitspieler melden */
+import { showGameMessage } from "./ui.js?v=119";
+import { $ } from "./utils.js?v=119";
 
 /* GENERAL-KLASSE (Hugo #107, erweitert #109):
    - G = Schleim beschwoeren (10s Cooldown), max 8 SLOTS — Stufen: Minion 1,
@@ -55,7 +56,7 @@ export function summonGSlime() {
 /* Hugo #109: Beschwoeren per TASTE (G) MIT 10s Cooldown — nicht mehr automatisch */
 export function trySummonGSlime() {
  if ((state.gSummonCd || 0) > 0) { showGameMessage('BESCHWOEREN: NOCH ' + Math.ceil(state.gSummonCd) + 's', .6); return false }
- if (summonGSlime()) { state.gSummonCd = G_SUMMON_CD; return true }
+ if (summonGSlime()) { state.gSummonCd = G_SUMMON_CD; const g = state.gSlimes[state.gSlimes.length - 1]; sendFx({ k: 'summon', x: Math.round(g.x), y: Math.round(g.y), w: g.weapon }); return true }
  return false
 }
 
@@ -158,6 +159,8 @@ export function transformGSlime() {
    a.alive = false; b.alive = false;
    state.gSlimes = state.gSlimes.filter(g => g.alive);
    createGSlime((a.x + b.x) / 2, (a.y + b.y) / 2, null, t + 1);
+   const g = state.gSlimes[state.gSlimes.length - 1];
+   sendFx({ k: 'transform', x: Math.round(g.x), y: Math.round(g.y) });
    sfx('burrow');
    showGameMessage('TRANSFORM! STUFE ' + (t + 1) + ' (' + G_TIER_SLOTS[t + 1] + ' SLOTS)', 1.1);
    return
@@ -172,6 +175,7 @@ export function healGSlimes() {
  state.gHealCd = 8;
  let n = 0;
  for (const g of state.gSlimes) if (g.alive && g.hp < g.maxHp) { g.hp = Math.min(g.maxHp, g.hp + 50); n++ }
+ sendFx({ k: 'heal', x: Math.round(state.player.x), y: Math.round(state.player.y) });
  showGameMessage(n > 0 ? 'SCHLEIME GEHEILT +50 (' + n + ')' : 'ALLE SCHLEIME VOLL', 1);
  sfx('seed')
 }
@@ -188,6 +192,8 @@ export function updateGSlimes(dt) {
  for (const g of state.gSlimes) {
   if (!g.alive) continue;
   g.wobble += dt * 5; g.flash = Math.max(0, g.flash - dt); g.attackCooldown = Math.max(0, g.attackCooldown - dt);
+  /* Hugo #119: Peer-Schleime (vom Mitspieler) sind nur VISUELL — greifen nicht an, verschwinden nach 8s */
+  if (g.peer) { g.peerLife = (g.peerLife || 8) - dt; if (g.peerLife <= 0) g.alive = false; continue }
   /* Hugo #114: FOLLOW-Modus — Schleime kommen zum Spieler statt Gegner anzugreifen */
   if (state.gFollow) {
    const pdx = state.player.x - g.x, pdy = state.player.y - g.y, pd = Math.hypot(pdx, pdy) || 1;
