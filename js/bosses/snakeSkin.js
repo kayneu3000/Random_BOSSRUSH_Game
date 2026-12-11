@@ -1,8 +1,8 @@
-import { state } from "../state.js?v=120";
-import { MAP, SKIN_HP, VENOM } from "../config.js?v=120";
-import { damagePlayer, duelTargetOf, particle } from "../entities.js?v=120";
-import { showGameMessage } from "../ui.js?v=120";
-import { sfx } from "../audio.js?v=120";
+import { state } from "../state.js?v=121";
+import { MAP, SKIN_HP, VENOM } from "../config.js?v=121";
+import { damagePlayer, duelTargetOf, particle } from "../entities.js?v=121";
+import { showGameMessage } from "../ui.js?v=121";
+import { sfx } from "../audio.js?v=121";
 
 export function createSnakeSkin(x,y){
  state.bosses.push({id:++state.spawnId,type:'snakeSkin',x,y,r:42,hp:SKIN_HP,maxHp:SKIN_HP,alive:true,flash:0,wobble:0,mode:'circle',sprintTimer:0,sprintDx:0,sprintDy:0,sprintCooldown:2,venomCooldown:1.2,attackCooldown:0,orbitDir:Math.random()<.5?1:-1,angle:0})

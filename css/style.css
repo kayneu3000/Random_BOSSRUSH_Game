@@ -537,3 +537,9 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 .flingBtn{width:46px;height:46px;border-radius:50%;background:linear-gradient(145deg,#0a4a54,#04262b);border:2px solid #0e7c86;font-size:20px;color:#7fe8e0;box-shadow:0 0 10px #0e7c8644}
 .flingBtn.sel{border-color:#2dd4bf;box-shadow:0 0 16px #2dd4bf99;background:linear-gradient(145deg,#0e7c86,#0a3a41)}
 #game.generalTheme .flingBtn{background:linear-gradient(145deg,#0a4a54,#04262b);border-color:#2dd4bf}
+
+/* Hugo #121: SLIME-GENERAL-Karte darf den ONLINE-Button des ERDDRACHEN nicht blockieren —
+   langer Text wird gekuerzt, Online-Buttons liegen oben (klickbar) */
+#lobby .generalCard .bossInfo p{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+#lobby .generalCard{padding:12px}
+#lobby .onlineButton{position:relative;z-index:5}
