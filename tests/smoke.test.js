@@ -2185,7 +2185,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119)/.test(html), 'Build-Marker 70-119');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120)/.test(html), 'Build-Marker 70-120');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2220,7 +2220,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 119'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 120'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2467,7 +2467,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 7 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 7, '7 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 119'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 120'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3018,7 +3018,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 119'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 120'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3099,7 +3099,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 119'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 120'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3258,7 +3258,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 119'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 120'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -4657,6 +4657,49 @@ test('ONLINE (Hugo #119): Mitspieler sieht Angriffe + Beschwoerungen des Partner
   assert.equal(state.gSlimes.length, 1, 'Peer-Schleim bleibt sichtbar (8s)');
   for (let i = 0; i < 500; i++) G.updateGSlimes(1 / 60);
   assert.equal(state.gSlimes.length, 0, 'Peer-Schleim verschwindet nach 8s');
+  N.stopOnline();
+});
+
+test('Hugo #120: (1) Healer-Companion greift Mini-Schlangen an (Snake-Haut aktiv) + Mini-Pflanzen; (2) ERDDRACHE ist ONLINE spielbar (voller Flow bis startGame)', async () => {
+  const { updateCompanions } = await import(vv('../js/entities.js'));
+  const saved = { sel: state.selected, comp: state.companions, bosses: state.bosses, towers: state.infernoTowers, snakes: state.smallSnakes, minis: state.miniPlants, player: state.player, peace: state.peace };
+  state.selected = 'healer'; state.peace = true;
+  state.player = { x: 400, y: 400, r: 17, angle: 0, hp: 100, maxHp: 100 };
+  state.bosses = [{ id: 1, type: 'snake', x: 900, y: 400, r: 60, hp: 800, maxHp: 800, alive: true, segments: [], vx: 0, vy: 0, angle: 0, wobble: 0, flash: 0 }];
+  state.infernoTowers = [];
+  state.smallSnakes = [{ x: 460, y: 400, r: 14, hp: 30, maxHp: 30, destroyed: false, wobble: 0, flash: 0 }];
+  state.miniPlants = [{ x: 470, y: 430, r: 16, hp: 60, maxHp: 60 }];
+  state.companions = [{ x: 430, y: 400, r: 20, hp: Infinity, maxHp: Infinity, side: -1, attackCooldown: 0, wobble: 0, type: 'healerCompanion' }];
+  try {
+    for (let i = 0; i < 60 && state.smallSnakes[0].hp > 0; i++) updateCompanions(1 / 60);
+    assert.ok(state.smallSnakes[0].hp < 30, 'Healer-Companion hat die MINI-SCHLANGE angegriffen (Haut aktiv, Snake-Boss wird ignoriert)');
+    state.smallSnakes[0].destroyed = true; state.smallSnakes[0].hp = 0;
+    state.companions[0].attackCooldown = 0;
+    for (let i = 0; i < 240 && state.miniPlants[0].hp > 0; i++) updateCompanions(1 / 60);
+    assert.ok(state.miniPlants[0].hp < 60, 'Healer-Companion hat die MINI-PFLANZE angegriffen');
+  } finally {
+    state.selected = saved.sel; state.companions = saved.comp; state.bosses = saved.bosses; state.infernoTowers = saved.towers; state.smallSnakes = saved.snakes; state.miniPlants = saved.minis; state.player = saved.player; state.peace = saved.peace;
+  }
+  /* ERDDRACHE online: kompletter Flow search -> class -> vote -> playing -> startGame */
+  const N = await import(vv('../js/net.js'));
+  globalThis.WebSocket = FakeWS;
+  FakeWS.instances.length = 0;
+  state.selected = 'faust'; state.online.id = 'aaaaaa';
+  N.startOnline('earthDragon');
+  const ws = FakeWS.instances[FakeWS.instances.length - 1];
+  ws.open();
+  ws.deliver(N.mqttEncodePublish('bossrush79/mm/earthDragon', JSON.stringify({ i: 'zzzzzz', b: 'earthDragon', n: 'PEER' })));
+  assert.equal(state.online.phase, 'class');
+  N.sendClass('faust');
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'cls', i: 'zzzzzz', c: 'faust', n: 'PEER' })));
+  N.sendVote(false);
+  ws.deliver(N.mqttEncodePublish(state.online.roomId, JSON.stringify({ t: 'vote', i: 'zzzzzz', h: false })));
+  assert.equal(state.online.phase, 'playing');
+  for (let i = 0; i < 10; i++) await new Promise(r => setImmediate(r));
+  assert.equal(state.gameRunning, true, 'startGame lief (ERDDRACHE online)');
+  assert.equal(state.selectedBoss, 'earthDragon');
+  assert.ok(state.bosses.some(b => b.type === 'earthDragon'), 'ERDDRACHE gespawnt');
+  assert.equal(state.infernoTowers.length, 4, '4 Wurzel-Tuerme gespawnt');
   N.stopOnline();
 });
 
