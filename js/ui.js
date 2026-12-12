@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=128";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=128";
-import { toggleMute, sfx } from "./audio.js?v=128";
-import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=128";
-import { replayDiscard, refreshReplayUI, replayClose, replayShare, currentReplayId } from "./replay.js?v=128";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=128";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=128";
-import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=128"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=129";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=129";
+import { toggleMute, sfx } from "./audio.js?v=129";
+import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=129";
+import { replayDiscard, refreshReplayUI, replayClose, replayShare, currentReplayId } from "./replay.js?v=129";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=129";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=129";
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=129"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -277,7 +277,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=128").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=129").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -535,7 +535,10 @@ export function updateHUD() {
   else if (sk) setText($('bossCount'), sk.mode === 'sprint' ? 'SPRINT!' : sk.mode === 'circle' ? 'UMKREIST DICH — ' + Math.ceil(sk.hp) + ' HP' : 'JAGT DICH — ' + Math.ceil(sk.hp) + ' HP');
   else if (sn) setText($('bossCount'), sn.segments + (sn.segments === 1 ? ' SEGMENT ÜBRIG' : ' SEGMENTE ÜBRIG'));
   else if (eb) setText($('bossCount'), eb.shield > 0 ? 'RANKENSCHILD — HEILT SICH!' : eb.earthVulnerable ? 'VERWUNDBAR!' : 'UNVERWUNDBAR — ' + s.infernoTowers.filter(t => !t.destroyed).length + ' TÜRME AKTIV');
- else setText($('bossCount'), living.length + ' Schleim' + (living.length === 1 ? '' : 'e') + ' verbleibend')
+ else setText($('bossCount'), living.length + ' Schleim' + (living.length === 1 ? '' : 'e') + ' verbleibend');
+ /* Hugo #129: ANGRIFFS-Indikator — wann greift der Boss als Naechstes an (blinkt; landet so auch im Video-HUD) */
+ const atk = living.find(b => (b.windup > 0) || (b.beamWarn > 0) || (Number.isFinite(b.attackCooldown) && b.attackCooldown > 0 && b.attackCooldown < 1.3));
+ if (atk) setText($('bossCount'), (Math.floor(s.elapsed * 4) % 2 ? '⚠ ANGRIFF IM ANMARSCH!' : '‼ ANGRIFF ‼') + ' — ' + ($('bossCount').textContent || ''))
  }
 }
 
@@ -704,7 +707,7 @@ export function attachUI({ startGame }) {
  $('pkEnter').onclick = () => { try { showScreen('parkourScreen'); startParkour() } catch (e) { } }; /* SLIME-PARKOUR (Hugo #60) */
  $('sgEnter').onclick = () => { try { showScreen('snakeGameScreen'); startSnakeGame() } catch (e) { } }; /* SNAKE-SPIEL (Hugo #61) */
  $('pauseBtn').onclick = () => setPause(true);
- const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=128").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
+ const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=129").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
  $('resume').onclick = () => setPause(false);
  $('restart').onclick = startGame;
  $('toLobby').onclick = backToLobby;

@@ -2196,7 +2196,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128)/.test(html), 'Build-Marker 70-128');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129)/.test(html), 'Build-Marker 70-129');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2231,7 +2231,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 128'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 129'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2478,7 +2478,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 8 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 8, '8 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 128'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 129'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3029,7 +3029,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 128'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 129'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3110,7 +3110,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 128'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 129'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3269,7 +3269,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 128'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 129'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -4780,6 +4780,19 @@ test('Hugo #128: (1) Level-2-Bosse nicht online spielbar ohne Level 2; (2) Video
   N.stopOnline();
   state.unlocks.healer = savedU.h; state.unlocks.ember = savedU.e; state.unlocks.gunner = savedU.g;
   state.selectedBoss = savedBoss;
+});
+
+test('Hugo #129: Boss-HUD zeigt blinkende ANGRIFF-Warnung, sobald ein Boss im Windup/nah am Angriff ist (landet so auch im Video)', async () => {
+  const U = await import(vv('../js/ui.js'));
+  const saved = { bosses: state.bosses, elapsed: state.elapsed };
+  state.elapsed = 10;
+  state.bosses = [{ id: 1, type: 'slime', x: 500, y: 400, r: 76, hp: 1600, maxHp: 1600, alive: true, tier: 0, attackCooldown: 0.5, vx: 0, vy: 0, angle: 0, wait: 9, dash: 0, flash: 0, wobble: 0 }];
+  U.updateHUD();
+  assert.ok((document.getElementById('bossCount').textContent || '').includes('ANGRIFF'), 'HUD warnt: ANGRIFF im Anmarsch (attackCooldown 0.5)');
+  state.bosses[0].attackCooldown = 5;
+  U.updateHUD();
+  assert.ok(!(document.getElementById('bossCount').textContent || '').includes('ANGRIFF IM ANMARSCH'), 'kein Alarm bei vollem Cooldown');
+  state.bosses = saved.bosses; state.elapsed = saved.elapsed;
 });
 
 test('jeder waehlbare Boss hat eine eigene Musik-Episode (Hugo #103: ERDDRACHE bekam Slime-Fallback)', async () => {
