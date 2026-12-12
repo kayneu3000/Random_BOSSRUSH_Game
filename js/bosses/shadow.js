@@ -1,8 +1,8 @@
-import { state } from "../state.js?v=130";
-import { MAP, SHADOW_HP, SHADOW_DIFF } from "../config.js?v=130";
-import { damageBoss, damagePlayer, duelTargetOf, particle } from "../entities.js?v=130";
-import { showGameMessage, showTutorialPause } from "../ui.js?v=130";
-import { createTowers } from "./dragon.js?v=130";
+import { state } from "../state.js?v=131";
+import { MAP, SHADOW_HP, SHADOW_DIFF } from "../config.js?v=131";
+import { damageBoss, damageTower, damagePlayer, duelTargetOf, particle } from "../entities.js?v=131";
+import { showGameMessage, showTutorialPause } from "../ui.js?v=131";
+import { createTowers } from "./dragon.js?v=131";
 
 export function createShadow(x,y){
  /* Hugo #130: Schwierigkeit (LEICHTER/NORMAL/SCHWERER) — HP + Schaden + Turm-HP skalieren */
@@ -110,7 +110,7 @@ export function updateShadow(b,dt){
  if(Math.hypot(T.x-b.x,T.y-b.y)<tr+b.r*.7&&b.attackCooldown<=0){
   const dd=(b.diff||SHADOW_DIFF.hard);
   const dmg=b.sprintTimer>0?dd.dmg+1:dd.dmg; /* Hugo #130: 3/2/5 statt 5/7 */
-  T===state.player?damagePlayer(dmg):damageBoss(T,dmg,true);
+  T===state.player?damagePlayer(dmg):damageTower(T,dmg); /* Hugo #131: Turm-Treffer MUESsen damageTower (sonst 0 HP aber nie destroyed -> unsterblich) */
   b.attackCooldown=1.2*dd.atkCdMul /* greift weniger an */
  }
 }
