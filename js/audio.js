@@ -1,4 +1,4 @@
-import { state } from "./state.js?v=126";
+import { state } from "./state.js?v=127";
 
 /* KLANG (Hugo-Update): prozedurale Musik + Geraeusche — komplett per
    WebAudio synthetisiert, keine Sound-Dateien. Startet bewusst erst beim
@@ -25,18 +25,24 @@ export function initAudio(){
   master = ac.createGain(); master.gain.value = .9; master.connect(ac.destination);
   musicGain = ac.createGain(); musicGain.gain.value = .3; musicGain.connect(master);
   sfxGain = ac.createGain(); sfxGain.gain.value = .55; sfxGain.connect(master);
-  /* Hugo #126: Aufnahme-Tap — SFX+Musik laufen zusaetzlich in tapGain (default: nirgendwohin verbunden = stumm) */
-  tapGain = ac.createGain(); sfxGain.connect(tapGain); musicGain.connect(tapGain);
+  /* Hugo #126: Aufnahme-Tap — SFX+Musik laufen zusaetzlich in tapGain; tapGain->recDest wird nur waehrend der Aufnahme verbunden (gleicher AudioContext!) */
+  tapGain = ac.createGain(); recDest = ac.createMediaStreamDestination();
+  sfxGain.connect(tapGain); musicGain.connect(tapGain);
   nextT = ac.currentTime + .1;
   startMusicLoop();
  }catch(e){ ac = null }
 }
 
-let tapGain = null;
-/* Hugo #126: Aufnahme-Ton — wenn eine MediaStreamDestination gesetzt ist, landet SFX+Musik im Video */
-export function setRecordTap(dest){
- try { if (tapGain) { if (dest) tapGain.connect(dest); else tapGain.disconnect() } } catch (e) { }
+let tapGain = null, recDest = null, recOn = false;
+/* Hugo #126: Aufnahme-Ton im SELBEN AudioContext — sonst wirft connect() (Cross-Context) und Safari liefert keine Daten */
+export function setRecording(on){
+ recOn = !!on;
+ try {
+  if (recOn && ac && !recDest) { recDest = ac.createMediaStreamDestination(); if (tapGain) tapGain.connect(recDest) } /* lazy: ac lief schon ohne Tap */
+  if (tapGain && recDest) { if (recOn) tapGain.connect(recDest); else tapGain.disconnect(recDest) }
+ } catch (e) { }
 }
+export function recordAudioStream(){ return (recOn && recDest) ? recDest.stream : null }
 
 export function toggleMute(){
  muted = !muted;

@@ -6,8 +6,8 @@
    migriert automatisch die alten Einzel-Videos), Fallback: Sitzungs-Speicher.
    Alles feature-detected: Ohne MediaRecorder/captureStream bleibt das Spiel
    unberuehrt. */
-import { $ } from "./utils.js?v=126";
-import { setRecordTap } from "./audio.js?v=126"; /* Hugo #126: SFX/Musik als Audio-Track in die Aufnahme */
+import { $ } from "./utils.js?v=127";
+import { setRecording, recordAudioStream } from "./audio.js?v=127"; /* Hugo #126: SFX/Musik als Audio-Track in die Aufnahme (gleicher AudioContext!) */
 
 const MIME_CANDIDATES = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
 
@@ -25,7 +25,7 @@ export function replaySupported() {
  && typeof Blob !== 'undefined'
 }
 
-let rec = null, chunks = [], activeBoss = '', activeStream = null, recAC = null, recDest = null; /* Hugo #126: recAC/recDest = Audio-Track der Aufnahme */
+let rec = null, chunks = [], activeBoss = '', activeStream = null;
 
 /* ---------- VIDEO-UI (Hugo #60): "mach das man die UIs in den videos auch sehen kann" ----------
    captureStream auf dem Spiel-Canvas zeigt nur die Arena — HUD (Leisten, Texte)
@@ -263,16 +263,12 @@ export function replayStart(boss, canvas) {
   startComposite(canvas);
   const stream = (recCanvas || canvas).captureStream(12);
   activeStream = stream;
-  /* Hugo #126: TON in der Aufnahme — Spiel-SFX + Musik ueber einen MediaStreamDestination als Audio-Track dazu */
+  /* Hugo #126: TON in der Aufnahme — Audio-Track aus dem GLEICHEN AudioContext (Cross-Context wuerde werfen / Safari keine Daten liefern) */
   try {
-   const AC = window.AudioContext || window.webkitAudioContext;
-   if (AC) {
-    recAC = new AC();
-    recDest = recAC.createMediaStreamDestination();
-    setRecordTap(recDest);
-    const at = recDest.stream.getAudioTracks()[0];
-    if (at) stream.addTrack(at)
-   }
+   setRecording(true);
+   const as = recordAudioStream();
+   const at = as && as.getAudioTracks()[0];
+   if (at) stream.addTrack(at);
   } catch (e) { /* ohne Ton aufnehmen ist ok */ }
   rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 1200000 } : undefined);
   chunks = []; activeBoss = boss || 'boss';
@@ -285,9 +281,7 @@ export function replayStart(boss, canvas) {
 function releaseStream() {
  try { if (activeStream) activeStream.getTracks().forEach(t => t.stop()) } catch (e) { /* egal */ }
  activeStream = null;
- try { setRecordTap(null) } catch (e) { } /* Hugo #126: Aufnahme-Tap weg */
- try { if (recAC) { recAC.close(); } } catch (e) { }
- recAC = null; recDest = null
+ try { setRecording(false) } catch (e) { } /* Hugo #126: Aufnahme-Tap weg */
 }
 
 /* Sieg: Aufnahme anhalten und als Sieges-Video sichern */
