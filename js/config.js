@@ -43,7 +43,13 @@ export const EARTH_DRAGON_HP=1200;
 export const EARTH_TOWER_HP=300; /* 4 Tuerme mit je 300 HP machen ihn unsterblich */
 export const EARTH_ROOT_SPEED=205; /* Wurzeln verfolgen DICH — aber du bist ein bisschen schneller */
 export const EARTH_FREEZE_T=5; /* Wurzel/Stomp-Treffer frieren 5s ein (Bewegung+Angriff+Dash) */
-export const SHADOW_HP=500;
+export const SHADOW_HP=500; /* SCHWERER-Modus (Hugo #130) */
+/* Hugo #130: SCHATTEN-Schwierigkeit — normal = einfacher (380 HP, 3 dmg), leichter = 300 HP/2 dmg, schwerer = wie frueher (500/5) */
+export const SHADOW_DIFF={
+ normal:{hp:380,dmg:3,towerHp:50,throwCdMul:1.5,atkCdMul:1.2,throwCount:.6},
+ easy:{hp:300,dmg:2,towerHp:30,throwCdMul:2,atkCdMul:1.6,throwCount:.5},
+ hard:{hp:500,dmg:5,towerHp:75,throwCdMul:1,atkCdMul:1,throwCount:1}
+};
 export const GUNBALL_HP=1000;
 /* SECRETS-PAKET 2 (Hugo #84): NEXUS - komplett neuer SECRET-BOSS mit eigenen Faehigkeiten */
 export const NEXUS_HP=900;

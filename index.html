@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Random bossrush Game</title>
-<link rel="stylesheet" href="css/style.css?v=128">
+<link rel="stylesheet" href="css/style.css?v=130">
 <body>
 
 <div id="lobby" class="screen active">
@@ -20,6 +20,11 @@
   </div>
   <button class="mainButton" id="selectShadow">TUTORIAL STARTEN →</button>
   <button class="mainButton onlineButton" id="onlineShadow" style="display:none">ONLINE 🌐</button>
+  <div class="onlineVoteRow" id="shadowDiffRow" style="margin-top:6px">
+   <button class="mainButton" id="sdEasy" style="font-size:12px;padding:6px 10px">LEICHTER (300 HP · 2 dmg)</button>
+   <button class="mainButton onlineHardBtn" id="sdNormal" style="font-size:12px;padding:6px 10px">NORMAL (380 HP · 3 dmg)</button>
+   <button class="mainButton" id="sdHard" style="font-size:12px;padding:6px 10px">SCHWERER (500 HP · wie früher)</button>
+  </div> <!-- Hugo #130: SCHATTEN-Schwierigkeit waehlen -->
   <div class="bossCard slimeCard" style="margin-top:20px">
    <div class="slimePreview"></div>
    <div class="bossInfo"><h3>SLIME</h3><p>Ein riesiger blauer Schleim. Er kann sich immer wieder teilen. Besiege alle seine Formen!</p><p style="color:#50dff2;margin-top:7px">BOSS · MEHRERE PHASEN</p></div>
@@ -41,7 +46,7 @@
   <button class="mainButton onlineButton" id="onlineGunball" style="display:none">ONLINE 🌐</button>
 
   <div class="levelDivider">level 2</div>
- <div class="levelDivider" style="letter-spacing:2px;color:#5fae37;font-size:10px">BUILD: SNAKE-EDITON 128 · L2-ONLINE-SHARE</div>
+ <div class="levelDivider" style="letter-spacing:2px;color:#5fae37;font-size:10px">BUILD: SNAKE-EDITON 130 · SHADOW-DIFF</div>
 
  <div class="bossCard snakeCard">
    <div class="snakePreview"></div>
@@ -292,4 +297,4 @@
 <div id="opBanner" style="display:none"></div>
 <div id="chatToast" style="display:none"></div>
 
-<script type="module" src="js/main.js?v=128"></script>
+<script type="module" src="js/main.js?v=130"></script>
