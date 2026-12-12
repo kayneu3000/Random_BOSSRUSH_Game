@@ -6,7 +6,8 @@
    migriert automatisch die alten Einzel-Videos), Fallback: Sitzungs-Speicher.
    Alles feature-detected: Ohne MediaRecorder/captureStream bleibt das Spiel
    unberuehrt. */
-import { $ } from "./utils.js?v=124";
+import { $ } from "./utils.js?v=126";
+import { setRecordTap } from "./audio.js?v=126"; /* Hugo #126: SFX/Musik als Audio-Track in die Aufnahme */
 
 const MIME_CANDIDATES = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
 
@@ -24,7 +25,7 @@ export function replaySupported() {
  && typeof Blob !== 'undefined'
 }
 
-let rec = null, chunks = [], activeBoss = '', activeStream = null;
+let rec = null, chunks = [], activeBoss = '', activeStream = null, recAC = null, recDest = null; /* Hugo #126: recAC/recDest = Audio-Track der Aufnahme */
 
 /* ---------- VIDEO-UI (Hugo #60): "mach das man die UIs in den videos auch sehen kann" ----------
    captureStream auf dem Spiel-Canvas zeigt nur die Arena — HUD (Leisten, Texte)
@@ -212,6 +213,7 @@ export async function replayPlay(id) {
   if (!entry || !entry.blob) return;
   try { if (video.src) URL.revokeObjectURL(video.src) } catch (e) { }
   video.src = URL.createObjectURL(entry.blob);
+  video.muted = false; video.volume = 1; /* Hugo #126: Aufnahme MIT Ton abspielen (nie stumm) */
   view.style.display = 'flex'
  } catch (e) { /* Video-Anzeige darf niemals das Spiel kaputtmachen */ }
 }
@@ -261,6 +263,17 @@ export function replayStart(boss, canvas) {
   startComposite(canvas);
   const stream = (recCanvas || canvas).captureStream(12);
   activeStream = stream;
+  /* Hugo #126: TON in der Aufnahme — Spiel-SFX + Musik ueber einen MediaStreamDestination als Audio-Track dazu */
+  try {
+   const AC = window.AudioContext || window.webkitAudioContext;
+   if (AC) {
+    recAC = new AC();
+    recDest = recAC.createMediaStreamDestination();
+    setRecordTap(recDest);
+    const at = recDest.stream.getAudioTracks()[0];
+    if (at) stream.addTrack(at)
+   }
+  } catch (e) { /* ohne Ton aufnehmen ist ok */ }
   rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 1200000 } : undefined);
   chunks = []; activeBoss = boss || 'boss';
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data) };
@@ -271,7 +284,10 @@ export function replayStart(boss, canvas) {
 
 function releaseStream() {
  try { if (activeStream) activeStream.getTracks().forEach(t => t.stop()) } catch (e) { /* egal */ }
- activeStream = null
+ activeStream = null;
+ try { setRecordTap(null) } catch (e) { } /* Hugo #126: Aufnahme-Tap weg */
+ try { if (recAC) { recAC.close(); } } catch (e) { }
+ recAC = null; recDest = null
 }
 
 /* Sieg: Aufnahme anhalten und als Sieges-Video sichern */

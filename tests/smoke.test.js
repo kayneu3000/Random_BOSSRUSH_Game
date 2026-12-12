@@ -1313,7 +1313,7 @@ test('VIDEO-UI (Hugo #60): Aufnahme komponiert HUD-Spiegelung ueber das Spielbil
   replayDiscard();
 });
 
-test('SNAKE-SPIEL (Hugo #61): das Original — Logik, Futter, Wand-Tod, Rekord', async () => {
+test('SNAKE-SPIEL (Hugo #61/#126): Logik, Futter (+1 Punkt), Wände = Wraparound (kein Tod), nur Selbst-Kollision killt, Rekord', async () => {
   const { createSnakeGame, snakeStep, snakeTurn, snakeDraw, SG_COLS, SG_ROWS, SG_START_LEN, SG_START_SPEED } = await import(vv('../js/snakegame.js'));
   assert.ok(SG_COLS === 28 && SG_ROWS === 18, 'Brett 28x18');
   const sg = createSnakeGame();
@@ -1337,16 +1337,26 @@ test('SNAKE-SPIEL (Hugo #61): das Original — Logik, Futter, Wand-Tod, Rekord',
   sg2.food = { x: 6, y: 5, ph: 0 };
   let n = 0;
   while (sg2.score === 0 && n++ < 60) snakeStep(sg2, 1 / 60);
-  assert.equal(sg2.score, 10, 'Futter = 10 Punkte');
+  assert.equal(sg2.score, 1, 'Hugo #126: Futter = 1 Punkt');
   assert.equal(sg2.snake.length, 4, 'Fressen macht laenger');
-  /* Wand = Tod, Rekord bleibt erhalten */
+  assert.ok(sg2.speed > SG_START_SPEED && sg2.speed <= SG_START_SPEED + 0.13, 'Hugo #126: nur EIN bisschen schneller pro Futter (Gain ~0.12 statt 0.35)');
+  /* Hugo #126: Wand killt NICHT — Wraparound auf die andere Seite */
   const sg3 = createSnakeGame();
   sg3.snake = [{ x: SG_COLS - 1, y: 9 }, { x: SG_COLS - 2, y: 9 }, { x: SG_COLS - 3, y: 9 }];
   sg3.dir = { x: 1, y: 0 }; sg3.score = 50; sg3.best = 0;
   let m = 0;
-  while (!sg3.dead && m++ < 60) snakeStep(sg3, 1 / 60);
-  assert.equal(sg3.dead, true, 'Wand = Game Over');
-  assert.ok(sg3.best >= 50, 'Rekord wird gesichert');
+  while (sg3.snake[0].x !== 0 && m++ < 60) snakeStep(sg3, 1 / 60);
+  assert.equal(sg3.dead, false, 'Hugo #126: Wand = KEIN Game Over');
+  assert.equal(sg3.snake[0].x, 0, 'Schlange ist am linken Rand wieder reingekommen (Wraparound)');
+  /* nur SELBST-Kollision killt */
+  const sg4 = createSnakeGame();
+  sg4.snake = [{ x: 5, y: 5 }, { x: 5, y: 6 }, { x: 6, y: 6 }, { x: 6, y: 5 }, { x: 4, y: 5 }];
+  sg4.dir = { x: 1, y: 0 }; sg4.food = null;
+  snakeTurn(sg4, 0, 1); snakeTurn(sg4, -1, 0); snakeTurn(sg4, 0, -1);
+  let k = 0;
+  while (!sg4.dead && k++ < 120) snakeStep(sg4, 1 / 60);
+  assert.equal(sg4.dead, true, 'Selbst-Kollision = Game Over (einzige Todesursache)');
+  assert.ok(sg4.best >= sg4.score, 'Rekord wird gesichert');
   /* Zeichnen darf den Canvas-State nicht leaken */
   const g = document.getElementById('canvas').getContext('2d');
   snakeDraw(g, sg3, 800, 600);
@@ -1359,6 +1369,7 @@ test('SNAKE-SPIEL-LOBBY + PARKOUR-JOYSTICK (Hugo #61): HTML/CSS vorhanden', asyn
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('id="snakeGameScreen"') && html.includes('id="sgCanvas"'), 'Snake-Screen + Canvas');
   assert.ok(html.includes('id="sgEnter"'), 'Lobby-Button SNAKE SPIELEN');
+  assert.ok(html.includes('SNAKE-SPIEL</div>') && !html.includes('DAS ORIGINAL'), 'Hugo #125: Lobby-Header heisst nur noch SNAKE-SPIEL (ohne DAS ORIGINAL)');
   assert.ok(html.includes('Rekord:'), 'sgHud sagt REKORD (nicht Bestzeit) im Snake-Spiel');
   assert.ok(!html.includes('pkLeft') && !html.includes('pkRight'), 'Links/Rechts-Buttons sind WEG');
   assert.ok(html.includes('id="pkStick"') && html.includes('id="pkStickKnob"'), 'Joystick-Markup (iPad!)');
@@ -2185,7 +2196,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124)/.test(html), 'Build-Marker 70-124');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126)/.test(html), 'Build-Marker 70-126');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2220,7 +2231,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 124'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 126'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2467,7 +2478,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 8 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 8, '8 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 124'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 126'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3018,7 +3029,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 124'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 126'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3099,7 +3110,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 124'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 126'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3258,7 +3269,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 124'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 126'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -4720,6 +4731,15 @@ test('LOBBY (Hugo #123): SLIME-GENERAL-Karte steht UNTER dem ERDDRACHEN-ONLINE-B
   const iGeneral = html.indexOf('bossCard generalCard');
   assert.ok(iEarth > 0 && iGeneral > 0, 'beide Elemente vorhanden');
   assert.ok(iEarth < iGeneral, 'onlineEarth-Button kommt VOR der General-Karte (Hugo #123)');
+});
+
+test('Hugo #126: Aufnahme-Videos haben TON (setRecordTap + video.muted=false beim Abspielen)', async () => {
+  const A = await import(vv('../js/audio.js'));
+  assert.equal(typeof A.setRecordTap, 'function', 'audio.js exportiert setRecordTap');
+  const R = await import(vv('../js/replay.js'));
+  const src = (await import('node:fs')).readFileSync(new URL('../js/replay.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('createMediaStreamDestination') && src.includes('setRecordTap(recDest)'), 'replayStart haengt einen Audio-Track an die Aufnahme');
+  assert.ok(src.includes('video.muted = false'), 'replayPlay spielt das Video NICHT stumm ab');
 });
 
 test('jeder waehlbare Boss hat eine eigene Musik-Episode (Hugo #103: ERDDRACHE bekam Slime-Fallback)', async () => {
