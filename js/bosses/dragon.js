@@ -1,8 +1,8 @@
-import { state } from "../state.js?v=140";
-import { DRAGON_HP, MAP, TOWER_HP } from "../config.js?v=140";
-import { damageBoss, damagePlayer, duelTargetOf, particle } from "../entities.js?v=140";
-import { showGameMessage } from "../ui.js?v=140";
-import { pointSegmentDistance, rayMapLength } from "../utils.js?v=140";
+import { state } from "../state.js?v=141";
+import { DRAGON_HP, MAP, TOWER_HP } from "../config.js?v=141";
+import { damageBoss, damagePlayer, duelTargetOf, particle } from "../entities.js?v=141";
+import { showGameMessage } from "../ui.js?v=141";
+import { pointSegmentDistance, rayMapLength } from "../utils.js?v=141";
 
 export function createDragon(x,y){
  state.bosses.push({id:++state.spawnId,type:'dragon',x,y,r:78,hp:DRAGON_HP,maxHp:DRAGON_HP,vx:0,vy:0,angle:0,alive:true,flash:0,wobble:0,mode:'guarded',exhaustedTimer:0,dashTimer:0,dashDirX:0,dashDirY:0,dashAttackTime:0,fireCooldown:1.5,attackCooldown:0,infernoCooldown:5,beamCharge:0,beamTimer:0,beamAngle:0,beamHitCooldown:0})
@@ -26,7 +26,7 @@ export function exhaustDragon(){
 
 function dragonFireball(b){
  const T=duelTargetOf(b);
- showGameMessage('FEUERB\u00c4LLE!',1.1); /* COMPUTER-FIX (Hugo #73): eigenes Label (stand vorher fälschlich INFERNO STRAHL) */
+ showGameMessage('FEUERBALL!',1.1) /* Hugo #141: pro Feuerball Einzahl */; /* COMPUTER-FIX (Hugo #73): eigenes Label (stand vorher fälschlich INFERNO STRAHL) */
  const a=Math.atan2(T.y-b.y,T.x-b.x);
  state.enemyProjectiles.push({x:b.x+Math.cos(a)*75,y:b.y+Math.sin(a)*75,vx:Math.cos(a)*620,vy:Math.sin(a)*620,r:46,life:5.5,damage:32,type:'fireball',age:0})
 }
