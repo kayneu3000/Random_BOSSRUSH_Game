@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=140";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=140";
-import { ctx, canvas } from "./canvas.js?v=140";
-import { rayMapLength } from "./utils.js?v=140";
-import { headRadiusOf } from "./bosses/snake.js?v=140";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=140";
+import { state } from "./state.js?v=141";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=141";
+import { ctx, canvas } from "./canvas.js?v=141";
+import { rayMapLength } from "./utils.js?v=141";
+import { headRadiusOf } from "./bosses/snake.js?v=141";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=141";
 
 function drawBackground(){
  const s=state;
@@ -1648,10 +1648,23 @@ export function draw(){
  safeDraw('schlangen',()=>{for(const a of s.smallSnakes){if(a.destroyed)continue;ctx.save();if(a.arcLift)ctx.translate(0,-a.arcLift);drawSmallSnake(a);ctx.restore()}});
  safeDraw('begleiter',()=>{for(const comp of s.companions){ctx.save();ctx.translate(comp.x,comp.y+Math.sin(comp.wobble)*3);ctx.globalAlpha=.95;ctx.strokeStyle='#aaffff';ctx.lineWidth=2;ctx.shadowColor='#35eaff';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(0,0,comp.r+4,0,Math.PI*2);ctx.stroke();ctx.restore();drawSlime(comp)}});
  if(dragon&&dragon.mode==='beamCharge'){
-  ctx.save();ctx.translate(dragon.x,dragon.y);ctx.rotate(dragon.beamAngle);const len=rayMapLength(dragon.x,dragon.y,dragon.beamAngle);ctx.globalAlpha=.35+Math.sin(s.elapsed*18)*.25;ctx.fillStyle='#ff321b';ctx.fillRect(0,-18,len,36);ctx.fillStyle='#ffb13b';ctx.fillRect(0,-5,len,10);ctx.restore()
+  ctx.save();ctx.translate(dragon.x,dragon.y);ctx.rotate(dragon.beamAngle);const len=rayMapLength(dragon.x,dragon.y,dragon.beamAngle),mouth=dragon.r*.85; /* Hugo #141: aus dem Maul */
+  ctx.globalAlpha=.35+Math.sin(s.elapsed*18)*.25;
+  ctx.fillStyle='#ff321b';ctx.beginPath();ctx.moveTo(mouth,-18);ctx.lineTo(mouth+len,-7);ctx.lineTo(mouth+len,7);ctx.lineTo(mouth,18);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffb13b';ctx.beginPath();ctx.moveTo(mouth,-5);ctx.lineTo(mouth+len,-2);ctx.lineTo(mouth+len,2);ctx.lineTo(mouth,5);ctx.closePath();ctx.fill();
+  ctx.restore()
  }
  if(dragon&&dragon.mode==='beamActive'){
-  ctx.save();ctx.translate(dragon.x,dragon.y);ctx.rotate(dragon.beamAngle);const len=rayMapLength(dragon.x,dragon.y,dragon.beamAngle);ctx.shadowColor='#ff1600';ctx.shadowBlur=45;ctx.fillStyle='#9b0000';ctx.fillRect(0,-54,len,108);ctx.fillStyle='#ff2712';ctx.fillRect(0,-34,len,68);ctx.fillStyle='#ff8b28';ctx.fillRect(0,-18,len,36);ctx.fillStyle='#fff3a0';ctx.fillRect(0,-7,len,14);ctx.restore()
+  /* Hugo #141: Strahl kommt aus dem MAUL (Kopf vorne, nicht mitten im Gesicht) und läuft konisch zu */
+  ctx.save();ctx.translate(dragon.x,dragon.y);ctx.rotate(dragon.beamAngle);
+  const len=rayMapLength(dragon.x,dragon.y,dragon.beamAngle),mouth=dragon.r*.85;
+  ctx.shadowColor='#ff1600';ctx.shadowBlur=45;
+  const beam=(y0,h0,y1,h1,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(mouth,y0);ctx.lineTo(mouth+len,y1);ctx.lineTo(mouth+len,-y1);ctx.lineTo(mouth,-y0);ctx.closePath();ctx.fill()};
+  beam(-54,108,-20,40,'#9b0000');beam(-34,68,-13,26,'#ff2712');beam(-18,36,-7,14,'#ff8b28');beam(-7,14,-3,6,'#fff3a0');
+  /* Mündungsfeuer am Maul */
+  const mg=ctx.createRadialGradient(mouth,0,2,mouth,0,46);mg.addColorStop(0,'#fff6c0');mg.addColorStop(.4,'#ffb02e');mg.addColorStop(1,'rgba(255,60,0,0)');
+  ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mouth,0,46,0,Math.PI*2);ctx.fill();
+  ctx.restore()
  }
  const plantB=s.bosses.find(b=>b.type==='plant'&&b.alive);
  if(plantB&&plantB.beamCharge>0){
@@ -1666,17 +1679,22 @@ export function draw(){
   ctx.restore()
  }
  if(plantB&&plantB.beamFire>0){
-  /* SAEURE-STRAHL: dick, giftgruen, LAENGER da (3.2s) */
+  /* SAEURE-STRAHL: kommt aus dem MAUL vorne am Stamm, konisch (Hugo #141) */
   ctx.save();ctx.translate(plantB.x,plantB.y-30);ctx.rotate(plantB.beamAngle);
-  const len=rayMapLength(plantB.x,plantB.y-30,plantB.beamAngle),pulse=1+Math.sin(s.elapsed*24)*.1;
-  ctx.fillStyle='#5a8c14';ctx.fillRect(0,-30*pulse,len,60*pulse);
-  ctx.fillStyle='#9be15d';ctx.fillRect(0,-18*pulse,len,36*pulse);
-  ctx.fillStyle='#c8f75a';ctx.fillRect(0,-9*pulse,len,18*pulse);
-  ctx.fillStyle='#e7ffa8';ctx.fillRect(0,-4*pulse,len,8*pulse);
+  const len=rayMapLength(plantB.x,plantB.y-30,plantB.beamAngle),mouth=52,pulse=1+Math.sin(s.elapsed*24)*.1;
+  const beam=(y0,h0,y1,h1,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(mouth,y0);ctx.lineTo(mouth+len,y1);ctx.lineTo(mouth+len,-y1);ctx.lineTo(mouth,-y0);ctx.closePath();ctx.fill()};
+  beam(-30*pulse,60*pulse,-12*pulse,24*pulse,'#5a8c14');beam(-18*pulse,36*pulse,-7*pulse,14*pulse,'#9be15d');beam(-9*pulse,18*pulse,-4*pulse,8*pulse,'#c8f75a');beam(-4*pulse,8*pulse,-2*pulse,4*pulse,'#e7ffa8');
+  const mg=ctx.createRadialGradient(mouth,0,2,mouth,0,34);mg.addColorStop(0,'#f2ffd0');mg.addColorStop(.5,'#c8f75a');mg.addColorStop(1,'rgba(90,140,20,0)');
+  ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mouth,0,34,0,Math.PI*2);ctx.fill();
   ctx.restore()
  }
  if(s.selected==='ember'&&s.emberBeamTimer>0){
-  s.emberBeamAngle=s.player.angle;const len=rayMapLength(s.player.x,s.player.y,s.emberBeamAngle);ctx.save();ctx.translate(s.player.x,s.player.y);ctx.rotate(s.emberBeamAngle);const pulse=1+Math.sin(s.elapsed*25)*.12;ctx.shadowColor='#ff3c00';ctx.shadowBlur=45;ctx.fillStyle='#8b1604';ctx.fillRect(15,-36*pulse,len,72*pulse);ctx.fillStyle='#ff3a0a';ctx.fillRect(15,-25*pulse,len,50*pulse);ctx.fillStyle='#ff9d20';ctx.fillRect(15,-15*pulse,len,30*pulse);ctx.fillStyle='#fff1a0';ctx.fillRect(15,-6*pulse,len,12*pulse);ctx.restore();
+  s.emberBeamAngle=s.player.angle;const len=rayMapLength(s.player.x,s.player.y,s.emberBeamAngle);ctx.save();ctx.translate(s.player.x,s.player.y);ctx.rotate(s.emberBeamAngle);const pulse=1+Math.sin(s.elapsed*25)*.12,mouth=s.player.r+6; /* Hugo #141: aus der Hand/Mund, konisch */
+  ctx.shadowColor='#ff3c00';ctx.shadowBlur=45;
+  const beam=(y0,h0,y1,h1,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(mouth,y0);ctx.lineTo(mouth+len,y1);ctx.lineTo(mouth+len,-y1);ctx.lineTo(mouth,-y0);ctx.closePath();ctx.fill()};
+  beam(-36*pulse,72*pulse,-14*pulse,28*pulse,'#8b1604');beam(-25*pulse,50*pulse,-10*pulse,20*pulse,'#ff3a0a');beam(-15*pulse,30*pulse,-6*pulse,12*pulse,'#ff9d20');beam(-6*pulse,12*pulse,-2.5*pulse,5*pulse,'#fff1a0');
+  const mg=ctx.createRadialGradient(mouth,0,2,mouth,0,30);mg.addColorStop(0,'#fff6c0');mg.addColorStop(1,'rgba(255,60,0,0)');ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mouth,0,30,0,Math.PI*2);ctx.fill();
+  ctx.restore();
   for(let i=0;i<18;i++){const d=Math.random()*Math.min(len,900),px=s.player.x+Math.cos(s.emberBeamAngle)*d,py=s.player.y+Math.sin(s.emberBeamAngle)*d,side=(Math.random()-.5)*48;ctx.save();ctx.translate(px-Math.sin(s.emberBeamAngle)*side,py+Math.cos(s.emberBeamAngle)*side);ctx.globalAlpha=.55+Math.random()*.4;ctx.fillStyle=Math.random()<.5?'#ffdf45':'#ff4b0a';ctx.beginPath();ctx.ellipse(0,0,4+Math.random()*5,10+Math.random()*12,Math.random()*Math.PI,0,Math.PI*2);ctx.fill();ctx.restore()}
  }
  safeDraw('spieler',()=>{drawPlayer();drawPeerPlayer();
@@ -1724,6 +1742,17 @@ export function draw(){
    /* LIGHT: Venom flach ohne Glow — Safari-GPU-Schonung */
    ctx.fillStyle=color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
    ctx.fillStyle='#ffffff55';ctx.beginPath();ctx.arc(p.x-p.r*.3,p.y-p.r*.3,p.r*.4,0,Math.PI*2);ctx.fill();
+  }else if(p.type==='fireball'){
+   /* Hugo #141: RICHTIG FRESHER FEUERBALL — flackernde Flammenkugel mit Kern + Funken-Schweif */
+   const fl=1+Math.sin((s.elapsed||0)*30+(p.x+p.y)*.05)*.12; /* Flackern */
+   ctx.shadowColor='#ff5a00';ctx.shadowBlur=30;
+   let g=ctx.createRadialGradient(p.x,p.y,2,p.x,p.y,p.r*1.5*fl);
+   g.addColorStop(0,'rgba(255,120,10,.9)');g.addColorStop(.5,'rgba(255,60,0,.55)');g.addColorStop(1,'rgba(120,10,0,0)');
+   ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.r*1.5*fl,0,Math.PI*2);ctx.fill();
+   g=ctx.createRadialGradient(p.x-p.r*.2,p.y-p.r*.2,1,p.x,p.y,p.r*fl);
+   g.addColorStop(0,'#fffbe0');g.addColorStop(.35,'#ffd23e');g.addColorStop(.7,'#ff7b00');g.addColorStop(1,'#c22e00');
+   ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.r*fl,0,Math.PI*2);ctx.fill();
+   ctx.shadowBlur=0;ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(p.x-p.r*.25,p.y-p.r*.25,p.r*.35*fl,0,Math.PI*2);ctx.fill();
   }else{
    ctx.shadowColor=color;ctx.shadowBlur=p.type==='blackhole'?45:22;
    const g=ctx.createRadialGradient(p.x-p.r*.2,p.y-p.r*.2,2,p.x,p.y,p.r);
