@@ -1,8 +1,8 @@
-import { state } from "../state.js?v=132";
-import { MAP, SHADOW_HP, SHADOW_DIFF } from "../config.js?v=132";
-import { damageBoss, damageTower, damagePlayer, duelTargetOf, particle } from "../entities.js?v=132";
-import { showGameMessage, showTutorialPause } from "../ui.js?v=132";
-import { createTowers } from "./dragon.js?v=132";
+import { state } from "../state.js?v=133";
+import { MAP, SHADOW_HP, SHADOW_DIFF } from "../config.js?v=133";
+import { damageBoss, damageTower, damagePlayer, duelTargetOf, particle } from "../entities.js?v=133";
+import { showGameMessage, showTutorialPause } from "../ui.js?v=133";
+import { createTowers } from "./dragon.js?v=133";
 
 export function createShadow(x,y){
  /* Hugo #130: Schwierigkeit (LEICHTER/NORMAL/SCHWERER) — HP + Schaden + Turm-HP skalieren */
@@ -40,7 +40,7 @@ function spawnShadowTowers(){
  createTowers()
  /* TUTORIAL-TUERME (Hugo #89): violette Toene — der Schatten-Turm-Look
     passend zu seinen violetten Strahlen (Zeichnung in render.js drawSauronTower, t.violet) */
- ;for(const t of state.infernoTowers){t.violet=true;const thp=(state.bosses.find(b=>b.type==='shadow'&&b.diff)||SHADOW_DIFF.hard).towerHp;t.hp=thp;t.maxHp=thp} /* Hugo #130: Tuerme haben weniger Leben beim Schatten */
+ ;for(const t of state.infernoTowers){t.violet=true;const shB=state.bosses.find(b=>b.type==='shadow'&&b.diff);const thp=((shB&&shB.diff)||SHADOW_DIFF.hard).towerHp;t.hp=thp;t.maxHp=thp} /* Hugo #130/#133: Tuerme haben weniger Leben beim Schatten — WICHTIG: towerHp steht auf b.diff, NICHT auf dem Boss (sonst hp=undefined -> NaN -> unkillbar!) */
 }
 
 function clampArena(b){

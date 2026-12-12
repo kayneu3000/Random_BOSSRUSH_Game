@@ -6,8 +6,8 @@
    migriert automatisch die alten Einzel-Videos), Fallback: Sitzungs-Speicher.
    Alles feature-detected: Ohne MediaRecorder/captureStream bleibt das Spiel
    unberuehrt. */
-import { $ } from "./utils.js?v=132";
-import { setRecording, recordAudioStream } from "./audio.js?v=132"; /* Hugo #126: SFX/Musik als Audio-Track in die Aufnahme (gleicher AudioContext!) */
+import { $ } from "./utils.js?v=133";
+import { setRecording, recordAudioStream } from "./audio.js?v=133"; /* Hugo #126: SFX/Musik als Audio-Track in die Aufnahme (gleicher AudioContext!) */
 
 const MIME_CANDIDATES = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
 
