@@ -1,12 +1,12 @@
-import { state } from "./state.js?v=135";
-import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=135";
-import { damageBoss, damageTower, particle } from "./entities.js?v=135";
-import { damageSmallSnake } from "./bosses/snake.js?v=135";
-import { damageMiniPlant } from "./bosses/plant.js?v=135";
-import { sfx } from "./audio.js?v=135";
-import { sendFx } from "./net.js?v=135"; /* Hugo #119: Beschwoerung/Heilung/Transform an den Mitspieler melden */
-import { showGameMessage } from "./ui.js?v=135";
-import { $ } from "./utils.js?v=135";
+import { state } from "./state.js?v=136";
+import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=136";
+import { damageBoss, damageTower, particle } from "./entities.js?v=136";
+import { damageSmallSnake } from "./bosses/snake.js?v=136";
+import { damageMiniPlant } from "./bosses/plant.js?v=136";
+import { sfx } from "./audio.js?v=136";
+import { sendFx } from "./net.js?v=136"; /* Hugo #119: Beschwoerung/Heilung/Transform an den Mitspieler melden */
+import { showGameMessage } from "./ui.js?v=136";
+import { $ } from "./utils.js?v=136";
 
 /* GENERAL-KLASSE (Hugo #107, erweitert #109):
    - G = Schleim beschwoeren (10s Cooldown), max 8 SLOTS — Stufen: Minion 1,
@@ -238,7 +238,8 @@ export function updateGSlimes(dt) {
   if (!t) {
    let bd = 1e9;
    for (const b of gEnemiesOfType()) { const d = Math.hypot(b.x - g.x, b.y - g.y); if (d < bd) { bd = d; t = b } }
-   if (!t) { for (const b of gEnemies()) { const d = Math.hypot(b.x - g.x, b.y - g.y); if (d < bd) { bd = d; t = b } } } /* Fallback: irgendein Gegner */
+   /* Hugo #136: bei gewähltem TYP KEIN Fallback — Schleime halten sich an die Ansage! */
+   if (!t && (state.gTargetType || 'all') === 'all') { for (const b of gEnemies()) { const d = Math.hypot(b.x - g.x, b.y - g.y); if (d < bd) { bd = d; t = b } } }
   }
   if (!t) continue;
   const dx = t.x - g.x, dy = t.y - g.y, d = Math.hypot(dx, dy) || 1;
