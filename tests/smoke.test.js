@@ -4684,6 +4684,7 @@ test('Hugo #120: (1) Healer-Companion greift Mini-Schlangen an (Snake-Haut aktiv
   const N = await import(vv('../js/net.js'));
   globalThis.WebSocket = FakeWS;
   FakeWS.instances.length = 0;
+  const savedOn = { sel: state.selected, boss: state.selectedBoss, run: state.gameRunning, bosses: state.bosses, towers: state.infernoTowers, id: state.online.id };
   state.selected = 'faust'; state.online.id = 'aaaaaa';
   N.startOnline('earthDragon');
   const ws = FakeWS.instances[FakeWS.instances.length - 1];
@@ -4701,6 +4702,8 @@ test('Hugo #120: (1) Healer-Companion greift Mini-Schlangen an (Snake-Haut aktiv
   assert.ok(state.bosses.some(b => b.type === 'earthDragon'), 'ERDDRACHE gespawnt');
   assert.equal(state.infernoTowers.length, 4, '4 Wurzel-Tuerme gespawnt');
   N.stopOnline();
+  /* State sauber zuruecksetzen, damit spaetere Tests nicht gestoert werden */
+  state.selected = savedOn.sel; state.selectedBoss = savedOn.boss; state.gameRunning = savedOn.run; state.bosses = savedOn.bosses; state.infernoTowers = savedOn.towers; state.online.id = savedOn.id;
 });
 
 test('LOBBY (Hugo #121): SLIME-GENERAL-Karte blockiert den ONLINE-Button des ERDDRACHEN nicht (Line-Clamp + z-index)', async () => {
