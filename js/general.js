@@ -1,12 +1,12 @@
-import { state } from "./state.js?v=134";
-import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=134";
-import { damageBoss, damageTower, particle } from "./entities.js?v=134";
-import { damageSmallSnake } from "./bosses/snake.js?v=134";
-import { damageMiniPlant } from "./bosses/plant.js?v=134";
-import { sfx } from "./audio.js?v=134";
-import { sendFx } from "./net.js?v=134"; /* Hugo #119: Beschwoerung/Heilung/Transform an den Mitspieler melden */
-import { showGameMessage } from "./ui.js?v=134";
-import { $ } from "./utils.js?v=134";
+import { state } from "./state.js?v=135";
+import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=135";
+import { damageBoss, damageTower, particle } from "./entities.js?v=135";
+import { damageSmallSnake } from "./bosses/snake.js?v=135";
+import { damageMiniPlant } from "./bosses/plant.js?v=135";
+import { sfx } from "./audio.js?v=135";
+import { sendFx } from "./net.js?v=135"; /* Hugo #119: Beschwoerung/Heilung/Transform an den Mitspieler melden */
+import { showGameMessage } from "./ui.js?v=135";
+import { $ } from "./utils.js?v=135";
 
 /* GENERAL-KLASSE (Hugo #107, erweitert #109):
    - G = Schleim beschwoeren (10s Cooldown), max 8 SLOTS — Stufen: Minion 1,
@@ -46,9 +46,22 @@ export function createGSlime(x, y, weapon, tier) {
   wobble: Math.random() * 6.28, alive: true, type: 'gslime' })
 }
 
+/* Hugo #135: welcher Schleim-Typ beschworen wird, ist wählbar (Minion 1 / Koloss 2 / Riese 4 / Mega 8 Slots) */
+export const G_TIER_NAMES = { 1: 'MINION (1)', 2: 'KOLOSS (2)', 3: 'RIESE (4)', 4: 'MEGA (8)' };
+export function setGSummonTier(t) {
+ t = Math.max(1, Math.min(4, t | 0));
+ state.gSummonTier = t;
+ showGameMessage('BESCHWÖRUNG: ' + G_TIER_NAMES[t], 1);
+ sfx('seed');
+ try { document.querySelectorAll('.gTierBtn').forEach(x => x.classList.toggle('sel', +x.dataset.t === t)) } catch (e) { }
+}
 export function summonGSlime() {
- if (gSlotsUsed() >= G_MAX_SLOTS) { showGameMessage('SCHLEIM-LIMIT (8 SLOTS)!', .8); return false }
- createGSlime(state.player.x + (Math.random() - .5) * 90, state.player.y + 40 + Math.random() * 50, null, 1);
+ const tier = Math.max(1, Math.min(4, state.gSummonTier || 1));
+ const need = G_TIER_SLOTS[tier];
+ const used = gSlotsUsed();
+ if (tier === 4 && used > 0) { showGameMessage('MEGA braucht ALLE 8 SLOTS — erst andere Schleime weg!', 1); return false }
+ if (used + need > G_MAX_SLOTS) { showGameMessage('ZU WENIG SLOTS (' + used + '/8 — braucht ' + need + ')!', 1); return false }
+ createGSlime(state.player.x + (Math.random() - .5) * 90, state.player.y + 40 + Math.random() * 50, null, tier);
  sfx('seed');
  return true
 }
@@ -74,6 +87,25 @@ export function gDamage(t, dmg) {
  else if ((state.infernoTowers || []).includes(t)) damageTower(t, dmg);
  else if ((state.smallSnakes || []).includes(t)) damageSmallSnake(t, dmg);
  else if ((state.miniPlants || []).includes(t)) damageMiniPlant(t, dmg)
+}
+
+/* Hugo #135: Ziel-TYP — alle eigenen Schleime greifen ALLE Gegner dieser Art an */
+export const G_TARGET_TYPES = ['all', 'slime', 'dragon', 'gunball', 'shadow', 'snake', 'snakeSkin', 'plant', 'earthDragon', 'slimeGeneral', 'tower', 'smallSnake', 'miniPlant'];
+export const G_TARGET_LABEL = { all: 'ALLE', slime: 'SLIMES', dragon: 'DRACHEN', gunball: 'GUNBALL', shadow: 'SCHATTEN', snake: 'SNAKE', snakeSkin: 'SNAKE-HAUT', plant: 'PFLANZEN', earthDragon: 'ERDDRACHEN', slimeGeneral: 'SLIME-GENERAL', tower: 'TÜRME', smallSnake: 'KLEINE SCHLANGEN', miniPlant: 'MINI-PFLANZEN' };
+export function typeOf(e) { return e.kind === 'inferno' ? 'tower' : (e.type || 'enemy') }
+export function setGTargetType(t) {
+ if (!G_TARGET_TYPES.includes(t)) t = 'all';
+ state.gTargetType = t; state.gTarget = null; /* Typ schlaegt Einzelziel */
+ showGameMessage('SCHLEIME greifen an: ' + (G_TARGET_LABEL[t] || t.toUpperCase()), 1.2);
+ sfx('seed');
+ try { document.querySelectorAll('.gTypeBtn').forEach(x => x.classList.toggle('sel', x.dataset.t === t)) } catch (e) { }
+}
+export function cycleGTargetType() { const i = G_TARGET_TYPES.indexOf(state.gTargetType || 'all'); setGTargetType(G_TARGET_TYPES[(i + 1) % G_TARGET_TYPES.length]) }
+/* Gegner nach gewähltem TYP filtern */
+function gEnemiesOfType() {
+ const t = state.gTargetType || 'all';
+ if (t === 'all') return gEnemies();
+ return gEnemies().filter(e => typeOf(e) === t)
 }
 
 /* Hugo #109: Q = Gegner antippen -> alle Schleime nehmen ihn ins Visier */
@@ -205,7 +237,8 @@ export function updateGSlimes(dt) {
   let t = gTargetValid(state.gTarget) ? state.gTarget : null;
   if (!t) {
    let bd = 1e9;
-   for (const b of gEnemies()) { const d = Math.hypot(b.x - g.x, b.y - g.y); if (d < bd) { bd = d; t = b } }
+   for (const b of gEnemiesOfType()) { const d = Math.hypot(b.x - g.x, b.y - g.y); if (d < bd) { bd = d; t = b } }
+   if (!t) { for (const b of gEnemies()) { const d = Math.hypot(b.x - g.x, b.y - g.y); if (d < bd) { bd = d; t = b } } } /* Fallback: irgendein Gegner */
   }
   if (!t) continue;
   const dx = t.x - g.x, dy = t.y - g.y, d = Math.hypot(dx, dy) || 1;
@@ -247,7 +280,11 @@ export function updateGSlimes(dt) {
     g.shootTimer -= dt;
     if (g.shootTimer <= 0 && d < 700) {
      g.shootTimer = 3;
-     state.projectiles.push({ x: g.x + Math.cos(g.angle) * g.r, y: g.y + Math.sin(g.angle) * g.r, vx: Math.cos(g.angle) * 480, vy: Math.sin(g.angle) * 480, life: 2, damage: G_SLIME_DMG.cannon, r: 10, fling: 'catapult' });
+     /* Hugo #135: Kanonen-Koloss NIMMT einen Minion-Schleim und VERSCHIESST ihn (stärker) */
+     const ammo = state.gSlimes.find(q => q.alive && q !== g && (q.tier || 1) === 1);
+     let dmg = G_SLIME_DMG.cannon;
+     if (ammo) { ammo.alive = false; state.gSlimes = state.gSlimes.filter(q => q.alive); dmg = Math.round(G_SLIME_DMG.cannon * 1.8); for (let i = 0; i < 8; i++) particle(ammo.x, ammo.y, '#7fe8e0', 3); }
+     state.projectiles.push({ x: g.x + Math.cos(g.angle) * g.r, y: g.y + Math.sin(g.angle) * g.r, vx: Math.cos(g.angle) * 480, vy: Math.sin(g.angle) * 480, life: 2, damage: dmg, r: ammo ? 14 : 10, fling: 'catapult' });
      sfx('sling')
     }
    }

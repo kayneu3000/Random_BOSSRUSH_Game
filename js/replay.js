@@ -6,8 +6,8 @@
    migriert automatisch die alten Einzel-Videos), Fallback: Sitzungs-Speicher.
    Alles feature-detected: Ohne MediaRecorder/captureStream bleibt das Spiel
    unberuehrt. */
-import { $ } from "./utils.js?v=134";
-import { setRecording, recordAudioStream } from "./audio.js?v=134"; /* Hugo #126: SFX/Musik als Audio-Track in die Aufnahme (gleicher AudioContext!) */
+import { $ } from "./utils.js?v=135";
+import { setRecording, recordAudioStream, initAudio } from "./audio.js?v=135"; /* Hugo #126/#135: SFX/Musik als Audio-Track in die Aufnahme (gleicher AudioContext!) */
 
 const MIME_CANDIDATES = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
 
@@ -327,8 +327,10 @@ export function replayStart(boss, canvas) {
   activeStream = stream;
   /* Hugo #126: TON in der Aufnahme — Audio-Track aus dem GLEICHEN AudioContext (Cross-Context wuerde werfen / Safari keine Daten liefern) */
   try {
+   initAudio(); /* Hugo #135: sicherstellen, dass der AudioContext laeuft (sonst gabe es keinen Ton im Video) */
    setRecording(true);
-   const as = recordAudioStream();
+   let as = recordAudioStream();
+   if (!as) { setRecording(false); initAudio(); setRecording(true); as = recordAudioStream() } /* Retry nach initAudio */
    const at = as && as.getAudioTracks()[0];
    if (at) stream.addTrack(at);
   } catch (e) { /* ohne Ton aufnehmen ist ok */ }

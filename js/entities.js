@@ -1,19 +1,28 @@
-import { state, healerUpgraded } from "./state.js?v=134";
-import { createSlime } from "./bosses/slime.js?v=134";
-import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=134";
+import { state, healerUpgraded } from "./state.js?v=135";
+import { createSlime } from "./bosses/slime.js?v=135";
+import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=135";
 const SG_TIERS_OF = { sgMinion: 1, sgBig: 2, sgHuge: 3, sgMega: 4 };
-import { exhaustDragon } from "./bosses/dragon.js?v=134";
-import { exhaustShadow } from "./bosses/shadow.js?v=134";
-import { endGame, showGameMessage } from "./ui.js?v=134";
-import { $ } from "./utils.js?v=134";
-import { netClientDamage } from "./net.js?v=134";
-import { damageSmallSnake } from "./bosses/snake.js?v=134";
-import { damageMiniPlant } from "./bosses/plant.js?v=134"; /* Hugo #120: Healer-Companions greifen Mini-Schlangen/Mini-Pflanzen an */
+import { exhaustDragon } from "./bosses/dragon.js?v=135";
+import { exhaustShadow } from "./bosses/shadow.js?v=135";
+import { endGame, showGameMessage } from "./ui.js?v=135";
+import { $ } from "./utils.js?v=135";
+import { netClientDamage } from "./net.js?v=135";
+import { damageSmallSnake } from "./bosses/snake.js?v=135";
+import { damageMiniPlant } from "./bosses/plant.js?v=135"; /* Hugo #120: Healer-Companions greifen Mini-Schlangen/Mini-Pflanzen an */
 
 export function createHealerSlimes(){
  /* HEALER-UPGRADE (Hugo #107/#109): nach SLIME-GENERAL-Sieg 4 statt 2 Schleime (auch ueber alten beaten-Save) */
  const n = healerUpgraded() ? 4 : 2;
  for(let i=0;i<n;i++){const a=i*(Math.PI*2/n)-Math.PI/2;state.companions.push({x:state.player.x+Math.cos(a)*60,y:state.player.y+Math.sin(a)*60,r:20,hp:Infinity,maxHp:Infinity,side:i%2===0?-1:1,attackCooldown:2,wobble:Math.random()*6.28,type:'healerCompanion'})}
+}
+
+/* Hugo #135: Healer-Companions greifen nur den gewählten Ziel-TYP an */
+export function setHTargetType(t){ state.hTargetType = t || 'all' }
+function hTypeOk(e){
+ const t = state.hTargetType || 'all';
+ if (t === 'all') return true;
+ if (t === 'tower') return e.kind === 'inferno';
+ return (e.type || '') === t
 }
 
 export function updateCompanions(dt){
@@ -26,11 +35,11 @@ export function updateCompanions(dt){
   comp.x+=dx*Math.min(1,dt*5.5);comp.y+=dy*Math.min(1,dt*5.5);
   comp.attackCooldown-=dt;if(comp.attackCooldown>0)continue;
   let target=null,dist=Infinity;
-  for(const b of state.bosses){if(!b.alive||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||(b.type==='earthDragon'&&!b.earthVulnerable)||b.type==='snake')continue;const td=Math.hypot(b.x-comp.x,b.y-comp.y);if(td<dist){dist=td;target=b}}
-  for(const t of state.infernoTowers){if(t.destroyed)continue;const td=Math.hypot(t.x-comp.x,t.y-comp.y);if(td<dist){dist=td;target=t}}
+  for(const b of state.bosses){if(!b.alive||!hTypeOk(b)||(b.type==='dragon'&&b.mode!=='exhausted')||(b.type==='gunball'&&b.mode!=='vulnerable')||(b.type==='shadow'&&(b.mode==='throwing'||b.mode==='guarded'))||(b.type==='earthDragon'&&!b.earthVulnerable)||b.type==='snake')continue;const td=Math.hypot(b.x-comp.x,b.y-comp.y);if(td<dist){dist=td;target=b}}
+  for(const t of state.infernoTowers){if(t.destroyed||!hTypeOk(t))continue;const td=Math.hypot(t.x-comp.x,t.y-comp.y);if(td<dist){dist=td;target=t}}
   /* Hugo #120: Mini-Schlangen + Mini-Pflanzen sind auch Ziele (z. B. Snake mit Haut aktiv) */
-  for(const a of (state.smallSnakes||[])){if(a.destroyed)continue;const td=Math.hypot(a.x-comp.x,a.y-comp.y);if(td<dist){dist=td;target=a}}
-  for(const m of (state.miniPlants||[])){const td=Math.hypot(m.x-comp.x,m.y-comp.y);if(td<dist){dist=td;target=m}}
+  for(const a of (state.smallSnakes||[])){if(a.destroyed||!hTypeOk(a))continue;const td=Math.hypot(a.x-comp.x,a.y-comp.y);if(td<dist){dist=td;target=a}}
+  for(const m of (state.miniPlants||[])){if(!hTypeOk(m))continue;const td=Math.hypot(m.x-comp.x,m.y-comp.y);if(td<dist){dist=td;target=m}}
   if(target&&dist<650){
    /* HUGO-BUG #64b ("healer kann plant nicht killen, 0 HP aber noch am Leben"):
       PFLANZE + DIE HAUT fielen in damageTower — dort wird hp DIREKT abgezogen,
@@ -79,7 +88,7 @@ export function particle(x,y,color,size){
  state.particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.4+Math.random()*.6,max:.8,color,size})
 }
 
-import { sfx } from "./audio.js?v=134";
+import { sfx } from "./audio.js?v=135";
 
 export function damageBoss(b,amount,ignoreGuard){
  /* Hugo #132: Tuerme duerfen NIEMALS ueber damageBoss laufen — sonst 0 HP aber nie
