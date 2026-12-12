@@ -3,7 +3,7 @@
    — man spielt den SLIME (in klein): Springen, Federn, kruemelnde Plattformen,
    Saegeblatter, Stacheln, Checkpoints und ein Ziel. Touch-Buttons (iPad!) UND
    Tastatur. Die Logik (createParkourRun/parkourStep) ist DOM-frei testbar. */
-import { sfx } from "./audio.js?v=129";
+import { sfx } from "./audio.js?v=130";
 
 export const PK_GRAV = 2400;
 export const PK_MOVE = 360;

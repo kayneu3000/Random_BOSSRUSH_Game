@@ -355,8 +355,9 @@ test('faust class exists with tutorial stats', async () => {
   assert.equal(classes.faust.range, 70);
 });
 
-test('tutorial: shadow fight spawns with 500 hp and faust class', async () => {
+test('tutorial: shadow fight spawns with 500 hp (SCHWERER) and faust class', async () => {
   const { runCommand } = await import(vv('../js/console.js'));
+  state.shadowDiff = 'hard'; /* Hugo #130: Default ist normal (380) */
   state.gameRunning = true; state.paused = false; state.finished = false; state.peace = false; state.notMe = false;
   state.selected = 'faust'; state.selectedBoss = 'shadow';
   state.adminMode = false; state.adminBaseClass = 'archer';
@@ -370,7 +371,8 @@ test('tutorial: shadow fight spawns with 500 hp and faust class', async () => {
   state.bosses = []; state.infernoTowers = []; state.enemyProjectiles = [];
 });
 
-test('shadow phases: invulnerable while throwing and tower-guarded', async () => {
+test('shadow phases: invulnerable while throwing and tower-guarded (SCHWERER)', async () => {
+  state.shadowDiff = 'hard';
   const { createShadow, updateShadow, exhaustShadow } = await import(vv('../js/bosses/shadow.js'));
   const { damageBoss } = await import(vv('../js/entities.js'));
   state.gameRunning = true; state.paused = false; state.finished = false; state.notMe = false;
@@ -1172,7 +1174,8 @@ test('TUTORIAL-PAUSE (Hugo #57): Phase-Overlay pausiert, FORTSETZEN gibt frei', 
   assert.equal(box.style.display, 'none');
 });
 
-test('TUTORIAL-PAUSE: Phasenwechsel im Shadow-Fight loest Overlay aus (je Phase nur 1x)', async () => {
+test('TUTORIAL-PAUSE: Phasenwechsel im Shadow-Fight loest Overlay aus (je Phase nur 1x, SCHWERER)', async () => {
+  state.shadowDiff = 'hard';
   const { createShadow, updateShadow } = await import(vv('../js/bosses/shadow.js'));
   state.finished = false; state.paused = false; state.isAdmin = false;
   state.bosses = []; state.enemyProjectiles = []; state.infernoTowers = []; state.particles = []; state.effects = [];
@@ -2196,7 +2199,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129)/.test(html), 'Build-Marker 70-129');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129|130)/.test(html), 'Build-Marker 70-130');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2231,7 +2234,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 129'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 130'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2478,7 +2481,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 8 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 8, '8 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 129'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 130'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3029,7 +3032,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 129'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 130'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3110,7 +3113,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 129'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 130'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3269,7 +3272,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 129'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 130'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -3648,7 +3651,8 @@ test('ONLINE-FIX #88: MOBILE LANDSCAPE + HARD-MODE-Badge', async () => {
   assert.ok(ui.includes("hb.style.display = (s.hardMode && s.gameRunning) ? 'block' : 'none'"), 'Badge zeigt den echten Modus');
 });
 
-test('TUTORIAL-TUERME #89: Schatten-Tuerme in VIOLETTEN Toenen', async () => {
+test('TUTORIAL-TUERME #89: Schatten-Tuerme in VIOLETTEN Toenen (SCHWERER)', async () => {
+  state.shadowDiff = 'hard';
   const { readFileSync } = await import('node:fs');
   /* Funktional: Phase 3 des Tutorial-Bosses spawnt Tuerme mit violet-Flag */
   const { createShadow, updateShadow } = await import(vv('../js/bosses/shadow.js'));
@@ -4788,11 +4792,43 @@ test('Hugo #129: Boss-HUD zeigt blinkende ANGRIFF-Warnung, sobald ein Boss im Wi
   state.elapsed = 10;
   state.bosses = [{ id: 1, type: 'slime', x: 500, y: 400, r: 76, hp: 1600, maxHp: 1600, alive: true, tier: 0, attackCooldown: 0.5, vx: 0, vy: 0, angle: 0, wait: 9, dash: 0, flash: 0, wobble: 0 }];
   U.updateHUD();
-  assert.ok((document.getElementById('bossCount').textContent || '').includes('ANGRIFF'), 'HUD warnt: ANGRIFF im Anmarsch (attackCooldown 0.5)');
+  assert.ok(!(document.getElementById('bossCount').textContent || '').includes('ANGRIFF'), 'Hugo #130: Slime loest KEINE ATK-Warnung aus (nur Shadow)');
+  state.bosses = [{ id: 2, type: 'shadow', x: 500, y: 400, r: 66, hp: 380, maxHp: 380, alive: true, attackCooldown: 0.4, mode: 'stalking', phase: 1, wobble: 0, flash: 0, sprintTimer: 0, fireCooldown: 9, throwTimer: 0, vulnerTimer: 0, pauseTimer: 0 }];
+  U.updateHUD();
+  assert.ok((document.getElementById('bossCount').textContent || '').includes('ANGRIFF'), 'Shadow loest ATK-Warnung aus (attackCooldown 0.4)');
   state.bosses[0].attackCooldown = 5;
   U.updateHUD();
   assert.ok(!(document.getElementById('bossCount').textContent || '').includes('ANGRIFF IM ANMARSCH'), 'kein Alarm bei vollem Cooldown');
   state.bosses = saved.bosses; state.elapsed = saved.elapsed;
+});
+
+test('Hugo #130: SCHATTEN-Schwierigkeit (leichter 300/2 dmg, normal 380/3, schwerer 500/5 + Turm-HP) + ATK-WARN nur beim Shadow', async () => {
+  const { createShadow } = await import(vv('../js/bosses/shadow.js'));
+  const { SHADOW_DIFF } = await import(vv('../js/config.js'));
+  const saved = { diff: state.shadowDiff, bosses: state.bosses };
+  state.bosses = [];
+  state.shadowDiff = 'easy'; createShadow(500, 400);
+  assert.equal(state.bosses[0].hp, 300, 'LEICHTER: 300 HP');
+  assert.equal(state.bosses[0].diff.dmg, 2, 'LEICHTER: 2 Schaden');
+  state.bosses = []; state.shadowDiff = 'normal'; createShadow(500, 400);
+  assert.equal(state.bosses[0].hp, 380, 'NORMAL: 380 HP');
+  assert.equal(state.bosses[0].diff.dmg, 3, 'NORMAL: 3 Schaden');
+  assert.ok(state.bosses[0].diff.towerHp < 75, 'NORMAL: Tuerme haben weniger Leben (50 < 75)');
+  state.bosses = []; state.shadowDiff = 'hard'; createShadow(500, 400);
+  assert.equal(state.bosses[0].hp, 500, 'SCHWERER: 500 HP wie frueher');
+  assert.equal(state.bosses[0].diff.dmg, 5);
+  assert.equal(state.bosses[0].diff.towerHp, 75, 'SCHWERER: Tuerme wie frueher (75)');
+  assert.ok(SHADOW_DIFF.easy.throwCdMul > SHADOW_DIFF.normal.throwCdMul && SHADOW_DIFF.normal.throwCdMul > 1, 'LEICHTER schiesst am wenigsten');
+  /* ATK-WARN nur fuer shadow */
+  const U = await import(vv('../js/ui.js'));
+  state.elapsed = 10;
+  state.bosses = [{ id: 1, type: 'slime', x: 500, y: 400, r: 76, hp: 1600, maxHp: 1600, alive: true, tier: 0, attackCooldown: 0.5, vx: 0, vy: 0, angle: 0, wait: 9, dash: 0, flash: 0, wobble: 0 }];
+  U.updateHUD();
+  assert.ok(!(document.getElementById('bossCount').textContent || '').includes('ANGRIFF IM ANMARSCH'), 'Slime (nicht Shadow) loest KEINE ATK-Warnung aus');
+  state.bosses = [{ id: 2, type: 'shadow', x: 500, y: 400, r: 66, hp: 380, maxHp: 380, alive: true, attackCooldown: 0.4, mode: 'stalking', phase: 1, wobble: 0, flash: 0, sprintTimer: 0, fireCooldown: 9, throwTimer: 0, vulnerTimer: 0, pauseTimer: 0 }];
+  U.updateHUD();
+  assert.ok((document.getElementById('bossCount').textContent || '').includes('ANGRIFF'), 'Shadow loest ATK-Warnung aus');
+  state.shadowDiff = saved.diff; state.bosses = saved.bosses;
 });
 
 test('jeder waehlbare Boss hat eine eigene Musik-Episode (Hugo #103: ERDDRACHE bekam Slime-Fallback)', async () => {

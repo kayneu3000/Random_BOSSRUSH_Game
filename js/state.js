@@ -3,6 +3,7 @@ export const state = {
  selectedBoss: 'shadow',
  unlocks: { healer: false, ember: false, gunner: false, whip: false, sauger: false, rootbinder: false, general: false, snakeGame: false, parkour: false },
 
+ shadowDiff: 'normal', /* Hugo #130: SCHATTEN-Schwierigkeit (easy/normal/hard) */
  gSlimes: [], /* GENERAL-Klasse (Hugo #107/#109): eigene beschworene Schleime */
  gFlingWeapon: 'pistol', gSummonCd: 0, gHealCd: 0, gTarget: null, gFollow: false, /* Hugo #109/#114: angetippter Gegner (Q), F = Schleime kommen zu dir */
 
