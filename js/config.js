@@ -77,7 +77,7 @@ export const G_MINION_WEAPONS=['crossbow','sword','shield','spear'];
 export const G_FLING={ sniper:{dmg:120,speed:950,cd:1.6},  /* Hugo #108: VIEL mehr Schaden — schnell, schwer zu zielen */
                        rocket:{dmg:160,speed:560,cd:2.5,aoe:130}, /* Schleim stirbt beim Aufprall, Explosion */
                        pistol:{dmg:80,speed:700,cd:.8},  /* doppelt so viel wie 1 Gunner-Schuss */
-                       catapult:{dmg:25,speed:520,cd:0} }; /* 0s Cooldown, schleudert nur */
+                       catapult:{dmg:0,speed:520,cd:0} }; /* Hugo #137: 0s Cooldown UND 0 Schaden — schleudert nur */
 /* HEALER-UPGRADE nach SLIME-GENERAL-Sieg (Hugo #107): 200 HP + 4 schiessende Schleime */
 export const HEALER_UPGRADE_HP=200;
 export const HEALER_UPGRADE_SLIMES=4;

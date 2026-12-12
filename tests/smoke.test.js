@@ -2199,7 +2199,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129|130|131|132|133|134|135|136)/.test(html), 'Build-Marker 70-136');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129|130|131|132|133|134|135|136|137)/.test(html), 'Build-Marker 70-137');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2234,7 +2234,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 136'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 137'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2481,7 +2481,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 8 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 8, '8 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 136'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 137'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3032,7 +3032,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 136'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 137'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3113,7 +3113,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 136'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 137'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3272,7 +3272,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 136'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 137'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -4951,7 +4951,7 @@ test('Hugo #135: General — Summon-Tier wählbar (Mega braucht alle 8 Slots), Z
   const rsrc = readFileSync(new URL('../js/replay.js', import.meta.url), 'utf8');
   assert.ok(rsrc.includes('initAudio()') && rsrc.includes('stream.addTrack(at)'), 'replayStart: Audio-Track fürs Video (mit initAudio-Fallback)');
   const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
-  assert.ok(css.includes('@keyframes slimeSquish') && css.includes('scale(1.35)'), 'Boss-Icons größer + eigene Animationen (Hugo #136)');
+  assert.ok(css.includes('@keyframes slimeSquish') && css.includes('width:132px'), 'Boss-Icons größer + eigene Animationen (Hugo #136)');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const caps = [...html.matchAll(/<div class="bossInfo">([\s\S]*?)<\/div>/g)].flatMap(m => [...m[1].matchAll(/<p>([\s\S]*?)<\/p>/g)].map(x => x[1])).join(' ').match(/\b[A-ZÄÖÜ]{3,}[A-Za-zÄÖÜäöüß]*\b/g) || [];
   assert.ok(caps.every(c => ['BOSS', 'LEVEL', 'HP'].includes(c)), 'keine zufälligen GROSSBUCHSTABEN mehr in Beschreibungen: ' + caps.join(','));
@@ -4991,6 +4991,24 @@ test('Hugo #136: Schleime halten sich an Ziel-TYP (kein Fallback), Typ-Buttons n
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.indexOf('id="onlineEarth"') < html.indexOf('generalCard'), 'onlineEarth-Button steht VOR der generalCard (blockiert nicht)');
   Object.assign(state, { gSlimes: saved.slimes, bosses: saved.bosses, infernoTowers: saved.towers, smallSnakes: saved.snakes, miniPlants: saved.plants, gTargetType: saved.tt, selected: saved.sel, player: saved.player, gFollow: saved.follow, gTarget: saved.target, peace: saved.peace });
+});
+
+test('Hugo #137: Icons wirklich groesser (Layout), Gunball-Augen blicken zur Seite, Katapult 0 Schaden/0 CD + alle Flings MIT Cooldown, 🫧-Mobil-Button, Typ-Buttons beider Reihen gefiltert, Auswahl sichtbar (.sel)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('[class$="Preview"]{width:132px'), 'Icons wirklich groesser (echte Breite, nicht nur transform)');
+  assert.ok(css.includes('.gunballPreview .gEye') && css.includes('gunballPreview:after{content:none'), 'Gunball hat 2 echte Augen (blicken zur Seite), altes Auge weg');
+  assert.ok(css.includes('.gTierBtn.sel'), 'ausgewählter Tier-Button sichtbar (.sel)');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="summonBtn"') && html.includes('🫧'), 'Mobiler Beschwör-Button (Seifenblase) vorhanden');
+  const { G_FLING } = await import(vv('../js/config.js'));
+  assert.equal(G_FLING.catapult.dmg, 0, 'Katapult: 0 Schaden');
+  assert.equal(G_FLING.catapult.cd, 0, 'Katapult: 0 Cooldown (erlaubt)');
+  assert.ok(G_FLING.sniper.cd > 0 && G_FLING.rocket.cd > 0 && G_FLING.pistol.cd > 0, 'Sniper/Rakete/Pistole HABEN Cooldown');
+  const csrc = readFileSync(new URL('../js/combat.js', import.meta.url), 'utf8');
+  assert.ok(/if\(state\.selected==='general'\)\{ if\(state\.attackTimer>0\)return;/.test(csrc), 'General-Fling wird durch attackTimer-Cooldown blockiert');
+  const uisrc = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
+  assert.ok(uisrc.includes(".gTypeBtn,.hTypeBtn") && !uisrc.includes("if (gH && s.selected === 'general') {\n   const present"), 'Typ-Button-Filter läuft für BEIDE Reihen (auch Healer)');
 });
 
 test('jeder waehlbare Boss hat eine eigene Musik-Episode (Hugo #103: ERDDRACHE bekam Slime-Fallback)', async () => {
