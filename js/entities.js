@@ -1,14 +1,14 @@
-import { state, healerUpgraded } from "./state.js?v=132";
-import { createSlime } from "./bosses/slime.js?v=132";
-import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=132";
+import { state, healerUpgraded } from "./state.js?v=133";
+import { createSlime } from "./bosses/slime.js?v=133";
+import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=133";
 const SG_TIERS_OF = { sgMinion: 1, sgBig: 2, sgHuge: 3, sgMega: 4 };
-import { exhaustDragon } from "./bosses/dragon.js?v=132";
-import { exhaustShadow } from "./bosses/shadow.js?v=132";
-import { endGame, showGameMessage } from "./ui.js?v=132";
-import { $ } from "./utils.js?v=132";
-import { netClientDamage } from "./net.js?v=132";
-import { damageSmallSnake } from "./bosses/snake.js?v=132";
-import { damageMiniPlant } from "./bosses/plant.js?v=132"; /* Hugo #120: Healer-Companions greifen Mini-Schlangen/Mini-Pflanzen an */
+import { exhaustDragon } from "./bosses/dragon.js?v=133";
+import { exhaustShadow } from "./bosses/shadow.js?v=133";
+import { endGame, showGameMessage } from "./ui.js?v=133";
+import { $ } from "./utils.js?v=133";
+import { netClientDamage } from "./net.js?v=133";
+import { damageSmallSnake } from "./bosses/snake.js?v=133";
+import { damageMiniPlant } from "./bosses/plant.js?v=133"; /* Hugo #120: Healer-Companions greifen Mini-Schlangen/Mini-Pflanzen an */
 
 export function createHealerSlimes(){
  /* HEALER-UPGRADE (Hugo #107/#109): nach SLIME-GENERAL-Sieg 4 statt 2 Schleime (auch ueber alten beaten-Save) */
@@ -79,7 +79,7 @@ export function particle(x,y,color,size){
  state.particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.4+Math.random()*.6,max:.8,color,size})
 }
 
-import { sfx } from "./audio.js?v=132";
+import { sfx } from "./audio.js?v=133";
 
 export function damageBoss(b,amount,ignoreGuard){
  /* Hugo #132: Tuerme duerfen NIEMALS ueber damageBoss laufen — sonst 0 HP aber nie
@@ -148,7 +148,7 @@ export function damageTower(t,amount){
  if(state.online&&state.online.role==='client'&&state.online.phase==='playing')netClientDamage(amount,t.id);
  t.hp-=amount*(state.dmgMultiplier||1);
  for(let i=0;i<5;i++)particle(t.x,t.y,'#ff4d24',4+Math.random()*4);
- if(t.hp<=0){t.hp=0;t.destroyed=true;t.eyeOn=false;state.screenShake=10;/* TUTORIAL-TUERME (Hugo #89): violette Partikel statt orange */const tCol=t.violet?'#a855f7':'#ff632d';for(let i=0;i<30;i++)particle(t.x,t.y,tCol,Math.random()*8+2);state.effects.push({type:'towerDestroy',x:t.x,y:t.y,life:1,col:tCol});/* MORPH (Hugo #67): im Morph-Modus sind die Tuerme DEINE — morph.js meldet
+ if(t.hp<=0||!Number.isFinite(t.hp)){t.hp=0;t.destroyed=true; /* Hugo #133: NaN-HP killt den Turm auch (nie unsterblich) */t.eyeOn=false;state.screenShake=10;/* TUTORIAL-TUERME (Hugo #89): violette Partikel statt orange */const tCol=t.violet?'#a855f7':'#ff632d';for(let i=0;i<30;i++)particle(t.x,t.y,tCol,Math.random()*8+2);state.effects.push({type:'towerDestroy',x:t.x,y:t.y,life:1,col:tCol});/* MORPH (Hugo #67): im Morph-Modus sind die Tuerme DEINE — morph.js meldet
    selbst, wenn der Gegner sie zerstoert hat (kein Exhaust/Verwundbar). */
 if(state.infernoTowers.every(q=>q.destroyed)&&!state.morphKind){
 if(state.bosses.some(b=>b.type==='dragon'&&b.alive))exhaustDragon();
