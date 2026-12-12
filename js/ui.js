@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=127";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=127";
-import { toggleMute, sfx } from "./audio.js?v=127";
-import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=127";
-import { replayDiscard, refreshReplayUI, replayClose } from "./replay.js?v=127";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=127";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=127";
-import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=127"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=128";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=128";
+import { toggleMute, sfx } from "./audio.js?v=128";
+import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=128";
+import { replayDiscard, refreshReplayUI, replayClose, replayShare, currentReplayId } from "./replay.js?v=128";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=128";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=128";
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=128"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -66,8 +66,11 @@ export function applyUnlocksToUI() {
     (Solange man den Boss NICHT geschafft hat, wird online automatisch
     NUR HARD mode gespielt — net.js: myForced = !state.beaten[boss].) */
  const ONLINE_OF = { selectBoss: 'onlineSlime', selectDragon: 'onlineDragon', selectGunball: 'onlineGunball', selectShadow: 'onlineShadow', selectSnake: 'onlineSnake', selectPlant: 'onlinePlant', selectEarth: 'onlineEarth', selectGeneral: 'onlineGeneral' }; /* Hugo #124: SLIME-GENERAL auch online */
+ /* Hugo #128: LEVEL-2-Bosse (snake/plant/earth/general) erst online, wenn Level 2 erreicht (wie selectSnake-Lock) */
+ const L2_ONLINE = ['onlineSnake', 'onlinePlant', 'onlineEarth', 'onlineGeneral'];
+ const level2Reached = !!(state.unlocks.healer && state.unlocks.ember && state.unlocks.gunner);
  for (const onId of Object.values(ONLINE_OF)) {
-  try { $(onId).style.display = 'block' } catch (e) { }
+  try { $(onId).style.display = (L2_ONLINE.includes(onId) && !level2Reached) ? 'none' : 'block' } catch (e) { }
  }
  if (state.unlocks.healer) $('healerCard').classList.add('healerUnlocked'); /* HEALER BLAU (Hugo #57) */
  if (state.unlocks.ember) $('emberCard').classList.add('emberUnlocked');
@@ -274,7 +277,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=127").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=128").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -347,6 +350,12 @@ const BOSS_NAMES_UI = { slime: 'SLIME', dragon: 'DRACHE', gunball: 'GUNBALL', sh
 
 /* ONLINE-Druck: es wird noch NICHT gesucht — erst Auswahl (zufaellig / Spieler eingeben) */
 export function showOnlineSetup(boss) {
+ /* Hugo #128: Level-2-Boss ohne Level 2 nicht online spielbar */
+ const L2_BOSSES = ['snake', 'plant', 'earthDragon', 'slimeGeneral'];
+ if (L2_BOSSES.includes(boss) && !(state.unlocks.healer && state.unlocks.ember && state.unlocks.gunner)) {
+  showGameMessage('LEVEL 2 NOCH NICHT ERREICHT — erst SNAKE freischalten (SOLO)!', 2.5);
+  return
+ }
  state.selectedBoss = boss;
  try { $('onlineBossLabel').textContent = 'ONLINE: ' + (BOSS_NAMES_UI[boss] || String(boss).toUpperCase()) } catch (e) { }
  showOnlineHome();
@@ -534,6 +543,7 @@ export function attachUI({ startGame }) {
  splitBossTexts(); /* Lobby-Texte in Zeilen (Hugo #57) */
  $('tutResume').onclick = hideTutorialPause; /* Tutorial-Phase fortsetzen */
  $('replayClose').onclick = replayClose; /* Video-Anzeige schliessen */
+ try { $('replayShare').onclick = () => replayShare(currentReplayId) } catch (e) { } /* Hugo #128: Video teilen/download */
  $('selectBoss').onclick = () => { state.selectedBoss = 'slime'; showScreen('classScreen') };
  $('selectDragon').onclick = () => { state.selectedBoss = 'dragon'; showScreen('classScreen') };
  $('selectGunball').onclick = () => { state.selectedBoss = 'gunball'; showScreen('classScreen') };
@@ -694,7 +704,7 @@ export function attachUI({ startGame }) {
  $('pkEnter').onclick = () => { try { showScreen('parkourScreen'); startParkour() } catch (e) { } }; /* SLIME-PARKOUR (Hugo #60) */
  $('sgEnter').onclick = () => { try { showScreen('snakeGameScreen'); startSnakeGame() } catch (e) { } }; /* SNAKE-SPIEL (Hugo #61) */
  $('pauseBtn').onclick = () => setPause(true);
- const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=127").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
+ const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=128").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
  $('resume').onclick = () => setPause(false);
  $('restart').onclick = startGame;
  $('toLobby').onclick = backToLobby;

@@ -2196,7 +2196,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127)/.test(html), 'Build-Marker 70-127');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128)/.test(html), 'Build-Marker 70-128');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2231,7 +2231,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 127'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 128'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2478,7 +2478,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 8 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 8, '8 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 127'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 128'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3029,7 +3029,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 127'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 128'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3110,7 +3110,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 127'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 128'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3269,7 +3269,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 127'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 128'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -4695,8 +4695,9 @@ test('Hugo #120: (1) Healer-Companion greift Mini-Schlangen an (Snake-Haut aktiv
   const N = await import(vv('../js/net.js'));
   globalThis.WebSocket = FakeWS;
   FakeWS.instances.length = 0;
-  const savedOn = { sel: state.selected, boss: state.selectedBoss, run: state.gameRunning, bosses: state.bosses, towers: state.infernoTowers, id: state.online.id };
+  const savedOn = { sel: state.selected, boss: state.selectedBoss, run: state.gameRunning, bosses: state.bosses, towers: state.infernoTowers, id: state.online.id, uh: state.unlocks.healer, ue: state.unlocks.ember, ug: state.unlocks.gunner };
   state.selected = 'faust'; state.online.id = 'aaaaaa';
+  state.unlocks.healer = true; state.unlocks.ember = true; state.unlocks.gunner = true; /* Hugo #128: Level-2-Online braucht Level 2 */
   N.startOnline('earthDragon');
   const ws = FakeWS.instances[FakeWS.instances.length - 1];
   ws.open();
@@ -4715,6 +4716,7 @@ test('Hugo #120: (1) Healer-Companion greift Mini-Schlangen an (Snake-Haut aktiv
   N.stopOnline();
   /* State sauber zuruecksetzen, damit spaetere Tests nicht gestoert werden */
   state.selected = savedOn.sel; state.selectedBoss = savedOn.boss; state.gameRunning = savedOn.run; state.bosses = savedOn.bosses; state.infernoTowers = savedOn.towers; state.online.id = savedOn.id;
+  state.unlocks.healer = savedOn.uh; state.unlocks.ember = savedOn.ue; state.unlocks.gunner = savedOn.ug;
 });
 
 test('LOBBY (Hugo #121): SLIME-GENERAL-Karte blockiert den ONLINE-Button des ERDDRACHEN nicht (Line-Clamp + z-index)', async () => {
@@ -4750,6 +4752,34 @@ test('Hugo #126: Aufnahme-Videos haben TON (setRecordTap + video.muted=false bei
   const acHatDest = !!(globalThis.window.AudioContext && globalThis.window.AudioContext.prototype && 'createMediaStreamDestination' in globalThis.window.AudioContext.prototype) || !!(globalThis.window.AudioContext && A.recordAudioStream());
   if (s) assert.ok(s.getAudioTracks().length >= 1, 'Stream waehrend Aufnahme hat Audio-Track');
   A.setRecording(false); assert.equal(A.recordAudioStream(), null, 'Stream nach Aufnahme weg');
+});
+
+test('Hugo #128: (1) Level-2-Bosse nicht online spielbar ohne Level 2; (2) Video teilen/download (replayShare); (3) Extra-UIs (Nachricht/Admin-Banner/Tutorial) landen im Video', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="replayShare"'), 'TEILEN-Button im Video-Viewer');
+  const R = await import(vv('../js/replay.js'));
+  assert.equal(typeof R.replayShare, 'function', 'replayShare exportiert');
+  const rsrc = readFileSync(new URL('../js/replay.js', import.meta.url), 'utf8');
+  assert.ok(rsrc.includes('navigator.share') && rsrc.includes('a.download'), 'Share-API + Download-Fallback');
+  assert.ok(rsrc.includes("$('gameMessage')") && rsrc.includes("$('opBanner')") && rsrc.includes("$('tutPause')"), 'Extra-UIs werden ins Video gespiegelt');
+  /* Level-2-Sperre: ohne Level 2 kein Online fuer snake/plant/earth/general */
+  const N = await import(vv('../js/net.js'));
+  const U = await import(vv('../js/ui.js'));
+  const savedU = { h: state.unlocks.healer, e: state.unlocks.ember, g: state.unlocks.gunner };
+  const savedBoss = state.selectedBoss;
+  state.unlocks.healer = false; state.unlocks.ember = false; state.unlocks.gunner = false;
+  const before = state.selectedBoss;
+  U.showOnlineSetup('snake');
+  assert.equal(state.selectedBoss, before, 'ohne Level 2: showOnlineSetup(snake) wird verweigert');
+  N.startOnline('earthDragon');
+  assert.notEqual(state.online.phase, 'search', 'ohne Level 2: startOnline(earthDragon) startet keine Suche');
+  state.unlocks.healer = true; state.unlocks.ember = true; state.unlocks.gunner = true;
+  U.showOnlineSetup('snake');
+  assert.equal(state.selectedBoss, 'snake', 'mit Level 2: Online-Setup fuer snake ok');
+  N.stopOnline();
+  state.unlocks.healer = savedU.h; state.unlocks.ember = savedU.e; state.unlocks.gunner = savedU.g;
+  state.selectedBoss = savedBoss;
 });
 
 test('jeder waehlbare Boss hat eine eigene Musik-Episode (Hugo #103: ERDDRACHE bekam Slime-Fallback)', async () => {
