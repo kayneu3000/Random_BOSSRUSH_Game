@@ -1,9 +1,9 @@
-import { state } from "../state.js?v=130";
-import { SLIME_GENERAL_HP, SG_FINAL_HP, SG_MINION_HP, SG_MINION_R, SG_BIG_HP, SG_BIG_R, SG_HUGE_HP, SG_HUGE_R, SG_MEGA_HP, SG_MEGA_R } from "../config.js?v=130";
-import { damagePlayer, particle, duelTargetOf } from "../entities.js?v=130";
-import { updateSlime } from "./slime.js?v=130";
-import { showGameMessage } from "../ui.js?v=130";
-import { sfx } from "../audio.js?v=130";
+import { state } from "../state.js?v=131";
+import { SLIME_GENERAL_HP, SG_FINAL_HP, SG_MINION_HP, SG_MINION_R, SG_BIG_HP, SG_BIG_R, SG_HUGE_HP, SG_HUGE_R, SG_MEGA_HP, SG_MEGA_R } from "../config.js?v=131";
+import { damagePlayer, particle, duelTargetOf } from "../entities.js?v=131";
+import { updateSlime } from "./slime.js?v=131";
+import { showGameMessage } from "../ui.js?v=131";
+import { sfx } from "../audio.js?v=131";
 
 /* SLIME-GENERAL (Hugo #104, Level 2 Boss #4): Wikinger-Schleim (Helm + Banner)
    auf verschneiter/dreckiger Map. Phase 1 = ganz normaler Slime (Tier 0).
