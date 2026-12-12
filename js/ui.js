@@ -1,11 +1,11 @@
-import { $ } from "./utils.js?v=133";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=133";
-import { toggleMute, sfx } from "./audio.js?v=133";
-import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=133";
-import { replayDiscard, refreshReplayUI, replayClose, replayShare, currentReplayId } from "./replay.js?v=133";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=133";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=133";
-import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=133"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=134";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES } from "./config.js?v=134";
+import { toggleMute, sfx } from "./audio.js?v=134";
+import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=134";
+import { replayDiscard, refreshReplayUI, replayClose, replayShare, currentReplayId } from "./replay.js?v=134";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=134";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=134";
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=134"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -278,7 +278,7 @@ export function splitBossTexts(max = 95) {
 export function endGame(win) {
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=133").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=134").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -320,7 +320,14 @@ export function endGame(win) {
  applyUnlocksToUI();
  saveUnlocks();
  accountSync(); /* ACCOUNTS (Hugo #79): Sieg auch im Account speichern */
- $('resume').style.display = 'none'
+ $('resume').style.display = 'none';
+ /* Hugo #134: beim SCHATTEN am Endscreen Schwierigkeit wechseln — Tod -> LEICHTER, Sieg -> SCHWERER */
+ try {
+  const isShadow = state.selectedBoss === 'shadow';
+  const bE = $('diffEasier'), bH = $('diffHarder');
+  if (bE) bE.style.display = (isShadow && !win && state.shadowDiff !== 'easy') ? 'block' : 'none';
+  if (bH) bH.style.display = (isShadow && win && state.shadowDiff !== 'hard') ? 'block' : 'none'
+ } catch (e) { }
 }
 
 /* BECOMALL (Hugo #81): alles freischalten, als haette man alles geschafft */
@@ -548,6 +555,15 @@ export function attachUI({ startGame }) {
  $('tutResume').onclick = hideTutorialPause; /* Tutorial-Phase fortsetzen */
  $('replayClose').onclick = replayClose; /* Video-Anzeige schliessen */
  try { $('replayShare').onclick = () => replayShare(currentReplayId) } catch (e) { } /* Hugo #128: Video teilen/download */
+ /* Hugo #134: Endscreen-Schwierigkeit — Klick wechselt Diff (persistiert) und startet den Shadow-Kampf neu */
+ const switchShadowDiff = (mode) => {
+  state.shadowDiff = mode;
+  try { localStorage.setItem('bossrushShadowDiff', mode) } catch (e) { }
+  try { $('overlay').style.display = 'none' } catch (e) { }
+  startGame()
+ };
+ try { $('diffEasier').onclick = () => switchShadowDiff('easy') } catch (e) { }
+ try { $('diffHarder').onclick = () => switchShadowDiff('hard') } catch (e) { }
  $('selectBoss').onclick = () => { state.selectedBoss = 'slime'; showScreen('classScreen') };
  $('selectDragon').onclick = () => { state.selectedBoss = 'dragon'; showScreen('classScreen') };
  $('selectGunball').onclick = () => { state.selectedBoss = 'gunball'; showScreen('classScreen') };
@@ -722,7 +738,7 @@ export function attachUI({ startGame }) {
  $('pkEnter').onclick = () => { try { showScreen('parkourScreen'); startParkour() } catch (e) { } }; /* SLIME-PARKOUR (Hugo #60) */
  $('sgEnter').onclick = () => { try { showScreen('snakeGameScreen'); startSnakeGame() } catch (e) { } }; /* SNAKE-SPIEL (Hugo #61) */
  $('pauseBtn').onclick = () => setPause(true);
- const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=133").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
+ const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=134").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
  $('resume').onclick = () => setPause(false);
  $('restart').onclick = startGame;
  $('toLobby').onclick = backToLobby;
