@@ -1,4 +1,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* Hugo #139: nichts darf als Text markiert/ausgewählt werden (blaue Auswahl wie im Terminal) — nur echte Eingabefelder bleiben editierbar */
+*{user-select:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none}
+input,textarea,#commandInput{user-select:text;-webkit-user-select:text}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050505;color:#fff;font-family:Arial,sans-serif;touch-action:none}
 button{font-family:inherit;color:white;border:1px solid #ffffff25;background:#171717;border-radius:12px;padding:13px 19px;font-weight:900}
 button:active{transform:scale(.96)}

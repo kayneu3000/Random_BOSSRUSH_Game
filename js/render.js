@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=138";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=138";
-import { ctx, canvas } from "./canvas.js?v=138";
-import { rayMapLength } from "./utils.js?v=138";
-import { headRadiusOf } from "./bosses/snake.js?v=138";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=138";
+import { state } from "./state.js?v=139";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=139";
+import { ctx, canvas } from "./canvas.js?v=139";
+import { rayMapLength } from "./utils.js?v=139";
+import { headRadiusOf } from "./bosses/snake.js?v=139";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=139";
 
 function drawBackground(){
  const s=state;
