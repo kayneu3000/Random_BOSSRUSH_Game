@@ -2199,7 +2199,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129|130|131|132|133|134)/.test(html), 'Build-Marker 70-134');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129|130|131|132|133|134|135)/.test(html), 'Build-Marker 70-135');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2234,7 +2234,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 134'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 135'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2481,7 +2481,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 8 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 8, '8 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 134'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 135'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3032,7 +3032,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 134'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 135'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3113,7 +3113,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 134'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 135'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3272,7 +3272,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 134'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 135'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -4362,9 +4362,9 @@ test('GENERAL (Hugo #109): Transform-Kette bis Mega (8 Slots = nur Mega), Ziel Q
   state.bosses = [{ id: 1, type: 'slime', x: 700, y: 400, r: 76, hp: 1600, maxHp: 1600, alive: true, tier: 0, vx: 0, vy: 0, angle: 0, wait: 9, dash: 0, flash: 0, attackCooldown: 0, wobble: 0 }];
   try {
     /* Schaden: fast doppelt so viel wie die Original-Boss-Minions (14/18/16/45/22) */
-    assert.ok(G_SLIME_DMG.crossbow >= 24 && G_SLIME_DMG.crossbow <= 30, 'Armbrust ~2x Original (14)');
-    assert.ok(G_SLIME_DMG.sword >= 32 && G_SLIME_DMG.sword <= 38, 'Schwert ~2x Original (18)');
-    assert.ok(G_SLIME_DMG.hammer >= 80 && G_SLIME_DMG.hammer <= 95, 'Hammer ~2x Original (45)');
+    assert.ok(G_SLIME_DMG.crossbow >= 34, 'Armbrust staerker (Hugo #135: 38)');
+    assert.ok(G_SLIME_DMG.sword >= 45, 'Schwert staerker (Hugo #135: 50)');
+    assert.ok(G_SLIME_DMG.hammer >= 30, 'Hugo #135: staerker');
     /* Transform-Kette: 2x Minion -> Koloss(2) -> 2x Koloss -> Riese(4) -> 2x Riese -> Mega(8) */
     for (let i = 0; i < 8; i++) G.createGSlime(300 + i * 30, 300, 'sword', 1);
     assert.equal(G.gSlotsUsed(), 8);
@@ -4897,6 +4897,65 @@ test('Hugo #134: Shadow-Endscreen — bei TOD Button LEICHTER (-> easy), bei SIE
   assert.equal(document.getElementById('diffHarder').style.display, 'block', 'bei SIEG: SCHWERER-Button sichtbar');
   assert.equal(document.getElementById('diffEasier').style.display, 'none', 'bei Sieg kein LEICHTER-Button');
   state.selectedBoss = saved.boss; state.shadowDiff = saved.diff; state.finished = saved.fin;
+});
+
+test('Hugo #135: General — Summon-Tier wählbar (Mega braucht alle 8 Slots), Ziel-TYP filtert Gegner, Kanonen-Koloss frisst Minion, mehr Schaden; Healer-Ziel-Typ; Video-Ton; Icons animiert; keine GROSSBUCHSTABEN mehr', async () => {
+  const G = await import(vv('../js/general.js'));
+  const { G_SLIME_DMG, G_TIER_SLOTS } = await import(vv('../js/config.js'));
+  const saved = { slimes: state.gSlimes, bosses: state.bosses, towers: state.infernoTowers, snakes: state.smallSnakes, plants: state.miniPlants, tier: state.gSummonTier, tt: state.gTargetType, ht: state.hTargetType, sel: state.selected, player: state.player, proj: state.projectiles, follow: state.gFollow, target: state.gTarget, peace: state.peace };
+  state.peace = true; state.selected = 'general'; state.gFollow = false; state.gTarget = null;
+  state.player = { x: 400, y: 400, r: 17, hp: 200, maxHp: 200, angle: 0 };
+  /* Summon-Tier: Mega braucht leere Slots */
+  state.gSlimes = []; state.gSummonTier = 4;
+  assert.ok(G.summonGSlime(), 'Mega beschwörbar bei 0 Slots');
+  assert.equal(state.gSlimes[0].tier, 4);
+  assert.ok(!G.summonGSlime(), 'kein weiterer Schleim neben dem Mega (8/8 Slots)');
+  G.setGSummonTier(2); state.gSlimes = [];
+  assert.ok(G.summonGSlime()); assert.equal(state.gSlimes[0].tier, 2, 'Koloss = Tier 2');
+  assert.equal(G_TIER_SLOTS[4], 8); assert.equal(G_TIER_SLOTS[1], 1);
+  /* Ziel-TYP: nur Türme */
+  state.gSlimes = []; state.bosses = [{ id: 1, type: 'slime', x: 500, y: 400, r: 76, hp: 1600, maxHp: 1600, alive: true, attackCooldown: 9 }];
+  state.infernoTowers = [{ id: 0, kind: 'inferno', x: 900, y: 400, r: 35, hp: 75, maxHp: 75, destroyed: false }];
+  G.setGTargetType('tower');
+  G.createGSlime(400, 420, 'sword', 1);
+  G.updateGSlimes(0.5);
+  const g = state.gSlimes[0];
+  assert.ok(g.x > 400, 'Schleim bewegt sich Richtung TURM (x gestiegen), nicht zum Slime');
+  G.setGTargetType('all');
+  /* Kanonen-Koloss frisst Minion */
+  state.gSlimes = []; state.bosses = [{ id: 1, type: 'slime', x: 600, y: 400, r: 76, hp: 1600, maxHp: 1600, alive: true, attackCooldown: 9 }];
+  G.createGSlime(420, 400, 'cannon', 2); G.createGSlime(440, 420, 'sword', 1);
+  state.projectiles = [];
+  const koloss = state.gSlimes[0]; koloss.shootTimer = 0;
+  G.updateGSlimes(0.1);
+  assert.ok(state.projectiles.some(p => p.fling === 'catapult'), 'Koloss schießt');
+  assert.equal(state.gSlimes.filter(q => q.alive).length, 1, 'Minion wurde als Munition verbraucht');
+  assert.ok(state.projectiles[0].damage > G_SLIME_DMG.cannon - 1, 'mit Minion-Munition stärker');
+  /* Mehr Schaden */
+  assert.ok(G_SLIME_DMG.sword > 40 && G_SLIME_DMG.hammer > 100, 'Schleime machen deutlich mehr Schaden');
+  /* Healer-Ziel-Typ */
+  const E = await import(vv('../js/entities.js'));
+  state.selected = 'healer'; state.companions = [{ x: 400, y: 300, r: 20, hp: Infinity, maxHp: Infinity, side: 0, attackCooldown: 0, wobble: 0, type: 'healerCompanion' }];
+  state.bosses = [{ id: 1, type: 'slime', x: 420, y: 300, r: 76, hp: 1600, maxHp: 1600, alive: true, attackCooldown: 9 }];
+  state.infernoTowers = [{ id: 0, kind: 'inferno', x: 800, y: 300, r: 35, hp: 75, maxHp: 75, destroyed: false }];
+  state.smallSnakes = []; state.miniPlants = []; state.projectiles = [];
+  E.setHTargetType('tower');
+  const hpBefore = state.bosses[0].hp;
+  E.updateCompanions(0.1); E.updateCompanions(0.1);
+  assert.equal(state.bosses[0].hp, hpBefore, 'Healer ignoriert Slime, wenn Ziel-Typ TURM gewählt');
+  E.setHTargetType('slime');
+  for (let i = 0; i < 30; i++) E.updateCompanions(0.1);
+  assert.ok(state.bosses[0].hp < hpBefore, 'Healer greift Slime an bei Ziel-Typ slime');
+  /* Video-Ton + Icons + Caps */
+  const { readFileSync } = await import('node:fs');
+  const rsrc = readFileSync(new URL('../js/replay.js', import.meta.url), 'utf8');
+  assert.ok(rsrc.includes('initAudio()') && rsrc.includes('stream.addTrack(at)'), 'replayStart: Audio-Track fürs Video (mit initAudio-Fallback)');
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('@keyframes bossBob') && css.includes('scale(1.35)'), 'Boss-Icons größer + animiert');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const caps = [...html.matchAll(/<div class="bossInfo">([\s\S]*?)<\/div>/g)].flatMap(m => [...m[1].matchAll(/<p>([\s\S]*?)<\/p>/g)].map(x => x[1])).join(' ').match(/\b[A-ZÄÖÜ]{3,}[A-Za-zÄÖÜäöüß]*\b/g) || [];
+  assert.ok(caps.every(c => ['BOSS', 'LEVEL', 'HP'].includes(c)), 'keine zufälligen GROSSBUCHSTABEN mehr in Beschreibungen: ' + caps.join(','));
+  Object.assign(state, { gSlimes: saved.slimes, bosses: saved.bosses, infernoTowers: saved.towers, smallSnakes: saved.snakes, miniPlants: saved.plants, gSummonTier: saved.tier, gTargetType: saved.tt, hTargetType: saved.ht, selected: saved.sel, player: saved.player, projectiles: saved.proj, gFollow: saved.follow, gTarget: saved.target, peace: saved.peace });
 });
 
 test('jeder waehlbare Boss hat eine eigene Musik-Episode (Hugo #103: ERDDRACHE bekam Slime-Fallback)', async () => {

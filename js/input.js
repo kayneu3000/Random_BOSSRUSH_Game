@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=134";
-import { attack, dash } from "./combat.js?v=134";
-import { morphAbility } from "./morph.js?v=134";
-import { G_WEAPONS, setGWeapon, transformGSlime, healGSlimes, trySummonGSlime, pickGTarget, clearGTarget, pickGTargetAt, toggleGFollow } from "./general.js?v=134";
-import { showGameMessage } from "./ui.js?v=134";
-import { $ } from "./utils.js?v=134";
+import { state } from "./state.js?v=135";
+import { attack, dash } from "./combat.js?v=135";
+import { morphAbility } from "./morph.js?v=135";
+import { G_WEAPONS, setGWeapon, transformGSlime, healGSlimes, trySummonGSlime, pickGTarget, clearGTarget, pickGTargetAt, toggleGFollow, setGSummonTier, cycleGTargetType } from "./general.js?v=135";
+import { showGameMessage } from "./ui.js?v=135";
+import { $ } from "./utils.js?v=135";
 
 export function getInput(){
  let x=state.stick.x,y=state.stick.y;
@@ -52,6 +52,9 @@ export function attachInput(){
   if(e.code==='KeyQ'&&state.selected==='general')pickGTarget();
   if(e.code==='KeyR'&&state.selected==='general')clearGTarget();
   if(e.code==='KeyF'&&state.selected==='general')toggleGFollow() /* Hugo #114: Schleime zu dir kommen lassen */
+  /* Hugo #135: 1-4 = Schleim-Typ fürs Beschwören, C = Ziel-Typ wechseln */
+  if(state.selected==='general'&&e.code>='Digit1'&&e.code<='Digit4')setGSummonTier(+e.code.slice(-1));
+  if(e.code==='KeyC'&&state.selected==='general')cycleGTargetType();
  });
  window.addEventListener('keyup',e=>state.keys[e.code]=false);
 
