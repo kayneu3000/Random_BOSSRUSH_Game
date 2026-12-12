@@ -552,7 +552,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 #lobby .onlineButton{position:relative;z-index:5}
 
 /* Hugo #135/#136: Boss-Icons GROESSER + jede Figur ihre EIGENE Animation (wie im Spiel) */
-[class$="Preview"]{transform:scale(1.35);transform-origin:center}
+[class$="Preview"]{width:132px;height:118px;flex-shrink:0} /* Hugo #137: wirklich größer (Layout), nicht nur transform */
 .slimePreview{animation:slimeSquish 1.8s ease-in-out infinite}
 .shadowPreview{animation:shadowFlicker 2.6s linear infinite}
 .dragonPreview{animation:dragonFlap 1.2s ease-in-out infinite}
@@ -561,11 +561,19 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 .plantPreview{animation:plantSway 2.4s ease-in-out infinite}
 .earthPreview{animation:earthPulse 2s ease-in-out infinite}
 .generalPreview{animation:generalBounce 1.4s ease-in-out infinite}
-@keyframes slimeSquish{0%,100%{transform:scale(1.35) scaleY(1)}50%{transform:scale(1.35) scaleY(.9) scaleX(1.06)}}
-@keyframes shadowFlicker{0%,100%{transform:scale(1.35);opacity:1}50%{transform:scale(1.35);opacity:.55}}
-@keyframes dragonFlap{0%,100%{transform:scale(1.35) rotate(-3deg)}50%{transform:scale(1.35) rotate(3deg)}}
-@keyframes gunSpin{from{transform:scale(1.35) rotate(0)}to{transform:scale(1.35) rotate(360deg)}}
-@keyframes snakeWiggle{0%,100%{transform:scale(1.35) rotate(-6deg)}50%{transform:scale(1.35) rotate(6deg)}}
-@keyframes plantSway{0%,100%{transform:scale(1.35) rotate(-4deg)}50%{transform:scale(1.35) rotate(4deg)}}
-@keyframes earthPulse{0%,100%{transform:scale(1.35)}50%{transform:scale(1.45)}}
-@keyframes generalBounce{0%,100%{transform:scale(1.35) translateY(0)}50%{transform:scale(1.35) translateY(-8px)}}
+@keyframes slimeSquish{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.9) scaleX(1.06)}}
+@keyframes shadowFlicker{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes dragonFlap{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes gunSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes snakeWiggle{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes plantSway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes earthPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes generalBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+/* Hugo #137: ausgewählte Tier/Typ-Buttons klar sichtbar */
+.action.sel,.gTierBtn.sel,.gTypeBtn.sel,.hTypeBtn.sel{border-color:#2dd4bf;box-shadow:0 0 12px #2dd4bfcc;background:linear-gradient(145deg,#0e7c86,#0a3a41);color:#fff}
+/* Hugo #137: Gunball-Augen blicken nach rechts (wie im Spiel) */
+.gunballPreview .gEye{position:absolute;top:26px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:inset -4px -2px 0 #20172f}
+.gunballPreview .gEye:first-child{left:18px}
+.gunballPreview .gEye:last-child{left:44px}
+.gunballPreview:after{content:none} /* altes Einzel-Auge weg, echte Augen oben */
