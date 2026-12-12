@@ -5,12 +5,12 @@
    sind liebevoll gezeichnet (gekrummelter Koerper, Kopf, Auge, Zunge), die
    Spieler-Schlange im Boss-Snake-Look (dunkelgruen, gelbe Bauchplatten).
    Steuerung: WISCHEN auf dem iPad + Pfeiltasten/WASD. Logik DOM-frei testbar. */
-import { sfx } from "./audio.js?v=125";
+import { sfx } from "./audio.js?v=126";
 
 export const SG_COLS = 28;
 export const SG_ROWS = 18;
 export const SG_START_SPEED = 7;     /* Zuege pro Sekunde */
-export const SG_SPEED_GAIN = .35;    /* pro Futter */
+export const SG_SPEED_GAIN = .12;    /* pro Futter — Hugo #126: nur ein bisschen schneller, nicht so viel wie frueher (.35) */
 export const SG_SPEED_MAX = 16;
 export const SG_START_LEN = 3;
 
@@ -52,15 +52,15 @@ export function snakeTurn(sg, dx, dy) {
 
 function tick(sg) {
  if (sg.queue.length) sg.dir = sg.queue.shift();
- const head = sg.snake[0], nx = head.x + sg.dir.x, ny = head.y + sg.dir.y;
- /* Wand = aus (klassisch) */
- if (nx < 0 || ny < 0 || nx >= sg.cols || ny >= sg.rows) { die(sg); return }
+ const head = sg.snake[0];
+ /* Hugo #126: Wände töten NICHT mehr — die Schlange kommt auf der anderen Seite wieder rein (Wraparound) */
+ let nx = (head.x + sg.dir.x + sg.cols) % sg.cols, ny = (head.y + sg.dir.y + sg.rows) % sg.rows;
  /* Sich selbst fressen: der Schwanz, der in DIESEM Zug wegrueckt, zaehlt nicht */
  const body = sg.food && nx === sg.food.x && ny === sg.food.y ? sg.snake : sg.snake.slice(0, -1);
  if (body.some(q => q.x === nx && q.y === ny)) { die(sg); return }
  sg.snake.unshift({ x: nx, y: ny });
  if (sg.food && nx === sg.food.x && ny === sg.food.y) {
-  sg.score += 10;
+  sg.score += 1; /* Hugo #126: 1 Punkt pro Futter */
   sg.speed = Math.min(SG_SPEED_MAX, sg.speed + SG_SPEED_GAIN);
   sfx('seed');
   spawnFood(sg)
