@@ -6,8 +6,8 @@
    migriert automatisch die alten Einzel-Videos), Fallback: Sitzungs-Speicher.
    Alles feature-detected: Ohne MediaRecorder/captureStream bleibt das Spiel
    unberuehrt. */
-import { $ } from "./utils.js?v=127";
-import { setRecording, recordAudioStream } from "./audio.js?v=127"; /* Hugo #126: SFX/Musik als Audio-Track in die Aufnahme (gleicher AudioContext!) */
+import { $ } from "./utils.js?v=128";
+import { setRecording, recordAudioStream } from "./audio.js?v=128"; /* Hugo #126: SFX/Musik als Audio-Track in die Aufnahme (gleicher AudioContext!) */
 
 const MIME_CANDIDATES = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
 
@@ -68,6 +68,15 @@ function readHud() {
    const lab = kids[0], bar = kids[1];
    if (bar && bar.children && bar.children[0]) out.bars.push({ label: lab ? lab.textContent || '' : '', w: parseFloat(bar.children[0].style.width) || 0 })
   }
+  /* Hugo #128: EXTRA-UIs fürs Video — grosse Mitte-Nachricht, Admin-Banner, Tutorial-Pause, Chat-Toast */
+  const gm = $('gameMessage'); out.msg = gm && gm.style.display !== 'none' ? (gm.textContent || '') : '';
+  const ob = $('opBanner'); out.banner = ob && ob.style.display !== 'none' ? (ob.textContent || '') : '';
+  const tp = $('tutPause');
+  out.tut = tp && tp.style.display !== 'none' ? {
+   title: ($('tutPauseTitle') ? $('tutPauseTitle').textContent : '') || '',
+   lines: Array.from(($('tutPauseLines') ? $('tutPauseLines').children : [])).map(c => c.textContent || '')
+  } : null;
+  const ct = $('chatToast'); out.toast = ct && ct.style.display !== 'none' ? (ct.textContent || '') : '';
  } catch (e) { /* HUD-Spiegelung ist optional */ }
  return out
 }
@@ -117,6 +126,36 @@ function drawComposite() {
     g.fillStyle = '#ff5a4d';
     if (fw > 0) { rr(g, lbx + 2 * S, ry + 5 * S, fw - 4 * S, 9 * S, 4 * S); g.fill() }
    })
+  }
+  /* Hugo #128: Extra-UIs spiegeln — Mitte-Nachricht, Admin-Banner unten, Tutorial-Pause, Chat-Toast */
+  if (h.msg) {
+   g.textAlign = 'center'; g.fillStyle = 'rgba(6,14,25,.6)';
+   const mw = Math.min(W - 40 * S, g.measureText(h.msg).width + 40 * S);
+   rr(g, W / 2 - mw / 2, 92 * S, mw, 44 * S, 10 * S); g.fill();
+   g.fillStyle = '#ffe27a'; g.font = 'bold ' + Math.round(20 * S) + 'px Arial';
+   g.fillText(h.msg, W / 2, 122 * S)
+  }
+  if (h.banner) {
+   g.textAlign = 'center'; g.fillStyle = 'rgba(30,8,40,.8)';
+   rr(g, W / 2 - 260 * S, H - 52 * S, 520 * S, 34 * S, 9 * S); g.fill();
+   g.fillStyle = '#e2b6ff'; g.font = 'bold ' + Math.round(15 * S) + 'px Arial';
+   g.fillText(h.banner.slice(0, 90), W / 2, H - 30 * S)
+  }
+  if (h.toast) {
+   g.textAlign = 'left'; g.fillStyle = 'rgba(6,14,25,.75)';
+   rr(g, 12 * S, H - 92 * S, 360 * S, 30 * S, 8 * S); g.fill();
+   g.fillStyle = '#bfe6ff'; g.font = Math.round(13 * S) + 'px Arial';
+   g.fillText(h.toast.slice(0, 60), 22 * S, H - 72 * S)
+  }
+  if (h.tut) {
+   const bw2 = 460 * S, bh2 = (h.tut.lines.length * 24 * S + 90 * S);
+   const bx3 = W / 2 - bw2 / 2, by3 = H / 2 - bh2 / 2;
+   g.fillStyle = 'rgba(8,16,28,.92)'; rr(g, bx3, by3, bw2, bh2, 14 * S); g.fill();
+   g.strokeStyle = '#37e0ff'; g.lineWidth = 2; rr(g, bx3, by3, bw2, bh2, 14 * S); g.stroke();
+   g.textAlign = 'center'; g.fillStyle = '#37e0ff'; g.font = 'bold ' + Math.round(20 * S) + 'px Arial';
+   g.fillText(h.tut.title || 'PHASE', W / 2, by3 + 30 * S);
+   g.fillStyle = '#dff3ff'; g.font = Math.round(14 * S) + 'px Arial';
+   h.tut.lines.forEach((ln, i) => g.fillText(ln.slice(0, 70), W / 2, by3 + 58 * S + i * 24 * S))
   }
  } catch (e) { /* Komposition darf niemals die Aufnahme killen */ }
 }
@@ -201,8 +240,10 @@ export async function listReplays() {
  }
 }
 
+export let currentReplayId = null; /* Hugo #128: fuer den Teilen-Button */
 export async function replayPlay(id) {
  /* Kein autoplay (Hugo #58): Overlay + Quelle SOFORT, Play tippt der Nutzer */
+ currentReplayId = id;
  try {
   const view = $('replayView'), video = $('replayVideo');
   if (!view || !video) return;
@@ -225,6 +266,27 @@ async function loadEntryFromDb(id) {
   const rq = tx.objectStore('videos').get(id);
   rq.onsuccess = () => res(rq.result || null); rq.onerror = () => rej(rq.error)
  })
+}
+
+/* Hugo #128: Video aufs Geraet laden / weiterschicken (Share-API, Fallback Download) */
+export async function replayShare(id) {
+ let entry = memAll().find(e => e.id === id) || null;
+ if (!entry) { try { entry = await withTimeout(loadEntryFromDb(id), 900) } catch (e) { } }
+ if (!entry || !entry.blob) return;
+ const file = new File([entry.blob], (entry.boss || 'sieg') + '-' + (entry.ts || Date.now()) + '.webm', { type: entry.blob.type || 'video/webm' });
+ try {
+  if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+   await navigator.share({ files: [file], title: 'Mein BossRush-Sieg: ' + (entry.boss || '') });
+   return
+  }
+ } catch (e) { /* Fallback unten */ }
+ try {
+  const url = URL.createObjectURL(entry.blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000)
+ } catch (e) { }
 }
 
 /* VIDEO-PAPIERKORB (Hugo #59): ein Video aus der VIDEOTHEK loeschen */
