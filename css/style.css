@@ -7,7 +7,7 @@ button:active{transform:scale(.96)}
 .logo{font-size:clamp(36px,8vw,72px);font-weight:1000;letter-spacing:5px;color:#eee;text-shadow:0 0 25px #777,0 5px 0 #222}
 .panel{width:min(720px,96vw);background:#111111dc;border:1px solid #ffffff20;border-radius:20px;padding:23px;box-shadow:0 15px 60px #0009;margin-top:25px}
 .panel h2{text-align:center;color:#eee;letter-spacing:3px;margin:0 0 18px}
-.bossCard{display:flex;align-items:center;gap:20px;padding:18px;border:1px solid #ffffff22;border-radius:15px;background:linear-gradient(110deg,#242424,#111);margin-bottom:15px}
+.bossCard{display:flex;align-items:center;gap:24px;padding:26px;border:1px solid #ffffff22;border-radius:18px;background:linear-gradient(110deg,#242424,#111);margin-bottom:18px} /* Hugo #136: größer */
 .slimePreview{width:95px;height:85px;position:relative;flex-shrink:0}
 .slimePreview:before{content:"";position:absolute;bottom:5px;left:8px;width:78px;height:62px;border-radius:48% 48% 30% 30%;background:linear-gradient(145deg,#9cfaff,#169bd5 65%,#07538c);box-shadow:0 0 25px #22c9f2}
 .slimePreview:after{content:"••";position:absolute;left:30px;top:36px;color:#092a42;font-size:25px;letter-spacing:17px}
@@ -36,8 +36,8 @@ button:active{transform:scale(.96)}
 .shadowPreview:before{content:"";width:66px;height:70px;border-radius:52% 52% 36% 36%;background:radial-gradient(circle at 50% 38%,#26264a,#0b0b14 72%);border:2px solid #6a55b8;box-shadow:0 0 22px #7b4dff55}
 .shadowPreview:after{content:"";position:absolute;top:31px;left:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:#9d7bff;box-shadow:14px 0 7px #9d7bff,-14px 0 7px #9d7bff;filter:blur(.5px)}
 .bossInfo{flex:1}
-.bossInfo h3{font-size:24px;margin:0 0 7px;color:#eee}
-.bossInfo p{font-size:13px;color:#ccc;line-height:1.5;margin:0}
+.bossInfo h3{font-size:30px;margin:0 0 9px;color:#eee}
+.bossInfo p{font-size:16px;color:#ccc;line-height:1.55;margin:0} /* Hugo #136: größer */
 .mainButton{width:100%;background:linear-gradient(100deg,#292929,#555);border:0;font-size:17px;letter-spacing:2px;padding:17px;margin-top:12px}
 #selectBoss{background:linear-gradient(110deg,#07558a,#0aa8d6,#06436c);border:1px solid #52e9ff;box-shadow:0 0 18px #00cfff55,inset 0 0 12px #67eaff22;color:#d8fbff}
 #selectDragon{background:linear-gradient(110deg,#3a0805,#9b210c,#3b0805);border:1px solid #ff572a;box-shadow:0 0 18px #ff320055,inset 0 0 12px #ff782222;color:#ffb18a}
@@ -129,8 +129,13 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 #bossHUD{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(430px,55vw);text-align:center;pointer-events:none}
 #bossHUD .name{font-weight:1000;letter-spacing:4px;color:#eee;font-size:16px;text-shadow:0 0 12px #777}
 #bossBars{width:100%}
-.bossBarRow{margin-top:8px}
-.bossBarLabel{font-size:10px;letter-spacing:2px;color:#ddd;margin-bottom:3px}
+.bossBarRow{margin-top:4px}
+.bossBarLabel{font-size:8px;letter-spacing:1px;color:#ddd;margin-bottom:1px}
+#bossBars .bossBarRow .bossHP{height:6px}
+#gHud,#hHud{padding:5px 8px;min-width:0;font-size:10px}
+#gHud .hudTitle,#hHud .hudTitle{font-size:9px}
+#gHud .action,#hHud .action{width:38px;height:26px;font-size:8px;padding:2px 4px}
+#gSummonCd{font-size:9px}
 .bossHP{height:13px;background:#222;border:1px solid #aaa;border-radius:20px;overflow:hidden}
 .bossHPFill{height:100%;width:100%;background:linear-gradient(90deg,#888,#ddd);transition:width .15s linear}
 #bossCount{font-size:11px;color:#ccc;margin-top:4px}
@@ -540,13 +545,27 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 
 /* Hugo #121: SLIME-GENERAL-Karte darf den ONLINE-Button des ERDDRACHEN nicht blockieren —
    langer Text wird gekuerzt, Online-Buttons liegen oben (klickbar) */
-#lobby .generalCard .bossInfo p{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+#lobby .generalCard{padding:32px;gap:28px} /* Hugo #136: SLIME-GENERAL-Card größer */
+#lobby .generalCard .bossInfo h3{font-size:36px}
+#lobby .generalCard .bossInfo p{display:block;font-size:17px;-webkit-line-clamp:unset;overflow:visible} /* volle Beschreibung sichtbar */
 #lobby .generalCard{padding:12px}
 #lobby .onlineButton{position:relative;z-index:5}
 
-/* Hugo #135: Boss-Icons GROESSER + animiert (jeder wackelt/pulst leicht) */
-[class$="Preview"]{transform:scale(1.35);transform-origin:center;animation:bossBob 2.4s ease-in-out infinite}
-.bossCard:nth-of-type(odd) [class$="Preview"]{animation-delay:.4s}
-.bossCard:nth-of-type(3n) [class$="Preview"]{animation-delay:.9s;animation-duration:2.9s}
-@keyframes bossBob{0%,100%{transform:scale(1.35) translateY(0) rotate(-2deg)}50%{transform:scale(1.42) translateY(-6px) rotate(2deg)}}
-.bossCard:hover [class$="Preview"]{animation-duration:1.1s}
+/* Hugo #135/#136: Boss-Icons GROESSER + jede Figur ihre EIGENE Animation (wie im Spiel) */
+[class$="Preview"]{transform:scale(1.35);transform-origin:center}
+.slimePreview{animation:slimeSquish 1.8s ease-in-out infinite}
+.shadowPreview{animation:shadowFlicker 2.6s linear infinite}
+.dragonPreview{animation:dragonFlap 1.2s ease-in-out infinite}
+.gunballPreview{animation:gunSpin 2.2s linear infinite}
+.snakePreview{animation:snakeWiggle 1.6s ease-in-out infinite}
+.plantPreview{animation:plantSway 2.4s ease-in-out infinite}
+.earthPreview{animation:earthPulse 2s ease-in-out infinite}
+.generalPreview{animation:generalBounce 1.4s ease-in-out infinite}
+@keyframes slimeSquish{0%,100%{transform:scale(1.35) scaleY(1)}50%{transform:scale(1.35) scaleY(.9) scaleX(1.06)}}
+@keyframes shadowFlicker{0%,100%{transform:scale(1.35);opacity:1}50%{transform:scale(1.35);opacity:.55}}
+@keyframes dragonFlap{0%,100%{transform:scale(1.35) rotate(-3deg)}50%{transform:scale(1.35) rotate(3deg)}}
+@keyframes gunSpin{from{transform:scale(1.35) rotate(0)}to{transform:scale(1.35) rotate(360deg)}}
+@keyframes snakeWiggle{0%,100%{transform:scale(1.35) rotate(-6deg)}50%{transform:scale(1.35) rotate(6deg)}}
+@keyframes plantSway{0%,100%{transform:scale(1.35) rotate(-4deg)}50%{transform:scale(1.35) rotate(4deg)}}
+@keyframes earthPulse{0%,100%{transform:scale(1.35)}50%{transform:scale(1.45)}}
+@keyframes generalBounce{0%,100%{transform:scale(1.35) translateY(0)}50%{transform:scale(1.35) translateY(-8px)}}

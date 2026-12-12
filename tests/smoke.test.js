@@ -2199,7 +2199,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129|130|131|132|133|134|135)/.test(html), 'Build-Marker 70-135');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129|130|131|132|133|134|135|136)/.test(html), 'Build-Marker 70-136');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2234,7 +2234,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 135'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 136'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2481,7 +2481,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 8 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 8, '8 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 135'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 136'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3032,7 +3032,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 135'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 136'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3113,7 +3113,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 135'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 136'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3272,7 +3272,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 135'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 136'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -4726,7 +4726,7 @@ test('Hugo #120: (1) Healer-Companion greift Mini-Schlangen an (Snake-Haut aktiv
 test('LOBBY (Hugo #121): SLIME-GENERAL-Karte blockiert den ONLINE-Button des ERDDRACHEN nicht (Line-Clamp + z-index)', async () => {
   const { readFileSync } = await import('node:fs');
   const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
-  assert.ok(css.includes('#lobby .generalCard .bossInfo p{display:-webkit-box;-webkit-line-clamp:4'), 'General-Karten-Text wird auf 4 Zeilen gekuerzt');
+  assert.ok(css.includes('-webkit-line-clamp:unset'), 'General-Karten-Text voll sichtbar (Hugo #136: kein Line-Clamp mehr)');
   assert.ok(css.includes('#lobby .onlineButton{position:relative;z-index:5}'), 'ONLINE-Buttons liegen klickbar oben (z-index)');
 });
 
@@ -4951,11 +4951,46 @@ test('Hugo #135: General — Summon-Tier wählbar (Mega braucht alle 8 Slots), Z
   const rsrc = readFileSync(new URL('../js/replay.js', import.meta.url), 'utf8');
   assert.ok(rsrc.includes('initAudio()') && rsrc.includes('stream.addTrack(at)'), 'replayStart: Audio-Track fürs Video (mit initAudio-Fallback)');
   const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
-  assert.ok(css.includes('@keyframes bossBob') && css.includes('scale(1.35)'), 'Boss-Icons größer + animiert');
+  assert.ok(css.includes('@keyframes slimeSquish') && css.includes('scale(1.35)'), 'Boss-Icons größer + eigene Animationen (Hugo #136)');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const caps = [...html.matchAll(/<div class="bossInfo">([\s\S]*?)<\/div>/g)].flatMap(m => [...m[1].matchAll(/<p>([\s\S]*?)<\/p>/g)].map(x => x[1])).join(' ').match(/\b[A-ZÄÖÜ]{3,}[A-Za-zÄÖÜäöüß]*\b/g) || [];
   assert.ok(caps.every(c => ['BOSS', 'LEVEL', 'HP'].includes(c)), 'keine zufälligen GROSSBUCHSTABEN mehr in Beschreibungen: ' + caps.join(','));
   Object.assign(state, { gSlimes: saved.slimes, bosses: saved.bosses, infernoTowers: saved.towers, smallSnakes: saved.snakes, miniPlants: saved.plants, gSummonTier: saved.tier, gTargetType: saved.tt, hTargetType: saved.ht, selected: saved.sel, player: saved.player, projectiles: saved.proj, gFollow: saved.follow, gTarget: saved.target, peace: saved.peace });
+});
+
+test('Hugo #136: Schleime halten sich an Ziel-TYP (kein Fallback), Typ-Buttons nur fuer vorhandene Gegner, HUD-Tabellen kleiner, Boss-Cards groesser (GeneralCard volle Beschreibung, onlineEarth vor generalCard), Icons mit eigenen Animationen', async () => {
+  const G = await import(vv('../js/general.js'));
+  const saved = { slimes: state.gSlimes, bosses: state.bosses, towers: state.infernoTowers, snakes: state.smallSnakes, plants: state.miniPlants, tt: state.gTargetType, sel: state.selected, player: state.player, follow: state.gFollow, target: state.gTarget, peace: state.peace };
+  state.peace = true; state.selected = 'general'; state.gFollow = false; state.gTarget = null;
+  state.player = { x: 400, y: 400, r: 17, hp: 200, maxHp: 200, angle: 0 };
+  state.gSlimes = []; state.bosses = [{ id: 1, type: 'slime', x: 500, y: 400, r: 76, hp: 1600, maxHp: 1600, alive: true, attackCooldown: 9 }];
+  state.infernoTowers = []; state.smallSnakes = []; state.miniPlants = [];
+  G.setGTargetType('tower'); /* kein Turm da -> Schleim darf NICHT zum Slime laufen */
+  G.createGSlime(400, 420, 'sword', 1);
+  G.updateGSlimes(0.5);
+  assert.ok(Math.abs(state.gSlimes[0].x - 400) < 5, 'Ziel-Typ tower: Schleim bleibt stehen (Slime wird NICHT angegangen)');
+  G.setGTargetType('slime');
+  G.updateGSlimes(0.5);
+  assert.ok(state.gSlimes[0].x > 402, 'Ziel-Typ slime: Schleim geht zum Slime');
+  /* Koloss per Summon + Transform funktionieren */
+  state.gSlimes = []; G.setGSummonTier(2);
+  assert.ok(G.summonGSlime() && state.gSlimes[0].tier === 2, 'Koloss per Summon-Tier ok');
+  state.gSlimes = []; G.setGSummonTier(1);
+  G.createGSlime(400, 420, 'sword', 1); G.createGSlime(440, 420, 'spear', 1);
+  G.transformGSlime();
+  assert.equal(state.gSlimes.length, 1); assert.equal(state.gSlimes[0].tier, 2, 'Transform 2 Minions -> Koloss ok');
+  /* UI/CSS */
+  const { readFileSync } = await import('node:fs');
+  const uisrc = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
+  assert.ok(uisrc.includes("present.add(b.type)") && uisrc.includes("b.style.display = present.has(b.dataset.t)"), 'Ziel-Typ-Buttons nur fuer Gegner auf dem Feld');
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('.bossBarLabel{font-size:8px'), 'HUD-Tabelle (bossBars) kleiner');
+  assert.ok(css.includes('.bossInfo h3{font-size:30px'), 'Boss-Cards größer');
+  assert.ok(css.includes('-webkit-line-clamp:unset') && css.includes('#lobby .generalCard .bossInfo h3{font-size:36px'), 'GeneralCard: volle Beschreibung, extra groß');
+  assert.ok(css.includes('@keyframes slimeSquish') && css.includes('@keyframes dragonFlap') && css.includes('@keyframes gunSpin') && !css.includes('bossBob'), 'jede Icon eigene Animation (kein generisches Bob mehr)');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.indexOf('id="onlineEarth"') < html.indexOf('generalCard'), 'onlineEarth-Button steht VOR der generalCard (blockiert nicht)');
+  Object.assign(state, { gSlimes: saved.slimes, bosses: saved.bosses, infernoTowers: saved.towers, smallSnakes: saved.snakes, miniPlants: saved.plants, gTargetType: saved.tt, selected: saved.sel, player: saved.player, gFollow: saved.follow, gTarget: saved.target, peace: saved.peace });
 });
 
 test('jeder waehlbare Boss hat eine eigene Musik-Episode (Hugo #103: ERDDRACHE bekam Slime-Fallback)', async () => {

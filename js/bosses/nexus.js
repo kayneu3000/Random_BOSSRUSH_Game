@@ -6,10 +6,10 @@
    3. STRAHL: alle ~8s ein VORGEWARNTER rotierender Laser-Strahl (1s blinkende
       Warnlinie, dann 1,6s Schaden auf Kontakt, mit Hit-CD zum Entweichen)
    Spawn: Konsole "secret boss nexus" / "spawnboss nexus" (Superadmin). */
-import { state } from "../state.js?v=135";
-import { NEXUS_HP } from "../config.js?v=135";
-import { damagePlayer, duelTargetOf, particle } from "../entities.js?v=135";
-import { showGameMessage } from "../ui.js?v=135";
+import { state } from "../state.js?v=136";
+import { NEXUS_HP } from "../config.js?v=136";
+import { damagePlayer, duelTargetOf, particle } from "../entities.js?v=136";
+import { showGameMessage } from "../ui.js?v=136";
 
 export function createNexus(x, y) {
  state.bosses.push({
