@@ -2199,7 +2199,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129|130|131)/.test(html), 'Build-Marker 70-131');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129|130|131|132)/.test(html), 'Build-Marker 70-132');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2234,7 +2234,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 131'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 132'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2481,7 +2481,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 8 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 8, '8 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 131'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 132'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3032,7 +3032,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 131'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 132'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3113,7 +3113,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 131'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 132'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3272,7 +3272,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 131'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 132'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -4846,6 +4846,16 @@ test('Hugo #131: Shadow-Nahkampf auf Turm zerstoert ihn wirklich (damageTower �
   assert.equal(state.infernoTowers[0].hp, 0, 'Turm auf 0 HP');
   assert.equal(state.infernoTowers[0].destroyed, true, 'Turm ist WIRKLICH zerstoert (nicht unsterblich)');
   state.bosses = saved.bosses; state.infernoTowers = saved.towers; state.player = saved.player; state.shadowDiff = saved.diff; state.peace = saved.peace;
+});
+
+test('Hugo #132: damageBoss auf einen TURM delegiert an damageTower — Turm bei 0 HP ist IMMER destroyed (egal welcher Angreifer)', async () => {
+  const { damageBoss } = await import(vv('../js/entities.js'));
+  const saved = { towers: state.infernoTowers };
+  state.infernoTowers = [{ id: 0, kind: 'inferno', x: 100, y: 100, r: 35, hp: 10, maxHp: 75, destroyed: false, eyeOn: true }];
+  damageBoss(state.infernoTowers[0], 999, true); /* egal welcher Boss-Pfad — nie 0 HP ohne destroyed */
+  assert.equal(state.infernoTowers[0].hp, 0);
+  assert.equal(state.infernoTowers[0].destroyed, true, 'Turm wirklich zerstoert (damageBoss delegiert)');
+  state.infernoTowers = saved.towers;
 });
 
 test('jeder waehlbare Boss hat eine eigene Musik-Episode (Hugo #103: ERDDRACHE bekam Slime-Fallback)', async () => {

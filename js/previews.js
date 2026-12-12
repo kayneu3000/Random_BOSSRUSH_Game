@@ -1,6 +1,6 @@
-import { beginPreviewCtx, endPreviewCtx } from "./canvas.js?v=131";
-import { drawSnake, drawShadow, drawGunball, drawDragon, drawPlant, drawEarthDragon, drawSlimeGeneral } from "./render.js?v=131";
-import { state } from "./state.js?v=131";
+import { beginPreviewCtx, endPreviewCtx } from "./canvas.js?v=132";
+import { drawSnake, drawShadow, drawGunball, drawDragon, drawPlant, drawEarthDragon, drawSlimeGeneral } from "./render.js?v=132";
+import { state } from "./state.js?v=132";
 
 /* ECHTE BOSS-BILDER in der Lobby (Hugo-Wunsch): die Karten zeigen die
    Original-Texturen aus render.js auf Mini-Canvases statt CSS-Emojis. */

@@ -1,10 +1,10 @@
-import { state } from "./state.js?v=131";
-import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=131";
-import { damageGSlime, landGSlime } from "./general.js?v=131";
-import { damageSmallSnake } from "./bosses/snake.js?v=131";
-import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=131";
-import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=131";
-import { sfx } from "./audio.js?v=131";
+import { state } from "./state.js?v=132";
+import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=132";
+import { damageGSlime, landGSlime } from "./general.js?v=132";
+import { damageSmallSnake } from "./bosses/snake.js?v=132";
+import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=132";
+import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=132";
+import { sfx } from "./audio.js?v=132";
 
 export function updatePlayerProjectiles(dt){
  for(const p of state.projectiles){
