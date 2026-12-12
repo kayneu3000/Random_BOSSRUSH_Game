@@ -552,7 +552,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 #lobby .onlineButton{position:relative;z-index:5}
 
 /* Hugo #135/#136: Boss-Icons GROESSER + jede Figur ihre EIGENE Animation (wie im Spiel) */
-[class$="Preview"]{width:132px;height:118px;flex-shrink:0} /* Hugo #137: wirklich größer (Layout), nicht nur transform */
+[class$="Preview"]{zoom:1.45;flex-shrink:0} /* Hugo #138: wirklich groesser via zoom (Layout), Innen-Elemente heil */ /* Hugo #137: wirklich größer (Layout), nicht nur transform */
 .slimePreview{animation:slimeSquish 1.8s ease-in-out infinite}
 .shadowPreview{animation:shadowFlicker 2.6s linear infinite}
 .dragonPreview{animation:dragonFlap 1.2s ease-in-out infinite}
