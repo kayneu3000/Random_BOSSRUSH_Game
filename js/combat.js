@@ -1,15 +1,15 @@
-import { state } from "./state.js?v=126";
-import { classes, MAP } from "./config.js?v=126";
-import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=126";
-import { damageSmallSnake } from "./bosses/snake.js?v=126";
-import { damageMiniPlant } from "./bosses/plant.js?v=126";
-import { getInput } from "./input.js?v=126";
-import { showGameMessage } from "./ui.js?v=126";
-import { sfx } from "./audio.js?v=126";
-import { pointSegmentDistance, rayMapLength } from "./utils.js?v=126";
-import { morphAttack } from "./morph.js?v=126";
-import { flingGSlime } from "./general.js?v=126";
-import { sendFx } from "./net.js?v=126"; /* Hugo #119: eigene Angriffe an den Mitspieler melden */
+import { state } from "./state.js?v=127";
+import { classes, MAP } from "./config.js?v=127";
+import { damageBoss, damageTower, damagePlayer, particle } from "./entities.js?v=127";
+import { damageSmallSnake } from "./bosses/snake.js?v=127";
+import { damageMiniPlant } from "./bosses/plant.js?v=127";
+import { getInput } from "./input.js?v=127";
+import { showGameMessage } from "./ui.js?v=127";
+import { sfx } from "./audio.js?v=127";
+import { pointSegmentDistance, rayMapLength } from "./utils.js?v=127";
+import { morphAttack } from "./morph.js?v=127";
+import { flingGSlime } from "./general.js?v=127";
+import { sendFx } from "./net.js?v=127"; /* Hugo #119: eigene Angriffe an den Mitspieler melden */
 
 function pickRangedTarget(){
  let target=null,dist=Infinity,isSnakeFood=false,isMini=false;
