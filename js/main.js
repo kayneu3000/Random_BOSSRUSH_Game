@@ -1,38 +1,38 @@
 /* Hugo #139: Auswahl per Maus/Touch komplett unterbinden (Fallback fürs CSS) */
 document.onselectstart=()=>false;
-import { state, healerUpgraded } from "./state.js?v=139";
-import { MAP, classes, HEALER_UPGRADE_HP } from "./config.js?v=139";
-import { $ } from "./utils.js?v=139";
-import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=139";
-import { attachInput, getInput } from "./input.js?v=139";
-import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=139";
-import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=139";
-import { netTick } from "./net.js?v=139"; /* ONLINE CO-OP (Hugo #75) */
-import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=139"; /* KATASTROPHEN (Hugo #81) */
-import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=139"; /* SECRETS-PAKET 2 (Hugo #84) */
-import { updateNexus } from "./bosses/nexus.js?v=139"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
-import { createSlime, updateSlime } from "./bosses/slime.js?v=139";
-import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=139";
-import { createGunball, updateGunball } from "./bosses/gunball.js?v=139";
-import { createShadow, updateShadow } from "./bosses/shadow.js?v=139";
-import { createSnake, updateSnake } from "./bosses/snake.js?v=139";
-import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=139";
-import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=139";
-import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=139";
-import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=139";
-import { updateGSlimes, G_WEAPON_LABEL, setGWeapon } from "./general.js?v=139";
-import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=139";
-import { resizeCanvas, canvas } from "./canvas.js?v=139";
-import { draw } from "./render.js?v=139";
-import { initBossPreviews } from "./previews.js?v=139";
-import { initAudio } from "./audio.js?v=139";
-import { replayStart, replayWin, replayDiscard } from "./replay.js?v=139";
-import { stopParkour } from "./parkour.js?v=139";
-import { stopSnakeGame } from "./snakegame.js?v=139";
-import { updateMorph, morphAbility } from "./morph.js?v=139";
-import { showTutorialPause } from "./ui.js?v=139";
-import { attachConsole, spawnNextBossRush } from "./console.js?v=139";
-import { showErrBox } from "./ui.js?v=139";
+import { state, healerUpgraded } from "./state.js?v=140";
+import { MAP, classes, HEALER_UPGRADE_HP } from "./config.js?v=140";
+import { $ } from "./utils.js?v=140";
+import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=140";
+import { attachInput, getInput } from "./input.js?v=140";
+import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=140";
+import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=140";
+import { netTick } from "./net.js?v=140"; /* ONLINE CO-OP (Hugo #75) */
+import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=140"; /* KATASTROPHEN (Hugo #81) */
+import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=140"; /* SECRETS-PAKET 2 (Hugo #84) */
+import { updateNexus } from "./bosses/nexus.js?v=140"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
+import { createSlime, updateSlime } from "./bosses/slime.js?v=140";
+import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=140";
+import { createGunball, updateGunball } from "./bosses/gunball.js?v=140";
+import { createShadow, updateShadow } from "./bosses/shadow.js?v=140";
+import { createSnake, updateSnake } from "./bosses/snake.js?v=140";
+import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=140";
+import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=140";
+import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=140";
+import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=140";
+import { updateGSlimes, G_WEAPON_LABEL, setGWeapon } from "./general.js?v=140";
+import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=140";
+import { resizeCanvas, canvas } from "./canvas.js?v=140";
+import { draw } from "./render.js?v=140";
+import { initBossPreviews } from "./previews.js?v=140";
+import { initAudio } from "./audio.js?v=140";
+import { replayStart, replayWin, replayDiscard } from "./replay.js?v=140";
+import { stopParkour } from "./parkour.js?v=140";
+import { stopSnakeGame } from "./snakegame.js?v=140";
+import { updateMorph, morphAbility } from "./morph.js?v=140";
+import { showTutorialPause } from "./ui.js?v=140";
+import { attachConsole, spawnNextBossRush } from "./console.js?v=140";
+import { showErrBox } from "./ui.js?v=140";
 
 window.addEventListener('resize', resizeCanvas);
 window.addEventListener('orientationchange', () => { setTimeout(resizeCanvas, 120) });
@@ -281,9 +281,25 @@ function update(dt) {
   if (!s.keys.KeyK) s.morphAbilityHeld = false
  }
 
+ /* Hugo #140: ONLINE — beim CLIENT ist der Boss HOST-AUTORITÄR: keine lokale Boss-KI
+    (sonst laufen Timer/Phasen auf beiden Geräten auseinander -> totales Chaos, z. B.
+    Gunball bei einem verwundbar, beim anderen am Angreifen). Client bekommt Modus,
+    ALLE Timer und Projektile per Snapshot (net.js). */
+ const clientOnline = !!(s.online && s.online.active && s.online.role === 'client');
  for (const b of s.bosses) {
   if (!b.alive) continue;
   if (b.hidden) continue; /* DUNGEON (Hugo #84): Boss verschwunden, bis alle Raeume gesaeubert sind */
+  if (clientOnline) {
+   /* Hugo #140: Boss-Nahkampf-Schaden am Client anhand des gesyncten attackCooldown
+      (Boss-KI läuft ja nur auf dem Host — sonst gäbe es hier nie Nahkampf-Schaden) */
+   const p = s.player;
+   if (p && typeof b.attackCooldown === 'number') {
+    const near = Math.hypot(b.x - p.x, b.y - p.y) < b.r + p.r + 14;
+    if (near && (b._lastCd === undefined || b._lastCd > 0.05) && b.attackCooldown <= 0.05 && b.attackCooldown >= 0) damagePlayer(10);
+    b._lastCd = b.attackCooldown;
+   }
+   continue; /* Boss-KI nur auf dem Host */
+  }
   /* SAUGER-GRIFF (Hugo #47): frisch gegriffene Gegner sind kurz kampfunfaehig.
      HUGO-BUG #63: dabei wurde das GESAMTE Boss-Update uebersprungen — auch seine
      Angriffs-Cooldowns standen still ("der cooldown wird angehalten"). Jetzt
@@ -313,7 +329,7 @@ function update(dt) {
   if (b.type === 'slimeGeneral' || b.type === 'sgMinion' || b.type === 'sgBig' || b.type === 'sgHuge' || b.type === 'sgMega') { updateSlimeGeneral(b, bdt); continue }
   updateSlime(b, bdt)
  }
- updateSgFusion(dt); /* SLIME-GENERAL (Hugo #104): Ueberreste saugen sich an + fusionieren */
+ if (!clientOnline) updateSgFusion(dt); /* SLIME-GENERAL (Hugo #104): Ueberreste saugen sich an + fusionieren — nur Host */
  updateGSlimes(dt); /* GENERAL-Klasse (Hugo #107): eigene Schleime (Summon 10s, Angriffe) */
 
  if (s.friendlyFire || s.brutal) {
