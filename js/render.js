@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=150";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=150";
-import { ctx, canvas } from "./canvas.js?v=150";
-import { rayMapLength } from "./utils.js?v=150";
-import { headRadiusOf } from "./bosses/snake.js?v=150";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=150";
+import { state } from "./state.js?v=151";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=151";
+import { ctx, canvas } from "./canvas.js?v=151";
+import { rayMapLength } from "./utils.js?v=151";
+import { headRadiusOf } from "./bosses/snake.js?v=151";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=151";
 
 function drawBackground(){
  const s=state;
@@ -1662,9 +1662,7 @@ export function draw(){
   /* Hugo #142: hinten am Maul SPITZ (Ecke), vorne volle Breite — Dreieck statt Klotz */
   const beam=(hEnd,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(mouth,-hEnd*.3);ctx.lineTo(mouth+len*.45,hEnd);ctx.lineTo(mouth+len,hEnd);ctx.lineTo(mouth+len,-hEnd);ctx.lineTo(mouth+len*.45,-hEnd);ctx.closePath();ctx.fill()}; /* Hugo #146: hinten schnell breit */
   beam(54,'#9b0000');beam(34,'#ff2712');beam(18,'#ff8b28');beam(7,'#fff3a0');
-  /* Mündungsfeuer am Maul */
-  const mg=ctx.createRadialGradient(mouth,0,2,mouth,0,46);mg.addColorStop(0,'#fff6c0');mg.addColorStop(.4,'#ffb02e');mg.addColorStop(1,'rgba(255,60,0,0)');
-  ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mouth,0,46,0,Math.PI*2);ctx.fill();
+  /* Hugo #151: kein Mündungs-Leuchten mehr */
   ctx.restore()
  }
  const plantB=s.bosses.find(b=>b.type==='plant'&&b.alive);
@@ -1685,8 +1683,7 @@ export function draw(){
   const len=rayMapLength(plantB.x,plantB.y-30,plantB.beamAngle),mouth=52,pulse=1+Math.sin(s.elapsed*24)*.1;
   const beam=(hEnd,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(mouth,-hEnd*.3);ctx.lineTo(mouth+len*.45,hEnd);ctx.lineTo(mouth+len,hEnd);ctx.lineTo(mouth+len,-hEnd);ctx.lineTo(mouth+len*.45,-hEnd);ctx.closePath();ctx.fill()}; /* Hugo #146: hinten schnell breit, nicht zu duenn */
   beam(30*pulse,'#5a8c14');beam(18*pulse,'#9be15d');beam(9*pulse,'#c8f75a');beam(4*pulse,'#e7ffa8');
-  const mg=ctx.createRadialGradient(mouth,0,2,mouth,0,34);mg.addColorStop(0,'#f2ffd0');mg.addColorStop(.5,'#c8f75a');mg.addColorStop(1,'rgba(90,140,20,0)');
-  ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mouth,0,34,0,Math.PI*2);ctx.fill();
+  /* Hugo #151: kein Mündungs-Leuchten mehr */
   ctx.restore()
  }
  if(s.selected==='ember'&&s.emberBeamTimer>0){
@@ -1694,7 +1691,8 @@ export function draw(){
   ctx.shadowColor='#ff3c00';ctx.shadowBlur=45;
   const beam=(hEnd,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(mouth,-hEnd*.3);ctx.lineTo(mouth+len*.45,hEnd);ctx.lineTo(mouth+len,hEnd);ctx.lineTo(mouth+len,-hEnd);ctx.lineTo(mouth+len*.45,-hEnd);ctx.closePath();ctx.fill()}; /* Hugo #146: hinten schnell breit, nicht zu duenn */
   beam(36*pulse,'#8b1604');beam(25*pulse,'#ff3a0a');beam(15*pulse,'#ff9d20');beam(6*pulse,'#fff1a0');
-  const mg=ctx.createRadialGradient(mouth,0,2,mouth,0,30);mg.addColorStop(0,'#fff6c0');mg.addColorStop(1,'rgba(255,60,0,0)');ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mouth,0,30,0,Math.PI*2);ctx.fill();
+  /* Hugo #151: kein Mündungs-Leuchten mehr */
+
   ctx.restore();
   for(let i=0;i<18;i++){const d=Math.random()*Math.min(len,900),px=s.player.x+Math.cos(s.emberBeamAngle)*d,py=s.player.y+Math.sin(s.emberBeamAngle)*d,side=(Math.random()-.5)*48;ctx.save();ctx.translate(px-Math.sin(s.emberBeamAngle)*side,py+Math.cos(s.emberBeamAngle)*side);ctx.globalAlpha=.55+Math.random()*.4;ctx.fillStyle=Math.random()<.5?'#ffdf45':'#ff4b0a';ctx.beginPath();ctx.ellipse(0,0,4+Math.random()*5,10+Math.random()*12,Math.random()*Math.PI,0,Math.PI*2);ctx.fill();ctx.restore()}
  }

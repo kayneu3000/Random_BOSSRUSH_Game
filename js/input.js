@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=150";
-import { attack, dash } from "./combat.js?v=150";
-import { morphAbility } from "./morph.js?v=150";
-import { G_WEAPONS, setGWeapon, transformGSlime, healGSlimes, trySummonGSlime, pickGTarget, clearGTarget, pickGTargetAt, toggleGFollow, setGSummonTier, cycleGTargetType } from "./general.js?v=150";
-import { showGameMessage } from "./ui.js?v=150";
-import { $ } from "./utils.js?v=150";
+import { state } from "./state.js?v=151";
+import { attack, dash } from "./combat.js?v=151";
+import { morphAbility } from "./morph.js?v=151";
+import { G_WEAPONS, setGWeapon, transformGSlime, healGSlimes, trySummonGSlime, pickGTarget, clearGTarget, pickGTargetAt, toggleGFollow, setGSummonTier, cycleGTargetType } from "./general.js?v=151";
+import { showGameMessage } from "./ui.js?v=151";
+import { $ } from "./utils.js?v=151";
 
 export function getInput(){
  let x=state.stick.x,y=state.stick.y;

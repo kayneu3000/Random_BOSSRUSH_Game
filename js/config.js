@@ -57,7 +57,7 @@ export const NEXUS_HP=900;
    Stirbt -> teilt sich in 16 Minions (4x Armbrust, 4x Schwert, 4x Schild, 4x Speer).
    Jeder Tote hinterlaesst unzerstoerbare Ueberreste; je 2 Ueberreste fusionieren
    zur naechsten Stufe (Koloss -> Riese -> Mega -> der zerfliessende General). */
-export const SLIME_GENERAL_HP=1500;
+export const SLIME_GENERAL_HP=240; /* Hugo #151: General leichter */
 export const SG_FINAL_HP=200;   /* der wiedergeborene General zerfliesst von selbst */
 export const SG_MINION_HP=40;
 export const SG_MINION_R=16;

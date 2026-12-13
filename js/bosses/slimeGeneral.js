@@ -1,9 +1,9 @@
-import { state } from "../state.js?v=150";
-import { SLIME_GENERAL_HP, SG_FINAL_HP, SG_MINION_HP, SG_MINION_R, SG_BIG_HP, SG_BIG_R, SG_HUGE_HP, SG_HUGE_R, SG_MEGA_HP, SG_MEGA_R } from "../config.js?v=150";
-import { damagePlayer, particle, duelTargetOf } from "../entities.js?v=150";
-import { updateSlime } from "./slime.js?v=150";
-import { showGameMessage } from "../ui.js?v=150";
-import { sfx } from "../audio.js?v=150";
+import { state } from "../state.js?v=151";
+import { SLIME_GENERAL_HP, SG_FINAL_HP, SG_MINION_HP, SG_MINION_R, SG_BIG_HP, SG_BIG_R, SG_HUGE_HP, SG_HUGE_R, SG_MEGA_HP, SG_MEGA_R } from "../config.js?v=151";
+import { damagePlayer, particle, duelTargetOf } from "../entities.js?v=151";
+import { updateSlime } from "./slime.js?v=151";
+import { showGameMessage } from "../ui.js?v=151";
+import { sfx } from "../audio.js?v=151";
 
 /* SLIME-GENERAL (Hugo #104, Level 2 Boss #4): Wikinger-Schleim (Helm + Banner)
    auf verschneiter/dreckiger Map. Phase 1 = ganz normaler Slime (Tier 0).
@@ -172,7 +172,7 @@ export function updateSlimeGeneral(b, dt) {
    }
   } else if (b.weapon === 'sword') {
    chase(b, dt, 205);
-   if (d < b.r + T.r + 20 && b.attackCooldown <= 0) { damagePlayer(18); b.attackCooldown = 4; sfx('slash') }
+   if (d < b.r + T.r + 20 && b.attackCooldown <= 0) { damagePlayer(26); b.attackCooldown = 4; sfx('slash') }
   } else if (b.weapon === 'shield') {
    /* Schild blockt nur 2 Angriffe (blocksLeft), dann shieldDown=3s angreifbar,
       danach wieder 2 Blocks — Zaehler-Tick sitzt hier, Abzug in damageBoss */
@@ -187,7 +187,7 @@ export function updateSlimeGeneral(b, dt) {
     b.vx *= Math.pow(.38, dt); b.vy *= Math.pow(.38, dt);
     b.dash = Math.max(0, b.dash - dt);
     if (b.dash === 0) b.wait = 2;
-    if (d < b.r + T.r + 6 && b.attackCooldown <= 0) { damagePlayer(16); b.attackCooldown = 1; sfx('whip') }
+    if (d < b.r + T.r + 6 && b.attackCooldown <= 0) { damagePlayer(24); b.attackCooldown = 1; sfx('whip') }
    } else if (b.wait > 0) { b.wait = Math.max(0, b.wait - dt); b.vx = b.vy = 0 }
    else { const sp = 1050; b.vx = dx / d * sp; b.vy = dy / d * sp; b.dash = 1.25 }
   }
@@ -199,7 +199,7 @@ export function updateSlimeGeneral(b, dt) {
   if (b.weapon === 'hammer') {
    /* langsam, VIEL Nahkampf-Schaden, langer Cooldown */
    chase(b, dt, 92);
-   if (d < b.r + T.r + 30 && b.attackCooldown <= 0) { damagePlayer(45); b.attackCooldown = 4; state.screenShake = 12; sfx('bossHit') }
+   if (d < b.r + T.r + 30 && b.attackCooldown <= 0) { damagePlayer(65); b.attackCooldown = 4; state.screenShake = 12; sfx('bossHit') }
   } else {
    /* KANONE: haelt Abstand und schiesst KLEINERE auf dich (Schwert/Schild, machen Schaden beim Treffen) */
    const want = 360;
@@ -225,7 +225,7 @@ export function updateSlimeGeneral(b, dt) {
    if (!b.sprinting) { b.sprintT = (b.sprintT ?? 0) - dt; if (b.sprintT <= 0) { b.sprinting = true; b.sprintT = 1.6 } }
    else {
     b.sprintT -= dt; chase(b, dt, 430);
-    if (d < b.r + T.r + 8) { damagePlayer(28); sfx('bossHit') }
+    if (d < b.r + T.r + 8) { damagePlayer(40); sfx('bossHit') }
     if (b.sprintT <= 0) { b.sprinting = false; b.koT = 3; b.sprintT = 1.2; b.blocksLeft = 2; showGameMessage('KO! JETZT ANGREIFEN!', 1) }
    }
   } else {
@@ -235,7 +235,7 @@ export function updateSlimeGeneral(b, dt) {
     b.attackCooldown = 6;
     state.effects.push({ type: 'sgCrack', x: b.x + Math.cos(b.angle) * 90, y: b.y + Math.sin(b.angle) * 90, life: 1.3, r: 150 });
     state.screenShake = 14;
-    if (Math.hypot(state.player.x - (b.x + Math.cos(b.angle) * 90), state.player.y - (b.y + Math.sin(b.angle) * 90)) < 150 + state.player.r) damagePlayer(38);
+    if (Math.hypot(state.player.x - (b.x + Math.cos(b.angle) * 90), state.player.y - (b.y + Math.sin(b.angle) * 90)) < 150 + state.player.r) damagePlayer(55);
     sfx('burrow')
    }
   }
