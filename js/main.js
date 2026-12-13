@@ -1,38 +1,39 @@
 /* Hugo #139: Auswahl per Maus/Touch komplett unterbinden (Fallback fürs CSS) */
 document.onselectstart=()=>false;
-import { state, healerUpgraded } from "./state.js?v=142";
-import { MAP, classes, HEALER_UPGRADE_HP } from "./config.js?v=142";
-import { $ } from "./utils.js?v=142";
-import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=142";
-import { attachInput, getInput } from "./input.js?v=142";
-import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=142";
-import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=142";
-import { netTick } from "./net.js?v=142"; /* ONLINE CO-OP (Hugo #75) */
-import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=142"; /* KATASTROPHEN (Hugo #81) */
-import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=142"; /* SECRETS-PAKET 2 (Hugo #84) */
-import { updateNexus } from "./bosses/nexus.js?v=142"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
-import { createSlime, updateSlime } from "./bosses/slime.js?v=142";
-import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=142";
-import { createGunball, updateGunball } from "./bosses/gunball.js?v=142";
-import { createShadow, updateShadow } from "./bosses/shadow.js?v=142";
-import { createSnake, updateSnake } from "./bosses/snake.js?v=142";
-import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=142";
-import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=142";
-import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=142";
-import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=142";
-import { updateGSlimes, G_WEAPON_LABEL, setGWeapon } from "./general.js?v=142";
-import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=142";
-import { resizeCanvas, canvas } from "./canvas.js?v=142";
-import { draw } from "./render.js?v=142";
-import { initBossPreviews } from "./previews.js?v=142";
-import { initAudio } from "./audio.js?v=142";
-import { replayStart, replayWin, replayDiscard } from "./replay.js?v=142";
-import { stopParkour } from "./parkour.js?v=142";
-import { stopSnakeGame } from "./snakegame.js?v=142";
-import { updateMorph, morphAbility } from "./morph.js?v=142";
-import { showTutorialPause } from "./ui.js?v=142";
-import { attachConsole, spawnNextBossRush } from "./console.js?v=142";
-import { showErrBox } from "./ui.js?v=142";
+import { state, healerUpgraded } from "./state.js?v=143";
+import { MAP, classes, HEALER_UPGRADE_HP } from "./config.js?v=143";
+import { $ } from "./utils.js?v=143";
+import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=143";
+import { attachInput, getInput } from "./input.js?v=143";
+import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=143";
+import { autoUpdate, autoLog } from "./autopilot.js?v=143";
+import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=143";
+import { netTick } from "./net.js?v=143"; /* ONLINE CO-OP (Hugo #75) */
+import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=143"; /* KATASTROPHEN (Hugo #81) */
+import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=143"; /* SECRETS-PAKET 2 (Hugo #84) */
+import { updateNexus } from "./bosses/nexus.js?v=143"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
+import { createSlime, updateSlime } from "./bosses/slime.js?v=143";
+import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=143";
+import { createGunball, updateGunball } from "./bosses/gunball.js?v=143";
+import { createShadow, updateShadow } from "./bosses/shadow.js?v=143";
+import { createSnake, updateSnake } from "./bosses/snake.js?v=143";
+import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=143";
+import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=143";
+import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=143";
+import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=143";
+import { updateGSlimes, G_WEAPON_LABEL, setGWeapon } from "./general.js?v=143";
+import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=143";
+import { resizeCanvas, canvas } from "./canvas.js?v=143";
+import { draw } from "./render.js?v=143";
+import { initBossPreviews } from "./previews.js?v=143";
+import { initAudio } from "./audio.js?v=143";
+import { replayStart, replayWin, replayDiscard } from "./replay.js?v=143";
+import { stopParkour } from "./parkour.js?v=143";
+import { stopSnakeGame } from "./snakegame.js?v=143";
+import { updateMorph, morphAbility } from "./morph.js?v=143";
+import { showTutorialPause } from "./ui.js?v=143";
+import { attachConsole, spawnNextBossRush } from "./console.js?v=143";
+import { showErrBox } from "./ui.js?v=143";
 
 window.addEventListener('resize', resizeCanvas);
 window.addEventListener('orientationchange', () => { setTimeout(resizeCanvas, 120) });
@@ -248,6 +249,8 @@ function updateCamera() {
 function update(dt) {
  const s = state;
  if (s.paused || s.finished) return;
+ /* Hugo #143: AUTOPILOT — Bot setzt simulierte Tasten, bevor movePlayer/attack laufen */
+ if (s.autoOn && s.gameRunning) { if (!s.autoStartT) { s.autoStartT = s.elapsed; autoLog('AUTOPILOT GESTARTET: ' + (s.selectedBoss || 'kampf')) } autoUpdate(dt) }
  if (s.timeFreeze) {
   s.frozenT = Math.max(0, s.frozenT-dt);
   movePlayer(dt);

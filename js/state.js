@@ -4,6 +4,7 @@ export const state = {
  unlocks: { healer: false, ember: false, gunner: false, whip: false, sauger: false, rootbinder: false, general: false, snakeGame: false, parkour: false },
 
  shadowDiff: 'normal', /* Hugo #130: SCHATTEN-Schwierigkeit (easy/normal/hard) */
+ autoOn: false, autoLog: [], autoHitsTaken: 0, autoStartT: 0, autoTarget: null, /* Hugo #143: Autopilot */
  gSlimes: [], /* GENERAL-Klasse (Hugo #107/#109): eigene beschworene Schleime */
  gFlingWeapon: 'pistol', gSummonCd: 0, gHealCd: 0, gTarget: null, gFollow: false, /* Hugo #109/#114: angetippter Gegner (Q), F = Schleime kommen zu dir */
  gSummonTier: 1, gTargetType: 'all', hTargetType: 'all', /* Hugo #135: beschwoerbarer Schleim-Typ + Ziel-TYP (general + healer) */
