@@ -373,6 +373,11 @@ function drawEmberHand(px,py,ang){
  ctx.fillStyle='#ffce64';ctx.beginPath();ctx.arc(70,-3,2.3,0,Math.PI*2);ctx.arc(70,3,2.3,0,Math.PI*2);ctx.fill();
  ctx.shadowColor='#fff02b';ctx.shadowBlur=13;ctx.fillStyle='#fff34a';ctx.beginPath();ctx.ellipse(47,-12,5,3,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
  ctx.fillStyle='#270905';ctx.beginPath();ctx.arc(48,-12,1.5,0,Math.PI*2);ctx.fill();
+ /* SCHUPPEN + NASENLOECHER + BRAUE: mehr Drachen-Textur am Kopf */
+ ctx.fillStyle='#c23a12';ctx.strokeStyle='#7c1a08';ctx.lineWidth=1.2;
+ for(let row=0;row<3;row++)for(let i=0;i<4;i++){const sx=27+i*11+(row%2)*5,sy=-6+row*8;ctx.beginPath();ctx.arc(sx,sy,4.5,Math.PI,0);ctx.fill();ctx.stroke()}
+ ctx.fillStyle='#2a0703';ctx.beginPath();ctx.arc(75,-2.5,1.5,0,Math.PI*2);ctx.arc(75,2.5,1.5,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#8f2410';ctx.beginPath();ctx.moveTo(40,-17);ctx.quadraticCurveTo(48,-21,56,-17);ctx.lineTo(54,-13);ctx.quadraticCurveTo(47,-16,41,-13);ctx.closePath();ctx.fill();
  ctx.fillStyle='#e5c49b';ctx.strokeStyle='#71321b';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(35,-18);ctx.lineTo(27,-35);ctx.lineTo(44,-22);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(52,-17);ctx.lineTo(61,-33);ctx.lineTo(59,-14);ctx.closePath();ctx.fill();ctx.stroke();
  ctx.fillStyle='#ffe9b8';for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(53+i*5,5);ctx.lineTo(55+i*5,11);ctx.lineTo(57+i*5,5);ctx.fill()}
  for(let i=0;i<6;i++){const fx=24+Math.random()*35,fy=(Math.random()-.5)*28;ctx.fillStyle=i%2?'#ff4a0b':'#ffd84b';ctx.globalAlpha=.65+Math.random()*.35;ctx.beginPath();ctx.ellipse(fx,fy,3+Math.random()*3,6+Math.random()*7,Math.random()-.5,0,Math.PI*2);ctx.fill()}
@@ -387,7 +392,9 @@ export function drawDragon(b){
  /* DRACHEN-RICHTUNGS-ANSICHT (Hugo #58): Gesichtsteile (Maul, Zaehne, Auge)
     nur wenn er zur Kamera BLICKT — sonst sieht man den Hinterkopf */
  const dragonFace=Math.max(0,facingViewOf(b.angle));
- ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.angle);ctx.translate(0,Math.sin(b.wobble)*5);
+ ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.angle);
+ if(Math.cos(b.angle)<0)ctx.scale(1,-1); /* nach links: gespiegelt statt kopfueber */
+ ctx.translate(0,Math.sin(b.wobble)*5);
  if(!exhausted){
   const aura=ctx.createRadialGradient(0,0,r*.3,0,0,r*2.1);
   aura.addColorStop(0,'rgba(255,90,20,'+(charging?.42:.2)+')');
@@ -450,6 +457,21 @@ export function drawDragon(b){
   if(row>0){ctx.save();ctx.strokeStyle='#ff9b3a';ctx.shadowColor='#ff7a1e';ctx.shadowBlur=8;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-r*.3,by-r*.03);ctx.quadraticCurveTo(0,by+r*.02,r*.3,by-r*.03);ctx.stroke();ctx.restore()}
   ctx.fillStyle=row%2?'#f2a057':'#e07f3e';ctx.strokeStyle='#7c1a12';ctx.lineWidth=1.4;
   ctx.beginPath();ctx.ellipse(r*.02,by,r*.42,r*.1,0,0,Math.PI*2);ctx.fill();ctx.stroke()
+ }
+ /* SCHUPPEN-MUSTER: Halbkreis-Schuppen ueber dem Bauch — echiger Drachenpanzer */
+ for(let row=0;row<3;row++)for(let i=0;i<5;i++){
+  const sx=-r*.44+i*r*.22+(row%2)*r*.11, sy=-r*.3+row*r*.18;
+  ctx.fillStyle=row%2?'#d94f28':'#e8622f';ctx.strokeStyle='#7c1a12';ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.arc(sx,sy,r*.08,Math.PI,0);ctx.fill();ctx.stroke()
+ }
+ /* HINTERBEINE: zweites, kleineres Beinpaar weiter hinten */
+ for(const side of [-1,1]){
+  ctx.save();ctx.translate(-r*.58,side*r*.33);
+  ctx.fillStyle='#6e1310';ctx.strokeStyle='#ff5b35';ctx.lineWidth=1.8;
+  ctx.beginPath();ctx.ellipse(0,0,r*.13,r*.16,side*.25,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#f1b37b';
+  for(let claw=0;claw<3;claw++){const cx=r*.08,cy=side*(-r*.06+claw*r*.07);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*.11,cy+side*r*.03);ctx.lineTo(cx+r*.05,cy+side*r*.06);ctx.closePath();ctx.fill()}
+  ctx.restore()
  }
  for(const side of [-1,1]){
   ctx.save();ctx.translate(-r*.2,side*r*.4);
@@ -1015,7 +1037,12 @@ function drawWeapon(px,py,ang,cls,atkT=0){
   ctx.beginPath();ctx.roundRect(12,-8,42,16,4);ctx.fill();ctx.stroke();
   ctx.fillStyle='#9994aa';ctx.fillRect(43,-5,19,10);
   ctx.fillStyle='#51406f';ctx.fillRect(20,7,12,15);
-  ctx.fillStyle='#c9aaff';ctx.fillRect(51,-4,8,8)
+  ctx.fillStyle='#c9aaff';ctx.fillRect(51,-4,8,8);
+  /* LILA HAND (Gunner-Klassenfarbe): umschliesst den Griff — man sieht, WER schiesst */
+  ctx.fillStyle='#b58aff';ctx.strokeStyle='#7a5cd6';ctx.lineWidth=2;
+  ctx.beginPath();ctx.roundRect(16,3,17,19,6);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#d7c4ff';ctx.beginPath();ctx.arc(24,4.5,3.4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#9a7fe0';ctx.fillRect(19,10,12,3);ctx.fillRect(19,15,12,3)
  }else if(cls==='archer'){
   ctx.save();ctx.rotate(-swing*.25);ctx.strokeStyle='#7c431d';ctx.lineWidth=7;ctx.beginPath();ctx.arc(23,0,25,-1.42,1.42);ctx.stroke();ctx.strokeStyle='#d99a4c';ctx.lineWidth=3;ctx.beginPath();ctx.arc(23,0,22,-1.42,1.42);ctx.stroke();ctx.strokeStyle='#ffe8c7';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(29,-24);ctx.lineTo(29,24);ctx.stroke();ctx.fillStyle='#e5b66b';ctx.fillRect(18,-5,10,10);ctx.restore()
  }else if(cls==='tank'){
