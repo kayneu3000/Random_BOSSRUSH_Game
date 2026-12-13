@@ -1,14 +1,14 @@
-import { state, healerUpgraded } from "./state.js?v=152";
-import { createSlime } from "./bosses/slime.js?v=152";
-import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=152";
+import { state, healerUpgraded } from "./state.js?v=151";
+import { createSlime } from "./bosses/slime.js?v=151";
+import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=151";
 const SG_TIERS_OF = { sgMinion: 1, sgBig: 2, sgHuge: 3, sgMega: 4 };
-import { exhaustDragon } from "./bosses/dragon.js?v=152";
-import { exhaustShadow } from "./bosses/shadow.js?v=152";
-import { endGame, showGameMessage } from "./ui.js?v=152";
-import { $ } from "./utils.js?v=152";
-import { netClientDamage } from "./net.js?v=152";
-import { damageSmallSnake } from "./bosses/snake.js?v=152";
-import { damageMiniPlant } from "./bosses/plant.js?v=152"; /* Hugo #120: Healer-Companions greifen Mini-Schlangen/Mini-Pflanzen an */
+import { exhaustDragon } from "./bosses/dragon.js?v=151";
+import { exhaustShadow } from "./bosses/shadow.js?v=151";
+import { endGame, showGameMessage, onPlayerDead } from "./ui.js?v=151";
+import { $ } from "./utils.js?v=151";
+import { netClientDamage } from "./net.js?v=151";
+import { damageSmallSnake } from "./bosses/snake.js?v=151";
+import { damageMiniPlant } from "./bosses/plant.js?v=151"; /* Hugo #120: Healer-Companions greifen Mini-Schlangen/Mini-Pflanzen an */
 
 export function createHealerSlimes(){
  /* HEALER-UPGRADE (Hugo #107/#109): nach SLIME-GENERAL-Sieg 4 statt 2 Schleime (auch ueber alten beaten-Save) */
@@ -88,7 +88,7 @@ export function particle(x,y,color,size){
  state.particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.4+Math.random()*.6,max:.8,color,size})
 }
 
-import { sfx } from "./audio.js?v=152";
+import { sfx } from "./audio.js?v=151";
 
 export function damageBoss(b,amount,ignoreGuard){
  /* Hugo #132: Tuerme duerfen NIEMALS ueber damageBoss laufen — sonst 0 HP aber nie
@@ -102,6 +102,8 @@ export function damageBoss(b,amount,ignoreGuard){
  /* EARTH DRAGON (Hugo #70): solange seine 4 Tuerme stehen, nimmt er GAR NICHTS —
    auch nicht durch friendly fire (hartes Guard VOR ignoreGuard). */
  if(b.type==='earthDragon'&&!b.earthVulnerable)return;
+ /* TANK BROTHERS: anfangs UNVERWUNDBAR — erst nach der Kombi (7s Waffen im Boden) treffbar */
+ if((b.type==='tankAxe'||b.type==='tankHammer')&&b.invulnerable)return;
  /* SLIME-GENERAL (Hugo #104): SCHILDE blocken nur 2 ANGRIFFE (blocksLeft), dann
     sind sie kurz ANGRIFFBAR (Schild-Minion: shieldDown=3s; Stachelschild-Riese:
     nach 2 Blocks im Sprint prallt nichts mehr ab) — danach wieder 2 Blocks. */
@@ -176,7 +178,7 @@ export function damagePlayer(amount){
  sfx('playerHit');
  state.player.hp-=amount;state.invuln=.65;state.screenShake=9;
  for(let i=0;i<12;i++)particle(state.player.x,state.player.y,'#ff725f',4);
- if(state.player.hp<=0){state.player.hp=0;endGame(false)}
+ if(state.player.hp<=0){state.player.hp=0;onPlayerDead()}
 }
 
 export function updateVisualEffects(dt){

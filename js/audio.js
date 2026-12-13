@@ -153,6 +153,11 @@ export const THEMES = {
               tiefes A1, treibender Kriegs-Trommel-Groove + doppelter Square-Horn-Lead */
            bpm: 122, root: 55.0, kick: [1,0,0,1, 0,0,1,0, 1,0,0,1, 0,1,1,0], hat: [0,1,0,1, 0,1,1,0, 0,1,0,1, 1,0,1,1],
            bass: [0,0,0,-2, 0,0,-2,0, -3,0,-3,-5, -7,-5,-2,0], mel: [12,15,12,10, 12,19,15,12, 10,12,15,19, 22,19,15,12],
+           bassWave: 'sawtooth', melWave: 'square', melDouble: true },
+ tankBrothers: { /* TANK BROTHERS (finaler Lv2-Boss): schwere Kriegs-Maschine — 100 BPM,
+              E1 (41 Hz), donnernder Kick auf jedem Schlag, tiefes Saw-Bass-Riff, düsterer Brass-Lead */
+           bpm: 100, root: 41.2, kick: [1,0,0,0, 1,0,0,1, 0,0,1,0, 1,0,0,0], hat: [0,1,0,1, 0,1,0,1, 0,1,1,0, 1,0,0,1],
+           bass: [0,-1,0,0, -2,0,-1,0, 0,-1,0,-3, -5,0,-3,-2], mel: [12,OFF,12,15, OFF,12,OFF,10, 12,OFF,15,12, 19,OFF,15,12],
            bassWave: 'sawtooth', melWave: 'square', melDouble: true }
 };
 
