@@ -102,6 +102,8 @@ export function damageBoss(b,amount,ignoreGuard){
  /* EARTH DRAGON (Hugo #70): solange seine 4 Tuerme stehen, nimmt er GAR NICHTS —
    auch nicht durch friendly fire (hartes Guard VOR ignoreGuard). */
  if(b.type==='earthDragon'&&!b.earthVulnerable)return;
+ /* TANK BROTHERS: anfangs UNVERWUNDBAR — erst nach der Kombi (7s Waffen im Boden) treffbar */
+ if((b.type==='tankAxe'||b.type==='tankHammer')&&b.invulnerable)return;
  /* SLIME-GENERAL (Hugo #104): SCHILDE blocken nur 2 ANGRIFFE (blocksLeft), dann
     sind sie kurz ANGRIFFBAR (Schild-Minion: shieldDown=3s; Stachelschild-Riese:
     nach 2 Blocks im Sprint prallt nichts mehr ab) — danach wieder 2 Blocks. */
