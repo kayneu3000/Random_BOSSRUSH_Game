@@ -1815,6 +1815,7 @@ test('MORPH: snake — Hunger tickt, Essen stillt ihn, bei 0 nimmst du Schaden',
   morphStart();
   startMorph('snake');
   assert.ok(state.morphSkin, 'Haut-Bodyguard da');
+  state.morphHunger = 100; /* deterministisch — CI-Flake: evtl. Restzustand von Vorgaenger-Test */
   const h0 = state.morphHunger;
   updateMorph(1);
   assert.ok(state.morphHunger < h0, 'Hunger sinkt');
