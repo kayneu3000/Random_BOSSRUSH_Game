@@ -365,6 +365,7 @@ export function drawShadow(b){
 /* Drachenkopf als Ember-Hand */
 function drawEmberHand(px,py,ang){
  ctx.save();ctx.translate(px,py);ctx.rotate(ang);
+ if(Math.cos(ang)<0)ctx.scale(1,-1);
  ctx.fillStyle='#4a1a0b';ctx.strokeStyle='#ff7c2c';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(11,-9,28,18,6);ctx.fill();ctx.stroke();
  const head=ctx.createLinearGradient(25,-24,66,24);head.addColorStop(0,'#ffb34c');head.addColorStop(.35,'#f05a1b');head.addColorStop(.7,'#a52610');head.addColorStop(1,'#4a0d08');
  ctx.fillStyle=head;ctx.strokeStyle='#ff8b35';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(20,-16);ctx.lineTo(42,-24);ctx.lineTo(55,-17);ctx.lineTo(70,-9);ctx.lineTo(77,0);ctx.lineTo(70,9);ctx.lineTo(55,17);ctx.lineTo(42,24);ctx.lineTo(20,16);ctx.closePath();ctx.fill();ctx.stroke();
@@ -1007,6 +1008,7 @@ function drawWeapon(px,py,ang,cls,atkT=0){
  const s=state;
  if(cls==='ember'){drawEmberHand(px,py,ang);return}
  ctx.save();ctx.translate(px,py);ctx.rotate(ang);
+ if(Math.cos(ang)<0)ctx.scale(1,-1);
  const swing=atkT>0?Math.sin((atkT/classes[cls].cool)*Math.PI)*.8:0;
  if(cls==='gunner'){
   ctx.fillStyle='#282536';ctx.strokeStyle='#d7c4ff';ctx.lineWidth=2;
@@ -1129,8 +1131,10 @@ function drawPeerPlayer(){
  const ang=Number.isFinite(pr.fa)?pr.fa:0; /* Blickrichtung des Mitspielers */
  /* ONLINE-LOOK #88: DIESELBE KLASSENFIGUR wie im Solo + KLASSENWAFFE —
    kein farbiger Klecks mehr. Lauf-Bob walkt mit (pr.wt aus netTick). */
+ const peerUp=facingViewOf(ang)<-.35;
+ if(peerUp)drawWeapon(pr.sx,pr.sy,ang,cls,0);
  drawPlayerFigure(pr.sx,pr.sy,ang,!!pr.mv,pr.wt||0,cls,false);
- drawWeapon(pr.sx,pr.sy,ang,cls,0);
+ if(!peerUp)drawWeapon(pr.sx,pr.sy,ang,cls,0);
  /* Label: Name + Klassenname des Mitspielers */
  const label=(pr.n||'MITSPIELER').toUpperCase()+' \u00b7 '+cls.toUpperCase();
  ctx.save();
@@ -1176,8 +1180,10 @@ function drawPlayer(){
   return
  }
  ctx.restore();
+ const aimUp=facingViewOf(ang)<-.35;
+ if(aimUp)drawWeapon(p.x,p.y,ang,s.selected,s.attackTimer);
  drawPlayerFigure(p.x,p.y,ang,!!p.moving,p.walkT||0,s.selected,flicker);
- drawWeapon(p.x,p.y,ang,s.selected,s.attackTimer)
+ if(!aimUp)drawWeapon(p.x,p.y,ang,s.selected,s.attackTimer)
 }
 
 /* GEMEINSAME KLASSENFIGUR (Hugo #88): EIN Zeichner fuer den eigenen Spieler
