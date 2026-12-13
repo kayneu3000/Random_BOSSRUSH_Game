@@ -2,12 +2,20 @@ export const MAP = { w: 2300, h: 1650 };
 
 export const ADMIN_UNLOCK_CODE = 'GH0163XYZ';
 
-/* Versions-Spitzname fürs Lobby-Build-Label (unten bei "level 2") — VOLL
-   AUTOMATISCH aus der Versionsnummer abgeleitet, damit jedes Update (bump.mjs)
-   sofort Version + Spitznamen zeigt, ohne dass jemand eine Map pflegen muss. */
+/* Versions-Spitzname fürs Lobby-Build-Label (unten bei "level 2").
+   Pro Release trägt man hier EIN kurzes Theme-Wort ein, das zum Update passt
+   (z.B. '152': 'SNAKE-FASTER' wenn die Schlange schneller wird) — die Versions-
+   nummer wird automatisch angehängt: SNAKE-FASTER-152. Ohne Eintrag faellt der
+   Name automatisch auf eine generierte Kombination zurueck, damit die Version
+   NIE händisch gepflegt werden muss. */
+export const VERSION_NICKNAMES = {
+ '152': 'POLISH-A-F',
+};
 const NICK_A = ['SWIFT','BLAZING','COSMIC','MIGHTY','SILENT','GOLDEN','TURBO','MYSTIC','IRON','NEON'];
 const NICK_B = ['DRAGON','SLIME','COMET','FALCON','TITAN','PIXEL','NOVA','WOLF','STAR','GHOST'];
 export function versionNickname(v){
+ const curated = VERSION_NICKNAMES[String(v)];
+ if (curated) return curated + '-' + v;
  const n = parseInt(v, 10);
  if (!Number.isFinite(n)) return 'GEN-' + v;
  return NICK_A[n % NICK_A.length] + '-' + NICK_B[Math.floor(n / NICK_A.length) % NICK_B.length] + '-' + n
