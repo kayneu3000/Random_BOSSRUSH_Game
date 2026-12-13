@@ -1,14 +1,14 @@
-import { state, healerUpgraded } from "./state.js?v=142";
-import { createSlime } from "./bosses/slime.js?v=142";
-import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=142";
+import { state, healerUpgraded } from "./state.js?v=146";
+import { createSlime } from "./bosses/slime.js?v=146";
+import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=146";
 const SG_TIERS_OF = { sgMinion: 1, sgBig: 2, sgHuge: 3, sgMega: 4 };
-import { exhaustDragon } from "./bosses/dragon.js?v=142";
-import { exhaustShadow } from "./bosses/shadow.js?v=142";
-import { endGame, showGameMessage } from "./ui.js?v=142";
-import { $ } from "./utils.js?v=142";
-import { netClientDamage } from "./net.js?v=142";
-import { damageSmallSnake } from "./bosses/snake.js?v=142";
-import { damageMiniPlant } from "./bosses/plant.js?v=142"; /* Hugo #120: Healer-Companions greifen Mini-Schlangen/Mini-Pflanzen an */
+import { exhaustDragon } from "./bosses/dragon.js?v=146";
+import { exhaustShadow } from "./bosses/shadow.js?v=146";
+import { endGame, showGameMessage } from "./ui.js?v=146";
+import { $ } from "./utils.js?v=146";
+import { netClientDamage } from "./net.js?v=146";
+import { damageSmallSnake } from "./bosses/snake.js?v=146";
+import { damageMiniPlant } from "./bosses/plant.js?v=146"; /* Hugo #120: Healer-Companions greifen Mini-Schlangen/Mini-Pflanzen an */
 
 export function createHealerSlimes(){
  /* HEALER-UPGRADE (Hugo #107/#109): nach SLIME-GENERAL-Sieg 4 statt 2 Schleime (auch ueber alten beaten-Save) */
@@ -88,7 +88,7 @@ export function particle(x,y,color,size){
  state.particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.4+Math.random()*.6,max:.8,color,size})
 }
 
-import { sfx } from "./audio.js?v=142";
+import { sfx } from "./audio.js?v=146";
 
 export function damageBoss(b,amount,ignoreGuard){
  /* Hugo #132: Tuerme duerfen NIEMALS ueber damageBoss laufen — sonst 0 HP aber nie
