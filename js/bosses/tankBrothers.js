@@ -1,8 +1,8 @@
-import { state } from "../state.js?v=151";
-import { TANK_BROTHER_HP, TANK_VULN_TIME, TANK_DMG } from "../config.js?v=151";
-import { damagePlayer, particle } from "../entities.js?v=151";
-import { showGameMessage } from "../ui.js?v=151";
-import { sfx } from "../audio.js?v=151";
+import { state } from "../state.js?v=152";
+import { TANK_BROTHER_HP, TANK_VULN_TIME, TANK_DMG } from "../config.js?v=152";
+import { damagePlayer, particle } from "../entities.js?v=152";
+import { showGameMessage } from "../ui.js?v=152";
+import { sfx } from "../audio.js?v=152";
 
 /* TANK BROTHERS — finaler Level-2-Boss im Thronsaal.
    Zwei vollgepanzerte, grosse, langsame Waerchter vor dem leeren Thron.
