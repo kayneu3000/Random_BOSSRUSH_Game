@@ -2244,7 +2244,7 @@ test('BUILD-LABEL: Lobby zeigt unten bei level 2 dynamisch die echte Version + S
   const ui = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
   assert.ok(ui.includes("$('buildLabel')") && ui.includes('versionNickname') && ui.includes('[?&]v='), 'Label wird zur Laufzeit aus dem ?v= des main.js-Tags + Spitznamen gesetzt');
   const cfg = readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
-  assert.ok(cfg.includes('VERSION_NICKNAMES') && cfg.includes('export function versionNickname'), 'Spitznamen-Map + Helper in config.js');
+  assert.ok(cfg.includes('export function versionNickname') && !cfg.includes('VERSION_NICKNAMES'), 'Spitzname wird automatisch aus der Version generiert (keine Map zu pflegen)');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {

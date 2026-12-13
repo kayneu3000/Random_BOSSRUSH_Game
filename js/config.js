@@ -2,13 +2,16 @@ export const MAP = { w: 2300, h: 1650 };
 
 export const ADMIN_UNLOCK_CODE = 'GH0163XYZ';
 
-/* Versions-Spitznamen fürs Lobby-Build-Label (unten bei "level 2").
-   Neueste zuerst; unbekannte Version faellt auf GEN-<v> zurueck. */
-export const VERSION_NICKNAMES = {
- '152': 'GEN-241',
- '151': 'GEN-240',
-};
-export function versionNickname(v){ return VERSION_NICKNAMES[String(v)] || ('GEN-' + v) }
+/* Versions-Spitzname fürs Lobby-Build-Label (unten bei "level 2") — VOLL
+   AUTOMATISCH aus der Versionsnummer abgeleitet, damit jedes Update (bump.mjs)
+   sofort Version + Spitznamen zeigt, ohne dass jemand eine Map pflegen muss. */
+const NICK_A = ['SWIFT','BLAZING','COSMIC','MIGHTY','SILENT','GOLDEN','TURBO','MYSTIC','IRON','NEON'];
+const NICK_B = ['DRAGON','SLIME','COMET','FALCON','TITAN','PIXEL','NOVA','WOLF','STAR','GHOST'];
+export function versionNickname(v){
+ const n = parseInt(v, 10);
+ if (!Number.isFinite(n)) return 'GEN-' + v;
+ return NICK_A[n % NICK_A.length] + '-' + NICK_B[Math.floor(n / NICK_A.length) % NICK_B.length] + '-' + n
+}
 
 export const classes = {
  archer:{name:'BOGENSCHÜTZE',hp:100,damage:25,cool:2,range:510,speed:245,icon:'🏹'},
