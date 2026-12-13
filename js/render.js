@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=147";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=147";
-import { ctx, canvas } from "./canvas.js?v=147";
-import { rayMapLength } from "./utils.js?v=147";
-import { headRadiusOf } from "./bosses/snake.js?v=147";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=147";
+import { state } from "./state.js?v=148";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=148";
+import { ctx, canvas } from "./canvas.js?v=148";
+import { rayMapLength } from "./utils.js?v=148";
+import { headRadiusOf } from "./bosses/snake.js?v=148";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=148";
 
 function drawBackground(){
  const s=state;
@@ -1754,26 +1754,34 @@ export function draw(){
    g.addColorStop(0,'#fffbe0');g.addColorStop(.35,'#ffd23e');g.addColorStop(.7,'#ff7b00');g.addColorStop(1,'#c22e00');
    ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.r*fl,0,Math.PI*2);ctx.fill();
    ctx.shadowBlur=0;ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(p.x-p.r*.25,p.y-p.r*.25,p.r*.35*fl,0,Math.PI*2);ctx.fill();
-   /* Hugo #147: STREIFEN-Fächer hinten — laufen zu einer SPITZE in der Mitte zusammen,
-      mittlerer Streifen am längsten, animiert (Flackern) + Funken-Partikel */
+   /* Hugo #148: VIELE leuchtende STREIFEN entlang des ganzen Schweifs — alle zeigen zu einem
+      PUNKT hinten (Konvergenzpunkt), animiert (Flackern) + Funken */
    const sp=Math.hypot(p.vx||0,p.vy||0)||1, ux=(p.vx||0)/sp, uy=(p.vy||0)/sp;
-   const t=s.elapsed||0, cols=['#ff2200','#ff4b0a','#ff9d20','#ffd23e','#fff3b0','#ffd23e','#ff9d20','#ff4b0a','#ff2200'];
-   for(let i=0;i<9;i++){ /* 9 Streifen im Faecher */
-    const off=(i-4)/4, ang=Math.atan2(-uy,ux)+off*.55; /* Faecher um die Rueckwaerts-Achse */
-    const lenMax=p.r*(3.6-Math.abs(off)*2.6); /* Mitte am laengsten */
-    const flick=1+Math.sin(t*34+i*1.7)*.22; /* animiert */
-    const L=lenMax*flick, back=p.r*.9;
-    ctx.strokeStyle=cols[i];ctx.globalAlpha=.9-Math.abs(off)*.55;ctx.lineWidth=3.4-Math.abs(off)*1.8;
-    ctx.beginPath();
-    ctx.moveTo(p.x-ux*back-uy*off*6, p.y-uy*back+ux*off*6);
-    ctx.lineTo(p.x+Math.cos(ang)*L-ux*back, p.y+Math.sin(ang)*L-uy*back);
-    ctx.stroke();
+   const t=s.elapsed||0;
+   const fx=p.x-ux*p.r*7.5, fy=p.y-uy*p.r*7.5; /* Konvergenzpunkt hinten */
+   ctx.shadowColor='#ff7b00';ctx.shadowBlur=12;
+   const cols=['#ff2200','#ff4b0a','#ff9d20','#ffd23e','#fff3b0'];
+   for(let i=0;i<18;i++){ /* 18 Streifen verteilt entlang des Schweifs */
+    const k=i/17, back=p.r*(0.8+k*6.2); /* von Ball bis weit hinten */
+    const side=(i%2?1:-1)*(2+((i*37)%14)); /* seitlicher Versatz */
+    const sx=p.x-ux*back-uy*side, sy=p.y-uy*back+ux*side;
+    const flick=1+Math.sin(t*30+i*2.3)*.3; /* animiert */
+    const len=p.r*(0.8+k*1.6)*flick;
+    const a=Math.atan2(fy-sy,fx-sx); /* Richtung zum Punkt hinten */
+    ctx.strokeStyle=cols[i%cols.length];
+    ctx.globalAlpha=.95-k*.45;ctx.lineWidth=3.2-k*1.2;
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+Math.cos(a)*len, sy+Math.sin(a)*len);ctx.stroke();
    }
+   ctx.shadowBlur=0;ctx.globalAlpha=1;
+   /* Konvergenzpunkt hinten leuchtet auf */
+   const pg=ctx.createRadialGradient(fx,fy,1,fx,fy,p.r*1.2);
+   pg.addColorStop(0,'#fff3b0');pg.addColorStop(.5,'#ff9d20');pg.addColorStop(1,'rgba(255,60,0,0)');
+   ctx.globalAlpha=.8+Math.sin(t*28)*.2;ctx.fillStyle=pg;ctx.beginPath();ctx.arc(fx,fy,p.r*1.2,0,Math.PI*2);ctx.fill();
    ctx.globalAlpha=1;
-   for(let i=0;i<4;i++){ /* animierte Feuerpartikel im Schweif */
-    const back=p.r*(1+((t*150+i*61)%(p.r*3))), a=Math.atan2(-uy,ux)+(Math.sin(t*40+i*2.3)*.6);
-    ctx.fillStyle=['#ffe066','#ff8b28','#ff4b0a','#fff3b0'][i%4];ctx.globalAlpha=.95;
-    ctx.beginPath();ctx.arc(p.x+Math.cos(a)*back,p.y+Math.sin(a)*back,1.5+((i*7+t*30)%3),0,Math.PI*2);ctx.fill();
+   for(let i=0;i<5;i++){ /* animierte Funken im Schweif */
+    const back=p.r*(1+((t*160+i*53)%(p.r*6))), a=Math.atan2(-uy,ux)+(Math.sin(t*42+i*2.7)*.7);
+    ctx.fillStyle=['#ffe066','#ff8b28','#ff4b0a','#fff3b0','#ffd23e'][i%5];ctx.globalAlpha=.95;
+    ctx.beginPath();ctx.arc(p.x+Math.cos(a)*back,p.y+Math.sin(a)*back,1.4+((i*7+t*34)%3),0,Math.PI*2);ctx.fill();
    }
    ctx.globalAlpha=1;
   }else{
