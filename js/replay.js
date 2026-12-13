@@ -68,14 +68,11 @@ function readHud() {
    const lab = kids[0], bar = kids[1];
    if (bar && bar.children && bar.children[0]) out.bars.push({ label: lab ? lab.textContent || '' : '', w: parseFloat(bar.children[0].style.width) || 0 })
   }
-  /* Hugo #128: EXTRA-UIs fürs Video — grosse Mitte-Nachricht, Admin-Banner, Tutorial-Pause, Chat-Toast */
+  /* Hugo #128: EXTRA-UIs fürs Video — grosse Mitte-Nachricht, Admin-Banner, Chat-Toast.
+     Tutorial-Pause ("PHASE"-Overlay) wird NICHT gespiegelt: Pause-Menues gehoeren
+     nicht mitten ins Sieges-Video. */
   const gm = $('gameMessage'); out.msg = gm && gm.style.display !== 'none' ? (gm.textContent || '') : '';
   const ob = $('opBanner'); out.banner = ob && ob.style.display !== 'none' ? (ob.textContent || '') : '';
-  const tp = $('tutPause');
-  out.tut = tp && tp.style.display !== 'none' ? {
-   title: ($('tutPauseTitle') ? $('tutPauseTitle').textContent : '') || '',
-   lines: Array.from(($('tutPauseLines') ? $('tutPauseLines').children : [])).map(c => c.textContent || '')
-  } : null;
   const ct = $('chatToast'); out.toast = ct && ct.style.display !== 'none' ? (ct.textContent || '') : '';
  } catch (e) { /* HUD-Spiegelung ist optional */ }
  return out
@@ -127,7 +124,7 @@ function drawComposite() {
     if (fw > 0) { rr(g, lbx + 2 * S, ry + 5 * S, fw - 4 * S, 9 * S, 4 * S); g.fill() }
    })
   }
-  /* Hugo #128: Extra-UIs spiegeln — Mitte-Nachricht, Admin-Banner unten, Tutorial-Pause, Chat-Toast */
+  /* Hugo #128: Extra-UIs spiegeln — Mitte-Nachricht, Admin-Banner unten, Chat-Toast (Tutorial-Pause absichtlich nicht, siehe readHud) */
   if (h.msg) {
    g.textAlign = 'center'; g.fillStyle = 'rgba(6,14,25,.6)';
    const mw = Math.min(W - 40 * S, g.measureText(h.msg).width + 40 * S);
@@ -146,16 +143,6 @@ function drawComposite() {
    rr(g, 12 * S, H - 92 * S, 360 * S, 30 * S, 8 * S); g.fill();
    g.fillStyle = '#bfe6ff'; g.font = Math.round(13 * S) + 'px Arial';
    g.fillText(h.toast.slice(0, 60), 22 * S, H - 72 * S)
-  }
-  if (h.tut) {
-   const bw2 = 460 * S, bh2 = (h.tut.lines.length * 24 * S + 90 * S);
-   const bx3 = W / 2 - bw2 / 2, by3 = H / 2 - bh2 / 2;
-   g.fillStyle = 'rgba(8,16,28,.92)'; rr(g, bx3, by3, bw2, bh2, 14 * S); g.fill();
-   g.strokeStyle = '#37e0ff'; g.lineWidth = 2; rr(g, bx3, by3, bw2, bh2, 14 * S); g.stroke();
-   g.textAlign = 'center'; g.fillStyle = '#37e0ff'; g.font = 'bold ' + Math.round(20 * S) + 'px Arial';
-   g.fillText(h.tut.title || 'PHASE', W / 2, by3 + 30 * S);
-   g.fillStyle = '#dff3ff'; g.font = Math.round(14 * S) + 'px Arial';
-   h.tut.lines.forEach((ln, i) => g.fillText(ln.slice(0, 70), W / 2, by3 + 58 * S + i * 24 * S))
   }
  } catch (e) { /* Komposition darf niemals die Aufnahme killen */ }
 }
