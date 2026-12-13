@@ -1815,6 +1815,7 @@ test('MORPH: snake — Hunger tickt, Essen stillt ihn, bei 0 nimmst du Schaden',
   morphStart();
   startMorph('snake');
   assert.ok(state.morphSkin, 'Haut-Bodyguard da');
+  state.morphHunger = 100; /* deterministisch — CI-Flake: evtl. Restzustand von Vorgaenger-Test */
   const h0 = state.morphHunger;
   updateMorph(1);
   assert.ok(state.morphHunger < h0, 'Hunger sinkt');
@@ -2245,6 +2246,94 @@ test('BUILD-LABEL: Lobby zeigt unten bei level 2 dynamisch die echte Version + S
   assert.ok(ui.includes("$('buildLabel')") && ui.includes('versionNickname') && ui.includes('[?&]v='), 'Label wird zur Laufzeit aus dem ?v= des main.js-Tags + Spitznamen gesetzt');
   const cfg = readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
   assert.ok(cfg.includes('VERSION_NICKNAMES') && cfg.includes('export function versionNickname') && cfg.includes('NICK_A'), 'Spitzname: Theme pro Release (VERSION_NICKNAMES) + Auto-Fallback aus der Version, Version selbst nie händisch');
+});
+
+test('General 240 HP + Schleime 1/3 Schaden; Global-Chat-Auto-Connect; Replay-localStorage-Fallback', async () => {
+  const { readFileSync } = await import('node:fs');
+  const C = await import(vv('../js/config.js'));
+  assert.equal(C.classes.general.hp, 240, 'General hat 240 HP');
+  assert.ok(C.G_SLIME_DMG.hammer === 40 && C.G_SLIME_DMG.crossbow === 13, 'G_SLIME_DMG ca. 1/3 des alten Werts');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('240 HP &middot; Schleime'), 'Klassen-Karte nennt 240 HP');
+  const net = readFileSync(new URL('../js/net.js', import.meta.url), 'utf8');
+  assert.ok(net.includes('export function netConnectGlobal') && net.includes('globalWanted'), 'Global-Chat-Auto-Connect (auch fuer Gaeste ohne Login)');
+  const ui = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
+  assert.ok(ui.includes('netConnectGlobal()'), 'attachUI startet die globale Verbindung');
+  const rp = readFileSync(new URL('../js/replay.js', import.meta.url), 'utf8');
+  assert.ok(rp.includes('bossrushReplaysLS') && rp.includes('lsFind'), 'Replay-Fallback localStorage — Videos auch ohne IndexedDB guckbar');
+});
+
+test('ONLINE-Tod: Spectate statt beidseitigem Ende + Neustart nur per Doppel-Vote + Lobby bricht ab + Diff-Buttons nur bei Shadow', async () => {
+  const U = await import(vv('../js/ui.js'));
+  const { state } = await import(vv('../js/state.js'));
+  const saved = JSON.stringify(state.online);
+  state.online = { active: true, phase: 'playing', roomId: 'r1', id: 'aaa', peerId: 'bbb', peer: { n: 'PEER' }, dead: false, peerDead: false, votes: [] };
+  state.finished = false; state.paused = false; state.selectedBoss = 'slime'; state.gameRunning = true;
+  /* Tod online: kein endGame fuer beide, sondern Spectate */
+  U.onPlayerDead();
+  assert.equal(state.online.dead, true, 'lokaler Tod online setzt dead-Flag');
+  assert.ok(!state.finished, 'Kampf endet NICHT (kein endGame) — der andere spielt weiter');
+  assert.equal(document.getElementById('overlay').style.display, 'flex', 'Spectate-Overlay sichtbar');
+  assert.equal(document.getElementById('restart').style.display, 'none', 'alleiniger Neustart-Button im Spectate weg');
+  /* Peer stirbt auch -> Vote-UI */
+  U.onPeerDead();
+  assert.equal(state.online.peerDead, true);
+  assert.equal(document.getElementById('overlayTitle').textContent, 'BEIDE BESIEGT', 'Vote-UI erst wenn BEIDE tot');
+  /* Eine Stimme reicht nicht */
+  U.sendRestartVote();
+  assert.equal((state.online.votes || []).length, 1, 'eine Stimme registriert');
+  assert.equal(state.online.dead, true, 'noch KEIN Neustart nach nur einer Stimme');
+  /* Zweite Stimme -> gemeinsamer Neustart */
+  U.onPeerVote('bbb');
+  assert.equal(state.online.dead, false, 'nach 2/2 Votes: Neustart, Flags zurueckgesetzt');
+  assert.equal((state.online.votes || []).length, 0, 'Votes zurueckgesetzt');
+  /* Diff-Buttons nur beim SCHATTEN */
+  state.selectedBoss = 'slime'; U.setPause(true);
+  assert.equal(document.getElementById('diffEasier').style.display, 'none', 'Diff-Buttons bei SLIME in Pause versteckt');
+  assert.equal(document.getElementById('diffHarder').style.display, 'none', 'SCHATTEN SCHWERER bei anderem Boss nicht da');
+  state.selectedBoss = 'shadow'; U.setPause(true);
+  assert.ok(document.getElementById('diffEasier').style.display !== 'none', 'Diff-Buttons bei SCHATTEN sichtbar');
+  U.setPause(false);
+  state.online = JSON.parse(saved);
+  state.gameRunning = false; state.finished = false; state.paused = false;
+});
+
+test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar, Kombi -> 7s verwundbar', async () => {
+  const { readFileSync } = await import('node:fs');
+  const TB = await import(vv('../js/bosses/tankBrothers.js'));
+  const C = await import(vv('../js/config.js'));
+  const { state } = await import(vv('../js/state.js'));
+  assert.equal(C.TANK_BROTHER_HP, 800, 'jeder Brother 800 HP');
+  assert.equal(C.TANK_VULN_TIME, 7, '7s verwundbar nach Kombi');
+  const savedBosses = state.bosses, savedSel = state.selectedBoss, savedFx = state.tankFX, savedPlayer = state.player;
+  state.bosses = []; state.selectedBoss = 'tankBrothers'; state.tankFX = [];
+  state.player = { x: 1150, y: 900, r: 17, hp: 500, maxHp: 500, angle: 0 };
+  TB.createTankBrothers(1150, 300);
+  assert.equal(state.bosses.length, 2, 'zwei Tank-Brüder gespawnt');
+  const [a, h] = state.bosses;
+  assert.equal(a.hp, 800); assert.equal(h.hp, 800);
+  assert.ok(a.invulnerable && h.invulnerable, 'anfangs UNVERWUNDBAR');
+  const E = await import(vv('../js/entities.js'));
+  E.damageBoss(a, 50);
+  assert.equal(a.hp, 800, 'Schaden im invulnerable-Zustand wird ignoriert');
+  /* Kombi forcieren */
+  state.tankCombo.cd = 0.01;
+  for (let i = 0; i < 400 && !(a.vulnT > 0); i++) TB.updateTankBrothers(1 / 60);
+  assert.ok(a.vulnT > 0 && h.vulnT > 0, 'nach Kombi: beide 7s verwundbar');
+  assert.ok(!a.invulnerable && !h.invulnerable, 'invulnerable false im Fenster');
+  E.damageBoss(a, 50);
+  assert.equal(a.hp, 750, 'im Fenster voller Schaden');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="selectTank"') && html.includes('TANK BROTHERS'), 'Lobby-Karte + Button da');
+  const rsrc = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(rsrc.includes("selectedBoss==='tankBrothers'") && rsrc.includes('function drawTankBrother') && rsrc.includes('export { drawTankBrother }') && rsrc.includes('function drawTankFX'), 'Thronsaal-Hintergrund + Tank-Figur (exportiert fürs Lobby-Icon) + FX');
+  const audio = readFileSync(new URL('../js/audio.js', import.meta.url), 'utf8');
+  assert.ok(audio.includes('tankBrothers:'), 'eigenes Musik-Theme fuer die Tank Brothers');
+  const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.ok(main.includes('w: 1400, h: 950'), 'kleinere Thronsaal-Arena (Saeulen/Fenster sichtbar)');
+  const pv = readFileSync(new URL('../js/previews.js', import.meta.url), 'utf8');
+  assert.ok(pv.includes("'.tankPreview'") && pv.includes('drawTankBrother'), 'Lobby-Icon zeichnet die echten Kampf-Figuren (Mini-Canvas)');
+  state.bosses = savedBosses; state.selectedBoss = savedSel; state.tankFX = savedFx; state.player = savedPlayer;
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -4371,10 +4460,10 @@ test('GENERAL (Hugo #109): Transform-Kette bis Mega (8 Slots = nur Mega), Ziel Q
   state.player = { x: 400, y: 400, r: 17, hp: 200, maxHp: 200, angle: 0 };
   state.bosses = [{ id: 1, type: 'slime', x: 700, y: 400, r: 76, hp: 1600, maxHp: 1600, alive: true, tier: 0, vx: 0, vy: 0, angle: 0, wait: 9, dash: 0, flash: 0, attackCooldown: 0, wobble: 0 }];
   try {
-    /* Schaden: fast doppelt so viel wie die Original-Boss-Minions (14/18/16/45/22) */
-    assert.ok(G_SLIME_DMG.crossbow >= 34, 'Armbrust staerker (Hugo #135: 38)');
-    assert.ok(G_SLIME_DMG.sword >= 45, 'Schwert staerker (Hugo #135: 50)');
-    assert.ok(G_SLIME_DMG.hammer >= 30, 'Hugo #135: staerker');
+    /* Schaden: ca. 1/3 des frueheren Werts (balanciert) */
+    assert.ok(G_SLIME_DMG.crossbow === 13, 'Armbrust: 1/3 (13 statt 38)');
+    assert.ok(G_SLIME_DMG.sword === 17, 'Schwert: 1/3 (17 statt 50)');
+    assert.ok(G_SLIME_DMG.hammer === 40, 'Hammer: 1/3 (40 statt 120)');
     /* Transform-Kette: 2x Minion -> Koloss(2) -> 2x Koloss -> Riese(4) -> 2x Riese -> Mega(8) */
     for (let i = 0; i < 8; i++) G.createGSlime(300 + i * 30, 300, 'sword', 1);
     assert.equal(G.gSlotsUsed(), 8);
@@ -4943,7 +5032,7 @@ test('Hugo #135: General — Summon-Tier wählbar (Mega braucht alle 8 Slots), Z
   assert.equal(state.gSlimes.filter(q => q.alive).length, 1, 'Minion wurde als Munition verbraucht');
   assert.ok(state.projectiles[0].damage > G_SLIME_DMG.cannon - 1, 'mit Minion-Munition stärker');
   /* Mehr Schaden */
-  assert.ok(G_SLIME_DMG.sword > 40 && G_SLIME_DMG.hammer > 100, 'Schleime machen deutlich mehr Schaden');
+  assert.ok(G_SLIME_DMG.sword === 17 && G_SLIME_DMG.hammer === 40, 'Schleime machen nur 1/3 Schaden (balanciert)');
   /* Healer-Ziel-Typ */
   const E = await import(vv('../js/entities.js'));
   state.selected = 'healer'; state.companions = [{ x: 400, y: 300, r: 20, hp: Infinity, maxHp: Infinity, side: 0, attackCooldown: 0, wobble: 0, type: 'healerCompanion' }];

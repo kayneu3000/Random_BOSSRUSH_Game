@@ -37,7 +37,7 @@ let ws = null, brokerIdx = 0, wsOpen = false;
 let okBroker = 0; /* Hugo #101: letzter Broker, der WIRKLICH geoeffnet hat */
 let connectTimer = null, pingTimer = null, lastConnectStart = 0;
 let presenceTimer = null, hbTimer = null, snapAcc = 0, hbAcc = 0, presenceUntil = 0; /* Hugo #118: Presence-Grace nach dem Pairing */
-let invTimeout = null, listenWanted = false;
+let invTimeout = null, listenWanted = false, globalWanted = false;
 let lastStatus = '';
 
 export function netStatus() { return lastStatus }
@@ -235,7 +235,7 @@ function connect() {
   if (pingTimer) { clearInterval(pingTimer); pingTimer = null }
   wsOpen = false; ws = null;
   const o = state.online;
-  const wanted = (o.active && o.phase !== 'off') || (listenWanted && state.user.name);
+  const wanted = (o.active && o.phase !== 'off') || globalWanted || (listenWanted && state.user.name);
   if (!wanted) return;
   /* Hugo #101: Broker-ROTATION in JEDEM Modus — vorher blieb der Nur-
      Empfangs-Modus (Einladungen hoeren) fuer immer am BROKER 0 haengen:
@@ -252,7 +252,7 @@ function nextBrokerSoon() {
  const wait = fast ? 1200 : 200;
  setTimeout(() => {
   const o = state.online;
-  if (((o.active && o.phase !== 'off') || (listenWanted && state.user.name)) && !ws) connect()
+  if (((o.active && o.phase !== 'off') || globalWanted || (listenWanted && state.user.name)) && !ws) connect()
  }, wait)
 }
 
@@ -272,6 +272,19 @@ export function netListenForInvites() {
  listenWanted = true;
  brokerIdx = okBroker; /* Hugo #101: beim Broker starten, der ZULETZT ging */
  connect()
+}
+
+/* GLOBAL-VERBINDUNG (Chat): ab erstem Laden mit dem Broker verbinden und das
+   globale Chat-Topic abonnieren — fuer ALLE (auch Gaeste, ohne Login), damit
+   Chat-Nachrichten jederzeit ankommen (Log + Toast im Kampf). */
+export function netConnectGlobal() {
+ globalWanted = true;
+ if (typeof WebSocket === 'undefined') return; /* z.B. Test-Harness ohne WS */
+ const o = state.online;
+ if (((o.active && o.phase !== 'off') || globalWanted || (listenWanted && state.user.name)) && !ws) {
+  brokerIdx = okBroker;
+  connect()
+ }
 }
 
 /* ---------- ONLINE-Start (Hugo #79): ERST nach der Wahl im ONLINE-Screen ---------- */
@@ -503,6 +516,10 @@ function handlePacket(m) {
    if (msg.v && msg.v !== NET_PROTO) setPeerVersionWarning()
   }
   else if (msg.t === 'end') { stopOnlineKeepGame(); try { import("./ui.js?v=151").then(u => u.endGame(!!msg.w)) } catch (e) { } }
+  /* ONLINE-SPECTATE (Tod): Mitspieler ist gestorben — Spectate/Vote im ui.js */
+  else if (msg.t === 'dead') { o.peerDead = true; try { import("./ui.js?v=151").then(u => u.onPeerDead()) } catch (e) { } }
+  else if (msg.t === 'vote') { try { import("./ui.js?v=151").then(u => u.onPeerVote(msg.i)) } catch (e) { } }
+  else if (msg.t === 'voteCancel') { o.votes = []; try { import("./ui.js?v=151").then(u => u.onVoteCancel()) } catch (e) { } }
  }
 }
 
