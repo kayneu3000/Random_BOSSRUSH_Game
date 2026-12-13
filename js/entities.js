@@ -4,7 +4,7 @@ import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=15
 const SG_TIERS_OF = { sgMinion: 1, sgBig: 2, sgHuge: 3, sgMega: 4 };
 import { exhaustDragon } from "./bosses/dragon.js?v=151";
 import { exhaustShadow } from "./bosses/shadow.js?v=151";
-import { endGame, showGameMessage } from "./ui.js?v=151";
+import { endGame, showGameMessage, onPlayerDead } from "./ui.js?v=151";
 import { $ } from "./utils.js?v=151";
 import { netClientDamage } from "./net.js?v=151";
 import { damageSmallSnake } from "./bosses/snake.js?v=151";
@@ -176,7 +176,7 @@ export function damagePlayer(amount){
  sfx('playerHit');
  state.player.hp-=amount;state.invuln=.65;state.screenShake=9;
  for(let i=0;i<12;i++)particle(state.player.x,state.player.y,'#ff725f',4);
- if(state.player.hp<=0){state.player.hp=0;endGame(false)}
+ if(state.player.hp<=0){state.player.hp=0;onPlayerDead()}
 }
 
 export function updateVisualEffects(dt){

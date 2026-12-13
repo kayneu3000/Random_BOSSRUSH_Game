@@ -2252,6 +2252,41 @@ test('General 240 HP + Schleime 1/3 Schaden; Global-Chat-Auto-Connect; Replay-lo
   assert.ok(rp.includes('bossrushReplaysLS') && rp.includes('lsFind'), 'Replay-Fallback localStorage — Videos auch ohne IndexedDB guckbar');
 });
 
+test('ONLINE-Tod: Spectate statt beidseitigem Ende + Neustart nur per Doppel-Vote + Lobby bricht ab + Diff-Buttons nur bei Shadow', async () => {
+  const U = await import(vv('../js/ui.js'));
+  const { state } = await import(vv('../js/state.js'));
+  const saved = JSON.stringify(state.online);
+  state.online = { active: true, phase: 'playing', roomId: 'r1', id: 'aaa', peerId: 'bbb', peer: { n: 'PEER' }, dead: false, peerDead: false, votes: [] };
+  state.finished = false; state.paused = false; state.selectedBoss = 'slime'; state.gameRunning = true;
+  /* Tod online: kein endGame fuer beide, sondern Spectate */
+  U.onPlayerDead();
+  assert.equal(state.online.dead, true, 'lokaler Tod online setzt dead-Flag');
+  assert.ok(!state.finished, 'Kampf endet NICHT (kein endGame) — der andere spielt weiter');
+  assert.equal(document.getElementById('overlay').style.display, 'flex', 'Spectate-Overlay sichtbar');
+  assert.equal(document.getElementById('restart').style.display, 'none', 'alleiniger Neustart-Button im Spectate weg');
+  /* Peer stirbt auch -> Vote-UI */
+  U.onPeerDead();
+  assert.equal(state.online.peerDead, true);
+  assert.equal(document.getElementById('overlayTitle').textContent, 'BEIDE BESIEGT', 'Vote-UI erst wenn BEIDE tot');
+  /* Eine Stimme reicht nicht */
+  U.sendRestartVote();
+  assert.equal((state.online.votes || []).length, 1, 'eine Stimme registriert');
+  assert.equal(state.online.dead, true, 'noch KEIN Neustart nach nur einer Stimme');
+  /* Zweite Stimme -> gemeinsamer Neustart */
+  U.onPeerVote('bbb');
+  assert.equal(state.online.dead, false, 'nach 2/2 Votes: Neustart, Flags zurueckgesetzt');
+  assert.equal((state.online.votes || []).length, 0, 'Votes zurueckgesetzt');
+  /* Diff-Buttons nur beim SCHATTEN */
+  state.selectedBoss = 'slime'; U.setPause(true);
+  assert.equal(document.getElementById('diffEasier').style.display, 'none', 'Diff-Buttons bei SLIME in Pause versteckt');
+  assert.equal(document.getElementById('diffHarder').style.display, 'none', 'SCHATTEN SCHWERER bei anderem Boss nicht da');
+  state.selectedBoss = 'shadow'; U.setPause(true);
+  assert.ok(document.getElementById('diffEasier').style.display !== 'none', 'Diff-Buttons bei SCHATTEN sichtbar');
+  U.setPause(false);
+  state.online = JSON.parse(saved);
+  state.gameRunning = false; state.finished = false; state.paused = false;
+});
+
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
   const { execFileSync } = await import('node:child_process');
   const { readFileSync } = await import('node:fs');

@@ -61,7 +61,7 @@ export const state = {
  /* ACCOUNTS (Hugo #79): lokales Account-System (kein Server) */
  user: { name: null, pw: null },
  superAdmin: false, /* SUPERADMIN (Hugo #81): nur DUDEDUDEDUDE.OFFICIALADMIN */
- online: { active: false, phase: 'off', boss: null, role: null, hard: null, myVote: null, peerVote: null, roomId: null, peerId: null, lastPeer: 0, id: null, peer: null, myClass: null, peerClass: null, myForced: false, peerForced: false, inviteFrom: null, directTarget: null },
+ online: { active: false, phase: 'off', boss: null, role: null, hard: null, myVote: null, peerVote: null, roomId: null, peerId: null, lastPeer: 0, id: null, peer: null, myClass: null, peerClass: null, myForced: false, peerForced: false, inviteFrom: null, directTarget: null, dead: false, peerDead: false, votes: [] },
  spawnId: 0,
 
  emberBeamTimer: 0,

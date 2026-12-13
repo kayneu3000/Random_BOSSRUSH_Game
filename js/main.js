@@ -240,8 +240,11 @@ function movePlayer(dt) {
 
 function updateCamera() {
  const s = state;
- s.camera.x = s.arena.w >= s.W ? Math.max(0, Math.min(s.arena.w-s.W, s.player.x-s.W/2)) : (s.arena.w-s.W)/2;
- s.camera.y = s.arena.h >= s.H ? Math.max(0, Math.min(s.arena.h-s.H, s.player.y-s.H/2)) : (s.arena.h-s.H)/2;
+ /* ONLINE-SPECTATE: toter Spieler schaut dem Mitspieler zu — Kamera folgt Peer */
+ const o = s.online;
+ const p = (o.active && o.dead && o.peer && Number.isFinite(o.peer.sx)) ? { x: o.peer.sx, y: o.peer.sy } : s.player;
+ s.camera.x = s.arena.w >= s.W ? Math.max(0, Math.min(s.arena.w-s.W, p.x-s.W/2)) : (s.arena.w-s.W)/2;
+ s.camera.y = s.arena.h >= s.H ? Math.max(0, Math.min(s.arena.h-s.H, p.y-s.H/2)) : (s.arena.h-s.H)/2;
  if (!Number.isFinite(s.camera.x) || !Number.isFinite(s.camera.y)) s.camera = { x: 0, y: 0 }
 }
 

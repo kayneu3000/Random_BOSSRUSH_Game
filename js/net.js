@@ -516,6 +516,10 @@ function handlePacket(m) {
    if (msg.v && msg.v !== NET_PROTO) setPeerVersionWarning()
   }
   else if (msg.t === 'end') { stopOnlineKeepGame(); try { import("./ui.js?v=151").then(u => u.endGame(!!msg.w)) } catch (e) { } }
+  /* ONLINE-SPECTATE (Tod): Mitspieler ist gestorben — Spectate/Vote im ui.js */
+  else if (msg.t === 'dead') { o.peerDead = true; try { import("./ui.js?v=151").then(u => u.onPeerDead()) } catch (e) { } }
+  else if (msg.t === 'vote') { try { import("./ui.js?v=151").then(u => u.onPeerVote(msg.i)) } catch (e) { } }
+  else if (msg.t === 'voteCancel') { o.votes = []; try { import("./ui.js?v=151").then(u => u.onVoteCancel()) } catch (e) { } }
  }
 }
 
