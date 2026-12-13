@@ -2237,6 +2237,16 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   assert.ok(html.includes('SNAKE-EDITON 151'), 'Build-Marker 87');
 });
 
+test('BUILD-LABEL: Lobby zeigt unten bei level 2 dynamisch die echte Version + Spitznamen', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="buildLabel"'), 'Build-Label-Element in der Lobby (statischer Fallback-Text bleibt)');
+  const ui = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
+  assert.ok(ui.includes("$('buildLabel')") && ui.includes('versionNickname') && ui.includes('[?&]v='), 'Label wird zur Laufzeit aus dem ?v= des main.js-Tags + Spitznamen gesetzt');
+  const cfg = readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
+  assert.ok(cfg.includes('VERSION_NICKNAMES') && cfg.includes('export function versionNickname'), 'Spitznamen-Map + Helper in config.js');
+});
+
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
   const { execFileSync } = await import('node:child_process');
   const { readFileSync } = await import('node:fs');

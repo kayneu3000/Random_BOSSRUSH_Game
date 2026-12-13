@@ -2,6 +2,14 @@ export const MAP = { w: 2300, h: 1650 };
 
 export const ADMIN_UNLOCK_CODE = 'GH0163XYZ';
 
+/* Versions-Spitznamen fürs Lobby-Build-Label (unten bei "level 2").
+   Neueste zuerst; unbekannte Version faellt auf GEN-<v> zurueck. */
+export const VERSION_NICKNAMES = {
+ '152': 'GEN-241',
+ '151': 'GEN-240',
+};
+export function versionNickname(v){ return VERSION_NICKNAMES[String(v)] || ('GEN-' + v) }
+
 export const classes = {
  archer:{name:'BOGENSCHÜTZE',hp:100,damage:25,cool:2,range:510,speed:245,icon:'🏹'},
  tank:{name:'TANK',hp:350,damage:65,cool:2.5,range:105,speed:145,icon:'🔨'},
