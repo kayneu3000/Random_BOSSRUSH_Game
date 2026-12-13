@@ -7,7 +7,7 @@ import { state, accountCreate, accountLogin, accountSync, banSet, banClear } fro
 import { replayDiscard, refreshReplayUI, replayClose, replayShare, currentReplayId } from "./replay.js?v=151";
 import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=151";
 import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=151";
-import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites, netConnectGlobal } from "./net.js?v=151"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites, netConnectGlobal, netPublish } from "./net.js?v=151"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -163,6 +163,13 @@ export function setPause(v) {
  $('overlay').style.display = v ? 'flex' : 'none';
  $('overlayTitle').textContent = 'PAUSE';
  setMultiline($('overlayText'), 'Der Kampf ist pausiert.');
+ /* SCHATTEN-Schwierigkeit nur beim Tutorial-Boss anbieten — nie bei anderen Bossen */
+ try {
+  const sh = state.selectedBoss === 'shadow';
+  const bE = $('diffEasier'), bH = $('diffHarder');
+  if (bE) bE.style.display = (v && sh) ? '' : 'none';
+  if (bH) bH.style.display = (v && sh) ? '' : 'none'
+ } catch (e) { }
 }
 
 /* KAMPF-TEXTE IN ZEILEN (Hugo #58): lange Meldungen (Phasen-Ansagen!) werden
@@ -278,6 +285,8 @@ export function splitBossTexts(max = 95) {
 }
 
 export function endGame(win) {
+ /* ONLINE: Todes-/Vote-Flags zuruecksetzen (Kampf ist vorbei) */
+ if (state.online) { state.online.dead = false; state.online.peerDead = false; state.online.votes = [] }
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
   try { import("./net.js?v=151").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
@@ -332,6 +341,107 @@ export function endGame(win) {
  } catch (e) { }
 }
 
+/* ---------- ONLINE: Spectate + Neustart-Abstimmung ----------
+   Stirbt ein Spieler online, endet der Kampf NICHT fuer den anderen: der Tote
+   schaut zu (Spectate). Erst wenn BEIDE tot sind, duerfen sie gemeinsam per
+   Vote neu starten — ein einzelner Klick auf NEU STARTEN reicht nicht. Wer zur
+   Lobby geht, bricht die Abstimmung ab. */
+let _startGameRef = null;
+function hideShadowDiffButtons() { try { $('diffEasier').style.display = 'none'; $('diffHarder').style.display = 'none' } catch (e) { } }
+
+export function onPlayerDead() {
+ const o = state.online;
+ if (o.active && o.phase === 'playing') {
+  if (!o.dead) {
+   o.dead = true;
+   try { netPublish(o.roomId, { t: 'dead', i: o.id || 'h' }) } catch (e) { }
+   showSpectateOverlay()
+  }
+  return
+ }
+ endGame(false)
+}
+
+export function showSpectateOverlay() {
+ const o = state.online;
+ $('overlay').style.display = 'flex';
+ $('overlayTitle').textContent = 'BESIEGT';
+ setMultiline($('overlayText'), 'Du schaust jetzt ' + ((o.peer && o.peer.n) ? String(o.peer.n).toUpperCase() : 'dem MITSPIELER') + ' zu. Warte, bis der Kampf entschieden ist — oder geh zur Lobby.');
+ $('resume').style.display = 'none';
+ $('restart').style.display = 'none';
+ $('toLobby').style.display = 'block';
+ hideShadowDiffButtons()
+}
+
+export function showRestartVote() {
+ const o = state.online;
+ $('overlay').style.display = 'flex';
+ $('overlayTitle').textContent = 'BEIDE BESIEGT';
+ setMultiline($('overlayText'), 'Neustart nur gemeinsam: BEIDE muessen abstimmen (Klick auf NEU STARTEN = deine Stimme). Zur Lobby = Abstimmung abbrechen.');
+ $('resume').style.display = 'none';
+ $('toLobby').style.display = 'block';
+ $('restart').style.display = 'block';
+ hideShadowDiffButtons();
+ updateRestartVoteUI()
+}
+
+export function updateRestartVoteUI() {
+ const o = state.online, b = $('restart');
+ if (!b) return;
+ const n = (o.votes || []).length;
+ b.textContent = 'NEU STARTEN (' + n + '/2)' + (((o.votes || []).includes(o.id)) ? ' — WARTE AUF ANDEREN…' : '')
+}
+
+export function sendRestartVote() {
+ const o = state.online;
+ if (!o.active || o.phase !== 'playing') return;
+ if (!(o.votes || []).includes(o.id)) {
+  o.votes = (o.votes || []).concat([o.id]);
+  try { netPublish(o.roomId, { t: 'vote', i: o.id || 'h' }) } catch (e) { }
+ }
+ updateRestartVoteUI();
+ maybeRestart()
+}
+
+export function onPeerDead() {
+ const o = state.online;
+ o.peerDead = true;
+ if (o.dead) showRestartVote();
+ else showGameMessage('MITSPIELER IST BESIEGT — DU KAEMPFST ALLEIN WEITER!', 3)
+}
+
+export function onPeerVote(i) {
+ const o = state.online;
+ if (i && !(o.votes || []).includes(i)) o.votes = (o.votes || []).concat([i]);
+ updateRestartVoteUI();
+ maybeRestart()
+}
+
+export function onVoteCancel() {
+ state.online.votes = [];
+ updateRestartVoteUI();
+ try { showGameMessage('NEUSTART-ABSTIMMUNG ABGEBROCHEN', 2.5) } catch (e) { }
+}
+
+function maybeRestart() {
+ const o = state.online;
+ const all = (o.votes || []).includes(o.id) && o.peerId && (o.votes || []).includes(o.peerId);
+ if (all) restartNow()
+}
+
+export function restartNow() {
+ const o = state.online;
+ o.dead = false; o.peerDead = false; o.votes = [];
+ try { $('overlay').style.display = 'none' } catch (e) { }
+ if (_startGameRef) _startGameRef()
+}
+
+function onRestartClicked() {
+ const o = state.online;
+ if (o.active && o.phase === 'playing' && o.dead) { sendRestartVote(); return }
+ if (_startGameRef) _startGameRef()
+}
+
 /* BECOMALL (Hugo #81): alles freischalten, als haette man alles geschafft */
 export function unlockEverything() {
  for (const k of ['healer', 'ember', 'gunner', 'whip', 'sauger', 'rootbinder', 'general', 'snakeGame', 'parkour']) state.unlocks[k] = true; /* rootbinder (Hugo #97) */
@@ -350,6 +460,11 @@ function enterLobby() {
 }
 
 export function backToLobby() {
+ /* ONLINE: Lobby = Neustart-Abstimmung abbrechen */
+ if (state.online.active && state.online.phase === 'playing') {
+  try { netPublish(state.online.roomId, { t: 'voteCancel', i: state.online.id || 'h' }) } catch (e) { }
+  state.online.votes = [];
+ }
  state.gameRunning = false; $('overlay').style.display = 'none';
  state.kills = 0; $('kills').textContent = '0 besiegt';
  enterLobby()
@@ -573,6 +688,7 @@ export function updateHUD() {
 }
 
 export function attachUI({ startGame }) {
+ _startGameRef = startGame;
  splitBossTexts(); /* Lobby-Texte in Zeilen (Hugo #57) */
  $('tutResume').onclick = hideTutorialPause; /* Tutorial-Phase fortsetzen */
  $('replayClose').onclick = replayClose; /* Video-Anzeige schliessen */
@@ -771,7 +887,7 @@ export function attachUI({ startGame }) {
  $('pauseBtn').onclick = () => setPause(true);
  const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=151").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
  $('resume').onclick = () => setPause(false);
- $('restart').onclick = startGame;
+ $('restart').onclick = onRestartClicked; /* online+tot: nur Vote, nie alleiniger Neustart */
  $('toLobby').onclick = backToLobby;
 
  if (!localStorage.getItem('bossrushTutorial')) showScreen('tutScreen');
