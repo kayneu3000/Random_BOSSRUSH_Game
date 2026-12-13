@@ -160,6 +160,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 #errBox{position:absolute;top:46%;left:50%;transform:translateX(-50%);max-width:92%;font-size:13px;line-height:1.5;color:#ffd9d9;background:#2a0b0bE6;border:1px solid #ff604688;padding:8px 12px;border-radius:8px;display:none;text-align:center;word-break:break-word;pointer-events:none;z-index:60;white-space:normal}
 #overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#020202d9;z-index:5;padding:20px}
 #overlay .panel{max-width:420px;text-align:center}
+#pauseKeys{text-align:center;color:#8fa8bd;font-size:11px;letter-spacing:1px;margin:8px 0 0}
 
 /* Drachen-Kampf */
 #game.dragonTheme .hudBox{background:#210303e8;border-color:#ff161655}
@@ -321,6 +322,28 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
  #commandInput{font-size:13px}
  #opBanner{font-size:11px;padding:7px 10px}
  #chatToast{font-size:11px}
+ /* LANDSCAPE-ZUSATZ: auch Bossleiste, HUD, Lobby-Karten, Overlays und
+    Fling-Bar kompakter, damit im Querformat alles auf einen Blick passt */
+ #hud{top:6px;left:6px;right:6px;gap:5px}
+ #bossHUD{top:5px;width:min(300px,52vw)}
+ #bossHUD .name{font-size:12px;letter-spacing:2px}
+ .screen.active{padding:8px}
+ .panel{margin-top:8px}
+ .bossCard{padding:10px;gap:10px;margin-bottom:8px}
+ .bossInfo h3{font-size:16px;margin:0 0 4px}
+ .bossInfo p{font-size:11px;line-height:1.35}
+ .bossPreviewCanvas,.slimePreview,.dragonPreview,.gunballPreview,.shadowPreview,.snakePreview,.plantPreview,.earthPreview,.generalPreview{width:56px;height:50px}
+ .levelDivider{margin:12px 0 2px;font-size:10px;letter-spacing:2px}
+ #overlay{padding:8px}
+ #overlay .panel{padding:12px;max-width:320px}
+ #pauseKeys{font-size:9px}
+ .tutPanel{padding:10px 12px}
+ .tutPanel h2{font-size:16px;margin-bottom:8px}
+ #flingBar{right:8px;bottom:150px;gap:4px}
+ .flingBtn{width:34px;height:34px;font-size:15px}
+ #gHud .action,#hHud .action{width:36px;height:24px;font-size:7px;padding:2px}
+ #muteBtn{top:110px;padding:5px 8px;font-size:11px}
+ #commandHint{display:none}
 }
 
 /* HARD-MODE-BADGE (Hugo #88): man SIEHT immer, ob der Kampf hard ist */

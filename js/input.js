@@ -2,7 +2,7 @@ import { state } from "./state.js?v=151";
 import { attack, dash } from "./combat.js?v=151";
 import { morphAbility } from "./morph.js?v=151";
 import { G_WEAPONS, setGWeapon, transformGSlime, healGSlimes, trySummonGSlime, pickGTarget, clearGTarget, pickGTargetAt, toggleGFollow, setGSummonTier, cycleGTargetType } from "./general.js?v=151";
-import { showGameMessage } from "./ui.js?v=151";
+import { showGameMessage, setPause } from "./ui.js?v=151";
 import { $ } from "./utils.js?v=151";
 
 export function getInput(){
@@ -41,6 +41,10 @@ export function attachInput(){
   state.keys[e.code]=true;
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.code==='Space'||e.code==='KeyJ')attack();
+  /* PAUSE-TASTEN IM KAMPF: ESC = pausieren/weiter, L = Lobby, N = neu starten (im Pause-UI) */
+  if(e.code==='Escape'&&state.gameRunning&&!state.finished){e.preventDefault();setPause(!state.paused)}
+  if(state.paused&&e.code==='KeyL'){e.preventDefault();$('toLobby').click()}
+  if(state.paused&&e.code==='KeyN'){e.preventDefault();$('restart').click()}
   /* COMPUTER-FIX (Hugo #73): DASH mit E (neben Shift/K) */
   if(e.code==='ShiftLeft'||e.code==='KeyE'||e.code==='KeyK')dash()
   /* GENERAL-Klasse (Hugo #107-#109): 1-4 = Schleuder-Waffe wechseln, T = transformieren,
