@@ -4758,7 +4758,7 @@ test('Hugo #126: Aufnahme-Videos haben TON (setRecordTap + video.muted=false bei
   A.setRecording(false); assert.equal(A.recordAudioStream(), null, 'Stream nach Aufnahme weg');
 });
 
-test('Hugo #128: (1) Level-2-Bosse nicht online spielbar ohne Level 2; (2) Video teilen/download (replayShare); (3) Extra-UIs (Nachricht/Admin-Banner/Tutorial) landen im Video', async () => {
+test('Hugo #128: (1) Level-2-Bosse nicht online spielbar ohne Level 2; (2) Video teilen/download (replayShare); (3) Extra-UIs (Nachricht/Admin-Banner/Toast) landen im Video, Tutorial-Pause nicht', async () => {
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('id="replayShare"'), 'TEILEN-Button im Video-Viewer');
@@ -4766,7 +4766,8 @@ test('Hugo #128: (1) Level-2-Bosse nicht online spielbar ohne Level 2; (2) Video
   assert.equal(typeof R.replayShare, 'function', 'replayShare exportiert');
   const rsrc = readFileSync(new URL('../js/replay.js', import.meta.url), 'utf8');
   assert.ok(rsrc.includes('navigator.share') && rsrc.includes('a.download'), 'Share-API + Download-Fallback');
-  assert.ok(rsrc.includes("$('gameMessage')") && rsrc.includes("$('opBanner')") && rsrc.includes("$('tutPause')"), 'Extra-UIs werden ins Video gespiegelt');
+  assert.ok(rsrc.includes("$('gameMessage')") && rsrc.includes("$('opBanner')") && rsrc.includes("$('chatToast')"), 'Nachricht/Banner/Toast werden ins Video gespiegelt');
+  assert.ok(!rsrc.includes("$('tutPause')"), 'Tutorial-Pause ("PHASE") landet NICHT mitten im Video');
   /* Level-2-Sperre: ohne Level 2 kein Online fuer snake/plant/earth/general */
   const N = await import(vv('../js/net.js'));
   const U = await import(vv('../js/ui.js'));
