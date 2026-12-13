@@ -386,7 +386,7 @@ export function replayDiscard() {
  releaseStream(); stopComposite()
 }
 
-const REPLAY_NAMES = { shadow: 'TUTORIAL', slime: 'SLIME', dragon: 'DRACHE', gunball: 'GUNBALL', snake: 'SNAKE', plant: 'PLANT' };
+const REPLAY_NAMES = { shadow: 'TUTORIAL', slime: 'SLIME', dragon: 'DRACHE', gunball: 'GUNBALL', snake: 'SNAKE', plant: 'PLANT', tankBrothers: 'TANK BROTHERS' };
 
 function fmtTs(ts) {
  try {

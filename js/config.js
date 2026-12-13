@@ -1,5 +1,12 @@
 export const MAP = { w: 2300, h: 1650 };
 
+/* TANK BROTHERS (finaler Level-2-Boss): zwei gepanzerte Tanks im Thronsaal —
+   gross, langsam, anfangs UNVERWUNDBAR. Erst nach ihrer Kombi-Attacke (Waffen
+   7s im Boden gesteckt) sind sie verwundbar. */
+export const TANK_BROTHER_HP = 800;
+export const TANK_VULN_TIME = 7;
+export const TANK_DMG = { swing: 20, slashCrack: 22, stone: 12, shock: 24, cone: 20, dent: 26, crater: 28, axeThrow: 30, shard: 10, chasmStone: 18, spin: 18 };
+
 export const ADMIN_UNLOCK_CODE = 'GH0163XYZ';
 
 export const classes = {

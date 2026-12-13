@@ -12,7 +12,7 @@ import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPl
 const SAVE_KEY = 'bossrushUnlocks';
 
 /* ONLINE CO-OP (Hugo #75): Lobby-Boss-Button -> Boss-Id */
-const BOSS_OF = { selectBoss: 'slime', selectDragon: 'dragon', selectGunball: 'gunball', selectShadow: 'shadow', selectSnake: 'snake', selectPlant: 'plant', selectEarth: 'earthDragon', selectGeneral: 'slimeGeneral' };
+const BOSS_OF = { selectBoss: 'slime', selectDragon: 'dragon', selectGunball: 'gunball', selectShadow: 'shadow', selectSnake: 'snake', selectPlant: 'plant', selectEarth: 'earthDragon', selectGeneral: 'slimeGeneral', selectTank: 'tankBrothers' };
 
 function saveUnlocks() {
  try {
@@ -60,6 +60,7 @@ export function applyUnlocksToUI() {
  try { $('selectEarth').classList.toggle('snakeLocked', !state.unlocks.sauger) } catch (e) { }
  /* SLIME-GENERAL (Hugo #104): Lobby-Button gesperrt bis zum ERDDRACHEN-Sieg (rootbinder) */
  try { $('selectGeneral').classList.toggle('snakeLocked', !state.unlocks.rootbinder) } catch (e) { }
+ try { $('selectTank').classList.toggle('snakeLocked', !state.unlocks.general) } catch (e) { } /* TANK BROTHERS erst nach SLIME-GENERAL-Sieg */
  /* SLIME-PARKOUR + SNAKE-SPIEL (Hugo #60/#61): Lobby-Buttons erst nach den Siegen */
  try { $('pkEnter').style.display = state.unlocks.parkour ? 'block' : 'none' } catch (e) { }
  try { $('sgEnter').style.display = state.unlocks.snakeGame ? 'block' : 'none' } catch (e) { }
@@ -327,6 +328,8 @@ export function endGame(win) {
  } else if (win && state.selectedBoss === 'slimeGeneral') {
   state.unlocks.general = true; /* GENERAL-Klasse (Hugo #107) + HEALER-UPGRADE */
   setMultiline($('overlayText'), 'Der SLIME-GENERAL ist besiegt! Er wollte noch angreifen, aber seine 16 Teile waren schon zu verletzt \u2014 er ist einfach zerflossen. LEVEL 2 KOMPLETT! GENERAL-KLASSE FREIGESCHALTET (Wikinger-Helm: eigene Schleime beschw\u00f6ren + schleudern) \u2014 UND der HEALER ist geupgradet: 200 HP + 4 schie\u00dfende Schleime!');
+ } else if (win && state.selectedBoss === 'tankBrothers') {
+  setMultiline($('overlayText'), 'DIE TANK BROTHERS SIND BESIEGT! Der Thron ist dein — LEVEL 2 KOMPLETT! ALLE BOSSE GESCHAFFT!');
  } else setMultiline($('overlayText'), win ? 'Der Boss wurde besiegt!' : 'Der Boss hat dich besiegt. Versuche es erneut!');
  applyUnlocksToUI();
  saveUnlocks();
@@ -745,6 +748,11 @@ export function attachUI({ startGame }) {
   /* SLIME-GENERAL (Hugo #104) = Level 2 Boss #4: erst nach dem ERDDRACHEN-Sieg (Wurzelbaendiger) waehlbar */
   if (!state.unlocks.rootbinder) return;
   state.selectedBoss = 'slimeGeneral'; showScreen('classScreen')
+ };
+ $('selectTank').onclick = () => {
+  /* TANK BROTHERS = FINALER Level-2-Boss: erst nach dem SLIME-GENERAL-Sieg (General-Klasse) waehlbar */
+  if (!state.unlocks.general) return;
+  state.selectedBoss = 'tankBrothers'; showScreen('classScreen')
  };
  /* ONLINE CO-OP (Hugo #79): ONLINE-Button zeigt ERST die Auswahl
     (zufaellig / Spieler eingeben) — gesucht wird noch NICHT! */

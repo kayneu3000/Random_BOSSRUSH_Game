@@ -2287,6 +2287,38 @@ test('ONLINE-Tod: Spectate statt beidseitigem Ende + Neustart nur per Doppel-Vot
   state.gameRunning = false; state.finished = false; state.paused = false;
 });
 
+test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar, Kombi -> 7s verwundbar', async () => {
+  const { readFileSync } = await import('node:fs');
+  const TB = await import(vv('../js/bosses/tankBrothers.js'));
+  const C = await import(vv('../js/config.js'));
+  const { state } = await import(vv('../js/state.js'));
+  assert.equal(C.TANK_BROTHER_HP, 800, 'jeder Brother 800 HP');
+  assert.equal(C.TANK_VULN_TIME, 7, '7s verwundbar nach Kombi');
+  const savedBosses = state.bosses, savedSel = state.selectedBoss, savedFx = state.tankFX, savedPlayer = state.player;
+  state.bosses = []; state.selectedBoss = 'tankBrothers'; state.tankFX = [];
+  state.player = { x: 1150, y: 900, r: 17, hp: 500, maxHp: 500, angle: 0 };
+  TB.createTankBrothers(1150, 300);
+  assert.equal(state.bosses.length, 2, 'zwei Tank-Brüder gespawnt');
+  const [a, h] = state.bosses;
+  assert.equal(a.hp, 800); assert.equal(h.hp, 800);
+  assert.ok(a.invulnerable && h.invulnerable, 'anfangs UNVERWUNDBAR');
+  const E = await import(vv('../js/entities.js'));
+  E.damageBoss(a, 50);
+  assert.equal(a.hp, 800, 'Schaden im invulnerable-Zustand wird ignoriert');
+  /* Kombi forcieren */
+  state.tankCombo.cd = 0.01;
+  for (let i = 0; i < 400 && !(a.vulnT > 0); i++) TB.updateTankBrothers(1 / 60);
+  assert.ok(a.vulnT > 0 && h.vulnT > 0, 'nach Kombi: beide 7s verwundbar');
+  assert.ok(!a.invulnerable && !h.invulnerable, 'invulnerable false im Fenster');
+  E.damageBoss(a, 50);
+  assert.equal(a.hp, 750, 'im Fenster voller Schaden');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="selectTank"') && html.includes('TANK BROTHERS'), 'Lobby-Karte + Button da');
+  const rsrc = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(rsrc.includes("selectedBoss==='tankBrothers'") && rsrc.includes('function drawTankBrother') && rsrc.includes('function drawTankFX'), 'Thronsaal-Hintergrund + Tank-Figur + FX');
+  state.bosses = savedBosses; state.selectedBoss = savedSel; state.tankFX = savedFx; state.player = savedPlayer;
+});
+
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
   const { execFileSync } = await import('node:child_process');
   const { readFileSync } = await import('node:fs');

@@ -75,6 +75,51 @@ function moveEnemyProjectile(p,dt){
    else{const a=Math.atan2(p.owner.y-p.y,p.owner.x-p.x);p.vx=Math.cos(a)*380;p.vy=Math.sin(a)*380}
   }
   p.x+=p.vx*dt;p.y+=p.vy*dt
+ }else if(p.type==='tankAxe'||p.type==='tankHammer'){
+  /* TANK BROTHERS: geworfene Waffe — Axt prallt 3x an den Waenden ab, dann steckt sie;
+     Hammer fliegt auf Wand (Krater, Tank springt hin) oder durchs Fenster (Scherben). */
+  if(p.stuck||p.caught){ /* steckt/festgefangen: nicht mehr bewegen */ }
+  else{
+   p.x+=p.vx*dt;p.y+=p.vy*dt;
+   const m=30,W=state.arena.w,H=state.arena.h;
+   if(p.type==='tankAxe'){
+    if(p.x<m||p.y<m||p.x>W-m||p.y>H-m){
+     if((p.bounces||0)<3){ if(p.x<m||p.x>W-m)p.vx=-p.vx; if(p.y<m||p.y>H-m)p.vy=-p.vy; p.bounces=(p.bounces||0)+1; try{sfx('hit')}catch(e){} }
+     else{ p.stuck=true; p.damage=0; p.x=Math.max(m,Math.min(W-m,p.x)); p.y=Math.max(m,Math.min(H-m,p.y)); if(p.owner&&p.owner.alive)p.owner.axeStuck={x:p.x,y:p.y} }
+    }
+   }else if(p.type==='tankHammer'&&p.phase==='wall'){
+    if(p.x<m||p.x>W-m||p.y<m||p.y>H-m){
+     p.stuck=true; p.damage=0; p.x=Math.max(m,Math.min(W-m,p.x)); p.y=Math.max(m,Math.min(H-m,p.y));
+     state.tankFX=state.tankFX||[];
+     state.tankFX.push({kind:'crater',x:p.x,y:p.y,r:120,dmg:26,t:0,dur:.6,hitDone:false});
+     for(let i=0;i<12;i++){const a=Math.random()*6.283;state.enemyProjectiles.push({x:p.x,y:p.y,vx:Math.cos(a)*380,vy:Math.sin(a)*380,r:8,life:1.8,damage:12,type:'stone',age:0})}
+     state.screenShake=14;
+     if(p.owner&&p.owner.alive)p.owner.axeStuck={x:p.x,y:p.y}
+    }
+   }else if(p.type==='tankHammer'&&p.phase==='window'){
+    const winX=p.side==='left'?42:W-42;
+    if(!p.shattered&&((p.side==='left'&&p.x<winX+8)||(p.side==='right'&&p.x>winX-8)||p.y<m||p.y>H-m)){
+     p.shattered=true;
+     state.tankFX=state.tankFX||[];
+     state.tankFX.push({kind:'window',side:p.side,t:0,dur:1.2});
+     for(let i=0;i<10;i++){const wy=H*.35+Math.random()*H*.3;const a=(p.side==='left'?Math.PI:(0))+(Math.random()-.5)*1.6;state.enemyProjectiles.push({x:winX,y:wy,vx:Math.cos(a)*(260+Math.random()*260),vy:Math.sin(a)*(260+Math.random()*260)-60,r:5+Math.random()*4,life:1.6,damage:10,type:'shard',age:0})}
+     try{sfx('glass')}catch(e){}
+     p.phase='out'; p.outT=0; p.vx=p.vy=0; p.x=winX; p.y=H*.45
+    }
+    if(p.phase==='out'){
+     p.outT+=dt;
+     if(p.outT>.8){ /* kommt durchs GEGENUEBERLIEgende Fenster wieder rein */
+      p.phase='return'; const opp=p.side==='left'?'right':'left'; const ox=opp==='left'?42:W-42;
+      state.tankFX.push({kind:'window',side:opp,t:0,dur:1.2});
+      for(let i=0;i<10;i++){const wy=H*.35+Math.random()*H*.3;const a=(opp==='left'?Math.PI:0)+(Math.random()-.5)*1.6;state.enemyProjectiles.push({x:ox,y:wy,vx:Math.cos(a)*(260+Math.random()*260),vy:Math.sin(a)*(260+Math.random()*260)-60,r:5+Math.random()*4,life:1.6,damage:10,type:'shard',age:0})}
+      try{sfx('glass')}catch(e){}
+      p.x=ox; p.y=H*.45;
+      if(p.owner&&p.owner.alive){const a=Math.atan2(p.owner.y-p.y,p.owner.x-p.x);p.vx=Math.cos(a)*1000;p.vy=Math.sin(a)*1000}
+     }
+    }
+    if(p.phase==='return'&&p.owner&&p.owner.alive&&Math.hypot(p.owner.x-p.x,p.owner.y-p.y)<p.owner.r+p.r+8){ p.caught=true; p.life=0 }
+   }
+  }
  }else{p.x+=p.vx*dt;p.y+=p.vy*dt}
  if(p.type==='mirror'&&p.age>1.4&&!p.mirrored){p.mirrored=true;p.vy=-p.vy}
  if(p.type==='planetMoon'&&p.orbitParent&&p.orbitParent.life>0){

@@ -20,6 +20,7 @@ import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=151";
 import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=151";
 import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=151";
 import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=151";
+import { createTankBrothers, updateTankBrothers } from "./bosses/tankBrothers.js?v=151";
 import { updateGSlimes, G_WEAPON_LABEL, setGWeapon } from "./general.js?v=151";
 import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=151";
 import { resizeCanvas, canvas } from "./canvas.js?v=151";
@@ -108,6 +109,7 @@ function startGame() {
  $('game').classList.toggle('plantTheme', s.selectedBoss === 'plant');
  $('game').classList.toggle('earthTheme', s.selectedBoss === 'earthDragon');
  $('game').classList.toggle('generalTheme', s.selectedBoss === 'slimeGeneral');
+ $('game').classList.toggle('tankTheme', s.selectedBoss === 'tankBrothers');
  $('game').classList.toggle('emberTheme', s.selected === 'ember');
 
  if (s.selectedBoss === 'dragon') {
@@ -139,6 +141,11 @@ function startGame() {
   createSlimeGeneral(MAP.w/2, MAP.h/2-200, false);
   $('bossName').textContent = 'SLIME-GENERAL'; $('huntTitle').textContent = 'LEVEL 2 \u2014 SLIME-GENERAL';
   showGameMessage('DER SLIME-GENERAL! WIKINGER-HELM + BANNER!', 2.6)
+ } else if (s.selectedBoss === 'tankBrothers') {
+  /* TANK BROTHERS (finaler Level-2-Boss): Thronsaal, 2 gepanzerte Tanks, anfangs unverwundbar */
+  createTankBrothers(MAP.w/2, 300);
+  $('bossName').textContent = 'TANK BROTHERS'; $('huntTitle').textContent = 'FINAL LEVEL 2 \u2014 TANK BROTHERS';
+  $('bossHUD').classList.add('mini')
  } else {
   createSlime(MAP.w/2, MAP.h/2-200, 0);
   $('bossName').textContent = 'SLIME'; $('huntTitle').textContent = 'SLIME HUNT';
@@ -330,6 +337,7 @@ function update(dt) {
   if (b.type === 'snake') { updateSnake(b, bdt); continue }
   if (b.type === 'snakeSkin') { updateSnakeSkin(b, bdt); continue }
   if (b.type === 'slimeGeneral' || b.type === 'sgMinion' || b.type === 'sgBig' || b.type === 'sgHuge' || b.type === 'sgMega') { updateSlimeGeneral(b, bdt); continue }
+  if (b.type === 'tankAxe' || b.type === 'tankHammer') { continue } /* TANK BROTHERS: ein Update-Pass fuer beide (Kombi) */
   updateSlime(b, bdt)
  }
  if (!clientOnline) updateSgFusion(dt); /* SLIME-GENERAL (Hugo #104): Ueberreste saugen sich an + fusionieren — nur Host */
@@ -359,6 +367,7 @@ function update(dt) {
  updatePulls(dt);
  updateCraters(dt); /* HUGO #49: Schleuder-Flug + Krater */
  updateEarthFX(dt); /* EARTH DRAGON (Hugo #70): Steine/Risse/Wurzeln/Felsen/Stampfer */
+ if (s.selectedBoss === 'tankBrothers') updateTankBrothers(dt); /* TANK BROTHERS: ein Pass fuer beide + Kombi + FX */
  updateVisualEffects(dt);
  updateCatastrophes(dt); /* KATASTROPHEN (Hugo #81): Saeureregen + Tsunami */
  updateBombs(dt); /* FALLING ATOMBOMBE (Hugo #84) */
