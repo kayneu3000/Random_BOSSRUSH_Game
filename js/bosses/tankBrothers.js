@@ -1,8 +1,8 @@
-import { state } from "../state.js?v=151";
-import { TANK_BROTHER_HP, TANK_VULN_TIME, TANK_DMG } from "../config.js?v=151";
-import { damagePlayer, particle } from "../entities.js?v=151";
-import { showGameMessage } from "../ui.js?v=151";
-import { sfx } from "../audio.js?v=151";
+import { state } from "../state.js?v=152";
+import { TANK_BROTHER_HP, TANK_VULN_TIME, TANK_DMG } from "../config.js?v=152";
+import { damagePlayer, particle } from "../entities.js?v=152";
+import { showGameMessage } from "../ui.js?v=152";
+import { sfx } from "../audio.js?v=152";
 
 /* TANK BROTHERS — finaler Level-2-Boss im Thronsaal.
    Zwei vollgepanzerte, grosse, langsame Waerchter vor dem leeren Thron.
@@ -45,12 +45,14 @@ function spawnStones(x, y, n, dmg, speed) {
  }
 }
 
-function shockwave(x, y, maxR, dmg) { state.tankFX.push({ kind: 'shock', x, y, r: 10, maxR, dmg, t: 0, dur: .7, hitDone: false }) }
-function coneWave(x, y, ang, dmg) { state.tankFX.push({ kind: 'cone', x, y, ang, spread: Math.PI / 3, r: 10, maxR: Math.hypot(state.arena.w, state.arena.h), dmg, t: 0, dur: .45 }) }
+/* HUGO #152: Schockwelle LANGSAMER (dur .7 -> 1.05) und Kegel langsamer
+   (.45 -> .7) — man sieht beide jetzt deutlich besser kommen. */
+function shockwave(x, y, maxR, dmg) { state.tankFX.push({ kind: 'shock', x, y, r: 10, maxR, dmg, t: 0, dur: 1.05, hitDone: false }) }
+function coneWave(x, y, ang, dmg) { state.tankFX.push({ kind: 'cone', x, y, ang, spread: Math.PI / 3, r: 10, maxR: Math.hypot(state.arena.w, state.arena.h), dmg, t: 0, dur: .7 }) }
 function crackLine(x, y, ang, len, dmg) { state.tankFX.push({ kind: 'crack', x, y, ang, len, dmg, t: 0, dur: .6 }) }
 function dent(x, y, r, dmg) { state.tankFX.push({ kind: 'dent', x, y, r, dmg, t: 0, dur: .5, hitDone: false }) }
 function crater(x, y, r, dmg) { state.tankFX.push({ kind: 'crater', x, y, r, dmg, t: 0, dur: .6, hitDone: false }); state.screenShake = Math.max(state.screenShake, 12); sfx('explosion') }
-function shatterWindow(side) { state.tankFX.push({ kind: 'window', side, t: 0, dur: 1.2 }); for (let i = 0; i < 10; i++) { const A = state.arena; const wy = A.h * .35 + Math.random() * A.h * .3; const wx = side === 'left' ? 42 : A.w - 42; const a = side === 'left' ? Math.PI + (Math.random() - .5) * 1.6 : (Math.random() - .5) * 1.6; state.enemyProjectiles.push({ x: wx, y: wy, vx: Math.cos(a) * (260 + Math.random() * 260), vy: Math.sin(a) * (260 + Math.random() * 260) - 60, r: 5 + Math.random() * 4, life: 1.6, damage: TANK_DMG.shard, type: 'shard', age: 0 }) } sfx('glass') }
+function shatterWindow(side) { state.tankFX.push({ kind: 'window', side, t: 0, dur: 1.2 }); for (let i = 0; i < 24; i++) { /* HUGO #152: MEHR Glas-Scherben (10 -> 24) */ const A = state.arena; const wy = A.h * .35 + Math.random() * A.h * .3; const wx = side === 'left' ? 42 : A.w - 42; const a = side === 'left' ? Math.PI + (Math.random() - .5) * 1.6 : (Math.random() - .5) * 1.6; state.enemyProjectiles.push({ x: wx, y: wy, vx: Math.cos(a) * (260 + Math.random() * 260), vy: Math.sin(a) * (260 + Math.random() * 260) - 60, r: 5 + Math.random() * 4, life: 1.6, damage: TANK_DMG.shard, type: 'shard', age: 0 }) } sfx('glass') }
 
 function startAttack(b, atk) {
  b.atk = atk; b.mode = 'windup'; b.windup = .9; b.atkT = 0;

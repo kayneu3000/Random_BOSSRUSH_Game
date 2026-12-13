@@ -1,9 +1,15 @@
-import { state } from "./state.js?v=151";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=151";
-import { ctx, canvas } from "./canvas.js?v=151";
-import { rayMapLength } from "./utils.js?v=151";
-import { headRadiusOf } from "./bosses/snake.js?v=151";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=151";
+import { state } from "./state.js?v=152";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=152";
+import { ctx, canvas } from "./canvas.js?v=152";
+import { rayMapLength } from "./utils.js?v=152";
+import { headRadiusOf } from "./bosses/snake.js?v=152";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=152";
+
+/* HUGO #152: Trail-Farbe je Projektil-Typ (Parallele zu shardColor in projectiles.js) */
+function shardColorFor(p){
+ const m={shard:'#dfe9ff',stone:'#ffcf9a',snake:'#7ee0c2',venom:'#8cf838',nexusBolt:'#c77dff',growth:'#a4e87b',boomerang:'#e0c7ff',sgBolt:'#3ecfd8',sgShot:'#3ecfd8',tankAxe:'#ffd9a0',tankHammer:'#ffd9a0',acid:'#c8f75a',seed:'#e7ffa3',mirror:'#d6d0ff',teleport:'#b36bff',giant:'#ffb06c',splitter:'#ffcf75',planet:'#a9bfff',chain:'#d8aaff',time:'#79e6ff',rain:'#d2b3ff',fusion:'#ff8dce',magnet:'#ff5c8a',core:'#ffdc75',chainLink:'#bfa4ff',planetMoon:'#b6d5ff',vine:'#8cf838',acidrain:'#a4f23c',shuriken:'#aab8ff',sgSpear:'#d8c9a3',sgBoomerang:'#c98f3d'};
+ return m[p.type]||null
+}
 
 function drawBackground(){
  const s=state;
@@ -133,10 +139,15 @@ export function drawNexus(b){
   ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+Math.cos(b.beamAngle)*1600,b.y+Math.sin(b.beamAngle)*1600);ctx.stroke();ctx.restore()
  }
  /* SCHERBEN: kleine Diamanten, kreisen um den Koerper */
- for(const sh of b.shards){
+ for(const sh of b.shards){ /* HUGO #152: Scherben mit Glow + Puls, deutlich sichtbarer */
   const sx=b.x+Math.cos(sh.ang)*(b.r+46),sy=b.y+Math.sin(sh.ang)*(b.r+46);
-  ctx.save();ctx.translate(sx,sy);ctx.rotate(sh.ang*2);ctx.fillStyle='#b98aff';ctx.strokeStyle='#e6d4ff';ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(9,0);ctx.lineTo(0,14);ctx.lineTo(-9,0);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
+  const pu=1+Math.sin((s.elapsed||0)*6+sh.ang*3)*.12;
+  ctx.save();ctx.translate(sx,sy);ctx.rotate(sh.ang*2);ctx.shadowColor='#a24bff';ctx.shadowBlur=18;
+  ctx.fillStyle='#b98aff';ctx.strokeStyle='#e6d4ff';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.moveTo(0,-17*pu);ctx.lineTo(11*pu,0);ctx.lineTo(0,17*pu);ctx.lineTo(-11*pu,0);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.shadowBlur=0;ctx.fillStyle='#f5ebff';
+  ctx.beginPath();ctx.moveTo(0,-8*pu);ctx.lineTo(4*pu,0);ctx.lineTo(0,8*pu);ctx.lineTo(-4*pu,0);ctx.closePath();ctx.fill();
+  ctx.restore()
  }
  /* KOERPER: rotierender Kristall-Diamant + Schwebe */
  ctx.translate(b.x,b.y+(b.wobble||0));ctx.rotate(b.rotation);
@@ -1407,12 +1418,15 @@ function drawTankFX(){
    ctx.stroke();
    ctx.strokeStyle='#ff9a3a';ctx.lineWidth=3;ctx.shadowColor='#ff5a00';ctx.shadowBlur=14;ctx.stroke();ctx.restore()
   }else if(f.kind==='shock'){
+   /* HUGO #152: fetter + doppelter Puls-Ring — die Welle ist LANGSAMER und besser sichtbar */
    ctx.save();ctx.globalAlpha=1-k;
-   ctx.strokeStyle='#ffb35a';ctx.lineWidth=10*(1-k)+2;ctx.shadowColor='#ff7a1a';ctx.shadowBlur=18;
+   ctx.strokeStyle='#ffb35a';ctx.lineWidth=16*(1-k)+3;ctx.shadowColor='#ff7a1a';ctx.shadowBlur=24;
    ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.stroke();
-   ctx.strokeStyle='#fff0c8';ctx.lineWidth=3;ctx.beginPath();ctx.arc(f.x,f.y,f.r*.92,0,Math.PI*2);ctx.stroke();ctx.restore()
+   ctx.strokeStyle='#fff0c8';ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,f.r*.92,0,Math.PI*2);ctx.stroke();
+   ctx.globalAlpha*=(.4+Math.sin(s.elapsed*14)*.25);
+   ctx.strokeStyle='#ffd9a0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,f.r+12,0,Math.PI*2);ctx.stroke();ctx.restore()
   }else if(f.kind==='cone'){
-   ctx.save();ctx.globalAlpha=(1-k)*.8;
+   ctx.save();ctx.globalAlpha=(1-k)*.95;
    const g=ctx.createRadialGradient(f.x,f.y,10,f.x,f.y,f.r);
    g.addColorStop(0,'rgba(255,200,90,.85)');g.addColorStop(1,'rgba(255,120,30,0)');
    ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.arc(f.x,f.y,f.r,f.ang-f.spread/2,f.ang+f.spread/2);ctx.closePath();ctx.fill();ctx.restore()
@@ -1805,9 +1819,13 @@ export function draw(){
  safeDraw('mini-pflanzen',()=>{for(const a of s.miniPlants)drawMiniPlant(a)});
  safeDraw('schallwellen',()=>{for(const w of s.shockwaves){
   /* SCHREI-SCHALLWELLE (Hugo #47): DRUEBER DASHEN! */
-  ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,w.life/2.6))*.85;
-  ctx.strokeStyle='#c8f75a';ctx.lineWidth=9;ctx.beginPath();ctx.arc(w.x,w.y,w.r,0,Math.PI*2);ctx.stroke();
-  ctx.strokeStyle='#e7ffa8';ctx.lineWidth=3;ctx.beginPath();ctx.arc(w.x,w.y,Math.max(2,w.r-8),0,Math.PI*2);ctx.stroke();
+  /* HUGO #152: dicker + pulsierend + laenger sichtbar (Welle ist jetzt langsamer) */
+  ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,w.life/3.6))*.95;
+  ctx.strokeStyle='#c8f75a';ctx.lineWidth=14;ctx.shadowColor='#a8f030';ctx.shadowBlur=16;
+  ctx.beginPath();ctx.arc(w.x,w.y,w.r,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='#e7ffa8';ctx.lineWidth=4;ctx.beginPath();ctx.arc(w.x,w.y,Math.max(2,w.r-10),0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='#f0ffcf';ctx.lineWidth=2;ctx.globalAlpha*=.5+Math.sin(s.elapsed*10)*.3;
+  ctx.beginPath();ctx.arc(w.x,w.y,w.r+9,0,Math.PI*2);ctx.stroke();
   ctx.restore()
  }});
  safeDraw('tuerme',()=>{for(const t of s.infernoTowers)drawSauronTower(t)});
@@ -1879,6 +1897,18 @@ export function draw(){
  }});
  safeDraw('feind-projektile',()=>{for(const p of s.enemyProjectiles){
   ctx.save();
+  /* HUGO #152: BEWEGUNGS-SCHLEIER hinter JEDEM Projektil — auch schnelle,
+     kleine Angriffe sind jetzt klar als Angriff erkennbar (Richtung sichtbar). */
+  const _tsp=Math.hypot(p.vx||0,p.vy||0);
+  if(_tsp>60&&!p.stuck&&p.type&&p.type!=='fireball'){ /* Feuerball hat seinen eigenen Schweif */
+   const _tl=Math.min(90,_tsp*.16), _ux=(p.vx||0)/_tsp, _uy=(p.vy||0)/_tsp;
+   ctx.globalAlpha=.38;ctx.lineCap='round';ctx.lineWidth=Math.max(2,p.r*1.1);
+   ctx.strokeStyle=(shardColorFor(p)||'#ffd9a0');
+   ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-_ux*_tl,p.y-_uy*_tl);ctx.stroke();
+   ctx.globalAlpha=.16;ctx.lineWidth=Math.max(4,p.r*2);
+   ctx.beginPath();ctx.moveTo(p.x-_ux*_tl*.35,p.y-_uy*_tl*.35);ctx.lineTo(p.x-_ux*_tl,p.y-_uy*_tl);ctx.stroke();
+   ctx.globalAlpha=1;
+  }
   if(p.type==='sgSpear'){ /* Hugo #114: geworfener Riesenspeer (in Flugrichtung) */
    ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(p.vy,p.vx));
    ctx.strokeStyle='#d8c9a3';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-p.r*2.4,0);ctx.lineTo(p.r*2.2,0);ctx.stroke();
@@ -1908,9 +1938,26 @@ export function draw(){
    ctx.restore();continue
   }
   if(p.type==='stone'||p.type==='shard'){
+   /* HUGO #152: vorher FAST UNSICHTBAR (dunkelbraune Steine auf dunklem Boden).
+      Jetzt: Glow, hellere Textur, Risse im Stein, Funkeln auf der Scherbe. */
    ctx.translate(p.x,p.y);ctx.rotate(p.age*7);
-   ctx.fillStyle=p.type==='shard'?'#9fb4d8':'#6e6257';ctx.strokeStyle=p.type==='shard'?'#e8f0ff':'#3a322a';ctx.lineWidth=1.5;
-   ctx.beginPath();ctx.moveTo(-p.r,-p.r*.5);ctx.lineTo(p.r*.4,-p.r);ctx.lineTo(p.r,p.r*.2);ctx.lineTo(-p.r*.3,p.r);ctx.closePath();ctx.fill();ctx.stroke();
+   if(p.type==='stone'){
+    ctx.shadowColor='#ffcf9a';ctx.shadowBlur=12;
+    ctx.fillStyle='#a08a70';ctx.strokeStyle='#ffddb0';ctx.lineWidth=2.5;
+   }else{
+    ctx.shadowColor='#bcd2ff';ctx.shadowBlur=14;
+    ctx.fillStyle='#c6d6f2';ctx.strokeStyle='#ffffff';ctx.lineWidth=2;
+   }
+   const R=p.r*1.25; /* etwas groesser gezeichnet als die Hitbox */
+   ctx.beginPath();ctx.moveTo(-R,-R*.5);ctx.lineTo(R*.4,-R);ctx.lineTo(R,R*.2);ctx.lineTo(-R*.3,R);ctx.closePath();ctx.fill();
+   ctx.shadowBlur=0;ctx.stroke();
+   if(p.type==='stone'){ /* Risse */
+    ctx.strokeStyle='#4a3c2c';ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(-R*.5,-R*.2);ctx.lineTo(0,R*.15);ctx.lineTo(R*.35,-R*.3);ctx.stroke();
+   }else{ /* Funkeln */
+    ctx.fillStyle='#ffffffcc';
+    ctx.beginPath();ctx.moveTo(-R*.15,-R*.35);ctx.lineTo(-R*.02,-R*.5);ctx.lineTo(-R*.05,-R*.2);ctx.closePath();ctx.fill();
+   }
    ctx.restore();continue
   }
   if(p.type==='shuriken'){

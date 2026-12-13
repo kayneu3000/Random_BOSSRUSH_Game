@@ -1,10 +1,16 @@
-import { state } from "./state.js?v=151";
-import { damageBoss, damagePlayer, damageTower, particle } from "./entities.js?v=151";
-import { damageGSlime, landGSlime } from "./general.js?v=151";
-import { damageSmallSnake } from "./bosses/snake.js?v=151";
-import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=151";
-import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=151";
-import { sfx } from "./audio.js?v=151";
+import { state } from "./state.js?v=152";
+import { damageBoss, damagePlayer, damageTower, particle, shatterBurst } from "./entities.js?v=152";
+import { damageGSlime, landGSlime } from "./general.js?v=152";
+import { damageSmallSnake } from "./bosses/snake.js?v=152";
+import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=152";
+import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=152";
+import { sfx } from "./audio.js?v=152";
+
+/* HUGO #152: Farbe fuer Scherben-Bursts je Projektil-Typ */
+function shardColor(p){
+ const m={shard:'#dfe9ff',stone:'#cdbb9e',snake:'#7ee0c2',venom:'#8cf838',nexusBolt:'#c77dff',growth:'#a4e87b',boomerang:'#e0c7ff',sgBolt:'#3ecfd8',sgShot:'#3ecfd8',tankAxe:'#ffd9a0',tankHammer:'#ffd9a0',acid:'#c8f75a',seed:'#e7ffa3'};
+ return m[p.type]||'#ffd9a0'
+}
 
 export function updatePlayerProjectiles(dt){
  for(const p of state.projectiles){
@@ -51,7 +57,8 @@ function moveEnemyProjectile(p,dt){
  else if(p.type==='teleport'&&p.age>1.2&&!p.teleported){p.x+=Math.cos(p.baseAngle+Math.PI/2)*100;p.y+=Math.sin(p.baseAngle+Math.PI/2)*100;p.teleported=true}
  else if(p.type==='splitter'&&p.age>1.5&&!p.split){
   p.split=true;
-  for(let i=0;i<8;i++){const a=i*Math.PI/4;state.enemyProjectiles.push({x:p.x,y:p.y,vx:Math.cos(a)*310,vy:Math.sin(a)*310,r:8,life:3.5,damage:10,type:'shard',age:0})}
+  /* HUGO #152: MEHR Glas-Scherben (8 -> 12) */
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;state.enemyProjectiles.push({x:p.x,y:p.y,vx:Math.cos(a)*310,vy:Math.sin(a)*310,r:8,life:3.5,damage:10,type:'shard',age:0})}
   p.life=0
  }else if(p.type==='time'){
   const factor=p.age<1.2?.38:p.age<2.2?1.7:1;
@@ -102,7 +109,8 @@ function moveEnemyProjectile(p,dt){
      p.shattered=true;
      state.tankFX=state.tankFX||[];
      state.tankFX.push({kind:'window',side:p.side,t:0,dur:1.2});
-     for(let i=0;i<10;i++){const wy=H*.35+Math.random()*H*.3;const a=(p.side==='left'?Math.PI:(0))+(Math.random()-.5)*1.6;state.enemyProjectiles.push({x:winX,y:wy,vx:Math.cos(a)*(260+Math.random()*260),vy:Math.sin(a)*(260+Math.random()*260)-60,r:5+Math.random()*4,life:1.6,damage:10,type:'shard',age:0})}
+     /* HUGO #152: MEHR Glas-Scherben (10 -> 24) */
+     for(let i=0;i<24;i++){const wy=H*.35+Math.random()*H*.3;const a=(p.side==='left'?Math.PI:(0))+(Math.random()-.5)*1.6;state.enemyProjectiles.push({x:winX,y:wy,vx:Math.cos(a)*(260+Math.random()*260),vy:Math.sin(a)*(260+Math.random()*260)-60,r:5+Math.random()*4,life:1.6,damage:10,type:'shard',age:0})}
      try{sfx('glass')}catch(e){}
      p.phase='out'; p.outT=0; p.vx=p.vy=0; p.x=winX; p.y=H*.45
     }
@@ -111,7 +119,8 @@ function moveEnemyProjectile(p,dt){
      if(p.outT>.8){ /* kommt durchs GEGENUEBERLIEgende Fenster wieder rein */
       p.phase='return'; const opp=p.side==='left'?'right':'left'; const ox=opp==='left'?42:W-42;
       state.tankFX.push({kind:'window',side:opp,t:0,dur:1.2});
-      for(let i=0;i<10;i++){const wy=H*.35+Math.random()*H*.3;const a=(opp==='left'?Math.PI:0)+(Math.random()-.5)*1.6;state.enemyProjectiles.push({x:ox,y:wy,vx:Math.cos(a)*(260+Math.random()*260),vy:Math.sin(a)*(260+Math.random()*260)-60,r:5+Math.random()*4,life:1.6,damage:10,type:'shard',age:0})}
+      /* HUGO #152: MEHR Glas-Scherben (10 -> 24) */
+      for(let i=0;i<24;i++){const wy=H*.35+Math.random()*H*.3;const a=(opp==='left'?Math.PI:0)+(Math.random()-.5)*1.6;state.enemyProjectiles.push({x:ox,y:wy,vx:Math.cos(a)*(260+Math.random()*260),vy:Math.sin(a)*(260+Math.random()*260)-60,r:5+Math.random()*4,life:1.6,damage:10,type:'shard',age:0})}
       try{sfx('glass')}catch(e){}
       p.x=ox; p.y=H*.45;
       if(p.owner&&p.owner.alive){const a=Math.atan2(p.owner.y-p.y,p.owner.x-p.x);p.vx=Math.cos(a)*1000;p.vy=Math.sin(a)*1000}
@@ -139,6 +148,8 @@ export function updateEnemyProjectiles(dt){
      Mini-Fresspflanze. */
   if(p.life>0&&p.damage>0&&Math.hypot(p.x-state.player.x,p.y-state.player.y)<p.r+state.player.r){
    if(p.plant){const pb=state.bosses.find(q=>q.alive&&q.type==='plant');if(pb)plantSurviveHit(pb)} /* ihre Attacke ueberlebt = zaehlt */
+   /* HUGO #152: SCHERBEN-BURST beim Treffer — der Angriff ist jetzt klar sichtbar */
+   shatterBurst(p.x,p.y,shardColor(p),14);
    damagePlayer(p.damage);p.life=0
   }
   /* GENERAL (Hugo #107): eigene Schleime koennen sterben — gegnerische Projektile treffen sie */
@@ -153,6 +164,9 @@ export function updateEnemyProjectiles(dt){
       (Ranken-Pfuetzen kleiner, Saeure-Spuck-Pfuetzen groesser) */
    if(p.pool){state.acidPools.push({x:p.x,y:p.y,r:p.poolR||34,life:p.poolLife||ACID_POOL_LIFE,tick:0,dmg:p.poolDmg||9,tickRate:p.poolTickRate||.55});sfx('acid')}
    else if(p.mini){createMiniPlant(p.x,p.y)}
+   /* HUGO #152: jeder verpuffende Angriff macht jetzt einen sichtbaren
+      SCHERBEN-EINSCHLAG (vorher verpufften viele Angriffe lautlos+sichtlos) */
+   else if(p.damage>0&&p.type!=='fireball')shatterBurst(p.x,p.y,shardColor(p),9)
   }
  }
  state.enemyProjectiles=state.enemyProjectiles.filter(p=>p.life>0)
