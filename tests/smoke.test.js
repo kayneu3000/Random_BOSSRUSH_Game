@@ -2237,6 +2237,21 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   assert.ok(html.includes('SNAKE-EDITON 151'), 'Build-Marker 87');
 });
 
+test('General 240 HP + Schleime 1/3 Schaden; Global-Chat-Auto-Connect; Replay-localStorage-Fallback', async () => {
+  const { readFileSync } = await import('node:fs');
+  const C = await import(vv('../js/config.js'));
+  assert.equal(C.classes.general.hp, 240, 'General hat 240 HP');
+  assert.ok(C.G_SLIME_DMG.hammer === 40 && C.G_SLIME_DMG.crossbow === 13, 'G_SLIME_DMG ca. 1/3 des alten Werts');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('240 HP &middot; Schleime'), 'Klassen-Karte nennt 240 HP');
+  const net = readFileSync(new URL('../js/net.js', import.meta.url), 'utf8');
+  assert.ok(net.includes('export function netConnectGlobal') && net.includes('globalWanted'), 'Global-Chat-Auto-Connect (auch fuer Gaeste ohne Login)');
+  const ui = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
+  assert.ok(ui.includes('netConnectGlobal()'), 'attachUI startet die globale Verbindung');
+  const rp = readFileSync(new URL('../js/replay.js', import.meta.url), 'utf8');
+  assert.ok(rp.includes('bossrushReplaysLS') && rp.includes('lsFind'), 'Replay-Fallback localStorage — Videos auch ohne IndexedDB guckbar');
+});
+
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
   const { execFileSync } = await import('node:child_process');
   const { readFileSync } = await import('node:fs');
@@ -4361,10 +4376,10 @@ test('GENERAL (Hugo #109): Transform-Kette bis Mega (8 Slots = nur Mega), Ziel Q
   state.player = { x: 400, y: 400, r: 17, hp: 200, maxHp: 200, angle: 0 };
   state.bosses = [{ id: 1, type: 'slime', x: 700, y: 400, r: 76, hp: 1600, maxHp: 1600, alive: true, tier: 0, vx: 0, vy: 0, angle: 0, wait: 9, dash: 0, flash: 0, attackCooldown: 0, wobble: 0 }];
   try {
-    /* Schaden: fast doppelt so viel wie die Original-Boss-Minions (14/18/16/45/22) */
-    assert.ok(G_SLIME_DMG.crossbow >= 34, 'Armbrust staerker (Hugo #135: 38)');
-    assert.ok(G_SLIME_DMG.sword >= 45, 'Schwert staerker (Hugo #135: 50)');
-    assert.ok(G_SLIME_DMG.hammer >= 30, 'Hugo #135: staerker');
+    /* Schaden: ca. 1/3 des frueheren Werts (balanciert) */
+    assert.ok(G_SLIME_DMG.crossbow === 13, 'Armbrust: 1/3 (13 statt 38)');
+    assert.ok(G_SLIME_DMG.sword === 17, 'Schwert: 1/3 (17 statt 50)');
+    assert.ok(G_SLIME_DMG.hammer === 40, 'Hammer: 1/3 (40 statt 120)');
     /* Transform-Kette: 2x Minion -> Koloss(2) -> 2x Koloss -> Riese(4) -> 2x Riese -> Mega(8) */
     for (let i = 0; i < 8; i++) G.createGSlime(300 + i * 30, 300, 'sword', 1);
     assert.equal(G.gSlotsUsed(), 8);
@@ -4933,7 +4948,7 @@ test('Hugo #135: General — Summon-Tier wählbar (Mega braucht alle 8 Slots), Z
   assert.equal(state.gSlimes.filter(q => q.alive).length, 1, 'Minion wurde als Munition verbraucht');
   assert.ok(state.projectiles[0].damage > G_SLIME_DMG.cannon - 1, 'mit Minion-Munition stärker');
   /* Mehr Schaden */
-  assert.ok(G_SLIME_DMG.sword > 40 && G_SLIME_DMG.hammer > 100, 'Schleime machen deutlich mehr Schaden');
+  assert.ok(G_SLIME_DMG.sword === 17 && G_SLIME_DMG.hammer === 40, 'Schleime machen nur 1/3 Schaden (balanciert)');
   /* Healer-Ziel-Typ */
   const E = await import(vv('../js/entities.js'));
   state.selected = 'healer'; state.companions = [{ x: 400, y: 300, r: 20, hp: Infinity, maxHp: Infinity, side: 0, attackCooldown: 0, wobble: 0, type: 'healerCompanion' }];

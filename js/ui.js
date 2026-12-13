@@ -7,7 +7,7 @@ import { state, accountCreate, accountLogin, accountSync, banSet, banClear } fro
 import { replayDiscard, refreshReplayUI, replayClose, replayShare, currentReplayId } from "./replay.js?v=151";
 import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=151";
 import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=151";
-import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites } from "./net.js?v=151"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites, netConnectGlobal } from "./net.js?v=151"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -764,6 +764,8 @@ export function attachUI({ startGame }) {
  $('startGame').onclick = startGame;
  /* ACCOUNTS (Hugo #79): auf eingehende ONLINE-Anfragen hoeren (wenn eingeloggt) */
  try { netListenForInvites() } catch (e) { }
+ /* GLOBAL-CHAT: ab erstem Laden global verbinden — Chat empfangbar fuer alle (auch Gaeste) */
+ try { netConnectGlobal() } catch (e) { }
  $('pkEnter').onclick = () => { try { showScreen('parkourScreen'); startParkour() } catch (e) { } }; /* SLIME-PARKOUR (Hugo #60) */
  $('sgEnter').onclick = () => { try { showScreen('snakeGameScreen'); startSnakeGame() } catch (e) { } }; /* SNAKE-SPIEL (Hugo #61) */
  $('pauseBtn').onclick = () => setPause(true);
