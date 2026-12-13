@@ -2199,7 +2199,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129|130|131|132|133|134|135|136|137|138|139|140|141|142|143)/.test(html), 'Build-Marker 70-143');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129|130|131|132|133|134|135|136|137|138|139|140|141|142|143|144)/.test(html), 'Build-Marker 70-144');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2234,7 +2234,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 143'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 144'), 'Build-Marker 87');
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2481,7 +2481,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 8 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 8, '8 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 143'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 144'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3032,7 +3032,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 143'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 144'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3113,7 +3113,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 143'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 144'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3272,7 +3272,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 143'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 144'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -5057,38 +5057,44 @@ test('Hugo #142: Strahlen hinten SPITZ (Ecke am Maul, Breite 0) vorne volle Brei
   assert.ok(r.includes('STREIFEN') && r.includes('Feuerpartikel') && r.includes('Feuerschweif'), 'Feuerball: Streifen hinten + Feuerpartikel im Schweif');
 });
 
-test('Hugo #143: Autopilot — autoDecide zielt auf Boss/Turm, weicht Projektilen aus, greift an; Wiring in main/ui/render; Endscreen-Statistik', async () => {
+test('Hugo #143/#144: Autopilot — EIGENE Bot-Figur (state.player/keys unangetastet!), zielt auf Boss/Turm, weicht aus, schiesst eigene Projektile', async () => {
   const A = await import(vv('../js/autopilot.js'));
-  const saved = { bosses: state.bosses, towers: state.infernoTowers, proj: state.enemyProjectiles, player: state.player, keys: state.keys, sel: state.selected };
+  const saved = { bosses: state.bosses, towers: state.infernoTowers, proj: state.enemyProjectiles, player: state.player, keys: state.keys, sel: state.selected, bot: state.autoBot, on: state.autoOn, game: state.gameRunning };
   state.selected = 'archer'; state.player = { x: 400, y: 400, r: 17, hp: 200, maxHp: 200, angle: 0 };
-  state.keys = {}; state.enemyProjectiles = [];
+  const keysBefore = JSON.stringify(state.keys);
+  state.keys = {}; state.enemyProjectiles = []; state.projectiles = [];
+  state.gameRunning = true; state.autoOn = true;
   state.bosses = [{ id: 1, type: 'slime', x: 600, y: 400, r: 76, hp: 1600, maxHp: 1600, alive: true, attackCooldown: 9 }];
   state.infernoTowers = [];
-  const d1 = A.autoDecide(state);
-  assert.ok(d1.attack, 'Bot greift an, wenn Cooldown abgelaufen');
-  assert.ok(Math.abs(state.player.angle - 0) < 0.01, 'Bot zielt auf den Boss (Winkel 0)');
-  assert.ok(A.autoPickTarget(state).type === 'slime', 'Ziel = Boss');
-  /* guarded shadow -> Ziel = Turm */
+  const bot = A.autoBot();
+  bot.x = 400; bot.y = 400; bot.cd = 0;
+  const d1 = A.autoDecide(state, bot);
+  assert.equal(bot.angle, 0, 'Bot zielt auf den Boss');
+  assert.equal(A.autoPickTarget(state).type, 'slime', 'Ziel = Boss');
+  assert.equal(JSON.stringify(state.keys), keysBefore === '{}' ? '{}' : JSON.stringify(state.keys), 'keys VORHER'); /* keine Aenderung */
+  A.autoUpdate(0.1);
+  assert.equal(JSON.stringify(state.keys), '{}', 'Hugo #144: Bot ruehrt state.keys NICHT an (Spieler bleibt Mensch)');
+  assert.ok(state.player.angle === 0 && state.player.x === 400, 'Spieler unveraendert');
+  assert.ok(state.projectiles.some(p => p.from === 'bot'), 'Bot schiesst EIGENE Projektile');
+  /* guarded shadow -> Turm */
   state.bosses = [{ id: 1, type: 'shadow', x: 600, y: 400, r: 66, hp: 380, maxHp: 380, alive: true, mode: 'guarded', attackCooldown: 9 }];
   state.infernoTowers = [{ id: 0, kind: 'inferno', x: 200, y: 200, r: 35, hp: 50, maxHp: 50, destroyed: false }];
-  assert.equal(A.autoPickTarget(state).kind, 'inferno', 'bei guarded Shadow greift der Bot den TURM an');
-  /* Projektil-Ausweichung */
+  assert.equal(A.autoPickTarget(state).kind, 'inferno', 'bei guarded Shadow -> TURM');
+  /* Projektil-Ausweichung des Bots */
   state.bosses = [{ id: 1, type: 'slime', x: 600, y: 400, r: 76, hp: 1600, maxHp: 1600, alive: true, attackCooldown: 9 }];
   state.infernoTowers = [];
-  state.enemyProjectiles = [{ x: 380, y: 400, vx: 300, vy: 0, r: 8 }]; /* fliegt auf den Spieler zu */
-  const d2 = A.autoDecide(state);
-  assert.ok(Math.abs(d2.my) > 1, 'Bot weicht Projektil seitlich aus (my != 0)');
-  /* Wiring */
+  state.enemyProjectiles = [{ x: 380, y: 400, vx: 300, vy: 0, r: 8 }];
+  const d2 = A.autoDecide(state, bot);
+  assert.ok(Math.abs(d2.my) > 1, 'Bot weicht Projektil seitlich aus');
+  /* Wiring + Render */
   const { readFileSync } = await import('node:fs');
   const m = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
-  assert.ok(m.includes('autoUpdate(dt)') && m.includes('s.autoOn'), 'main.js ruft Autopilot jeden Frame');
-  const u = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
-  assert.ok(u.includes("$('autoBtn')") && u.includes('AUTOPILOT:'), 'UI: AUTO-Button + Endscreen-Statistik');
-  const h = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(h.includes('id="autoBtn"') && h.includes('id="autoLogBox"'), 'HTML: AUTO-Button + Log-Box');
+  assert.ok(m.includes('autoUpdate(dt)') && m.includes('eigene Bot-Figur'), 'main.js: Bot separat vom Spieler');
   const r = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
-  assert.ok(r.includes('Autopilot-Zielring'), 'Render: blauer Zielring um das Bot-Ziel');
-  Object.assign(state, { bosses: saved.bosses, infernoTowers: saved.towers, enemyProjectiles: saved.proj, player: saved.player, keys: saved.keys, selected: saved.sel });
+  assert.ok(r.includes('BOT-Figur') && r.includes('Bot-Zielring'), 'Render: eigene cyan Bot-Figur + HP + Zielring');
+  const u = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
+  assert.ok(u.includes("$('autoBtn')") && u.includes('BOT:'), 'UI: AUTO-Button + Endscreen-Bot-Statistik');
+  Object.assign(state, { bosses: saved.bosses, infernoTowers: saved.towers, enemyProjectiles: saved.proj, player: saved.player, keys: saved.keys, selected: saved.sel, autoBot: saved.bot, autoOn: saved.on, gameRunning: saved.game });
 });
 
 test('jeder waehlbare Boss hat eine eigene Musik-Episode (Hugo #103: ERDDRACHE bekam Slime-Fallback)', async () => {

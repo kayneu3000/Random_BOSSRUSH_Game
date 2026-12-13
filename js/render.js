@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=143";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=143";
-import { ctx, canvas } from "./canvas.js?v=143";
-import { rayMapLength } from "./utils.js?v=143";
-import { headRadiusOf } from "./bosses/snake.js?v=143";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=143";
+import { state } from "./state.js?v=144";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=144";
+import { ctx, canvas } from "./canvas.js?v=144";
+import { rayMapLength } from "./utils.js?v=144";
+import { headRadiusOf } from "./bosses/snake.js?v=144";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=144";
 
 function drawBackground(){
  const s=state;
@@ -1780,7 +1780,16 @@ export function draw(){
   if(p.type==='blackhole'){ctx.fillStyle='#080510';ctx.beginPath();ctx.arc(p.x,p.y,p.r*.65,0,Math.PI*2);ctx.fill()}
   ctx.restore()
  }});
- if(s.autoOn&&s.autoTarget){ctx.save();ctx.strokeStyle='#4aa3ff';ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(s.autoTarget.x,s.autoTarget.y,(s.autoTarget.r||20)+10+Math.sin((s.elapsed||0)*6)*3,0,Math.PI*2);ctx.stroke();ctx.restore()} /* Hugo #143: Autopilot-Zielring */
+ if(s.autoOn&&s.autoBot&&s.autoBot.alive){ /* Hugo #144: eigene BOT-Figur (cyan), NICHT der Spieler */
+  const b=s.autoBot;
+  ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.angle);
+  ctx.fillStyle='#0e2a3a';ctx.strokeStyle='#4aa3ff';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.arc(0,0,b.r,0,Math.PI*2);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#4aa3ff';ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.fillText('🤖',0,4);
+  ctx.restore();
+  ctx.fillStyle='#222';ctx.fillRect(b.x-18,b.y-b.r-14,36,5);ctx.fillStyle='#4aa3ff';ctx.fillRect(b.x-18,b.y-b.r-14,36*Math.max(0,b.hp/b.maxHp),5);
+ }
+ if(s.autoOn&&s.autoTarget){ctx.save();ctx.strokeStyle='#4aa3ff';ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(s.autoTarget.x,s.autoTarget.y,(s.autoTarget.r||20)+10+Math.sin((s.elapsed||0)*6)*3,0,Math.PI*2);ctx.stroke();ctx.restore()} /* Hugo #143: Bot-Zielring */
  safeDraw('partikel',()=>{for(const p of s.particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill()}});
  ctx.globalAlpha=1;
  safeDraw('effekte',()=>{for(const e of s.effects){
