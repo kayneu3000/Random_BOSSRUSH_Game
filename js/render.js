@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=148";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=148";
-import { ctx, canvas } from "./canvas.js?v=148";
-import { rayMapLength } from "./utils.js?v=148";
-import { headRadiusOf } from "./bosses/snake.js?v=148";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=148";
+import { state } from "./state.js?v=149";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=149";
+import { ctx, canvas } from "./canvas.js?v=149";
+import { rayMapLength } from "./utils.js?v=149";
+import { headRadiusOf } from "./bosses/snake.js?v=149";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=149";
 
 function drawBackground(){
  const s=state;
@@ -1773,17 +1773,20 @@ export function draw(){
     ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+Math.cos(a)*len, sy+Math.sin(a)*len);ctx.stroke();
    }
    ctx.shadowBlur=0;ctx.globalAlpha=1;
-   /* Konvergenzpunkt hinten leuchtet auf */
-   const pg=ctx.createRadialGradient(fx,fy,1,fx,fy,p.r*1.2);
-   pg.addColorStop(0,'#fff3b0');pg.addColorStop(.5,'#ff9d20');pg.addColorStop(1,'rgba(255,60,0,0)');
-   ctx.globalAlpha=.8+Math.sin(t*28)*.2;ctx.fillStyle=pg;ctx.beginPath();ctx.arc(fx,fy,p.r*1.2,0,Math.PI*2);ctx.fill();
-   ctx.globalAlpha=1;
-   for(let i=0;i<5;i++){ /* animierte Funken im Schweif */
-    const back=p.r*(1+((t*160+i*53)%(p.r*6))), a=Math.atan2(-uy,ux)+(Math.sin(t*42+i*2.7)*.7);
-    ctx.fillStyle=['#ffe066','#ff8b28','#ff4b0a','#fff3b0','#ffd23e'][i%5];ctx.globalAlpha=.95;
-    ctx.beginPath();ctx.arc(p.x+Math.cos(a)*back,p.y+Math.sin(a)*back,1.4+((i*7+t*34)%3),0,Math.PI*2);ctx.fill();
+   /* Hugo #149: KEIN leuchtender Punkt hinten — nur die Streifen (mit Glow) zeigen zur Spitze */
+   ctx.shadowColor='#ffb02e';ctx.shadowBlur=8;
+   for(let i=0;i<14;i++){ /* Streifen-Partikel + Feuerpartikel im Schweif */
+    const back=p.r*(0.6+((t*170+i*47)%(p.r*6.5))), a=Math.atan2(-uy,ux)+(Math.sin(t*42+i*2.7)*.8);
+    const px=p.x+Math.cos(a)*back, py=p.y+Math.sin(a)*back;
+    if(i%3===0){ /* kleiner Streifen-Strich in Feuerball-Farbe */
+     ctx.strokeStyle=['#ffd23e','#ff9d20','#ff4b0a'][i%3];ctx.globalAlpha=.9;ctx.lineWidth=1.6;
+     ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(a)*4,py+Math.sin(a)*4);ctx.stroke();
+    }else{ /* Feuerpartikel */
+     ctx.fillStyle=['#ffe066','#ff8b28','#ff4b0a','#fff3b0','#ffd23e'][i%5];ctx.globalAlpha=.95;
+     ctx.beginPath();ctx.arc(px,py,1.4+((i*7+t*34)%3),0,Math.PI*2);ctx.fill();
+    }
    }
-   ctx.globalAlpha=1;
+   ctx.shadowBlur=0;ctx.globalAlpha=1;
   }else{
    ctx.shadowColor=color;ctx.shadowBlur=p.type==='blackhole'?45:22;
    const g=ctx.createRadialGradient(p.x-p.r*.2,p.y-p.r*.2,2,p.x,p.y,p.r);
