@@ -24,7 +24,7 @@ faust:{name:'FAUSTKÄMPFER',hp:100,damage:10,cool:.5,range:70,speed:260,icon:'�
     VERLANGSAMT (Bewegung + Angriffs-Cooldown). 4s Cooldown. */
  rootbinder:{name:'WURZELBÄNDIGER',hp:200,damage:100,cool:4,range:430,speed:235,icon:'🪵'},
  /* GENERAL (Hugo #107): Klasse aus dem SLIME-GENERAL — Wikinger-Helm-Icon, beschwoert eigene Schleime und schleudert sie */
- general:{name:'GENERAL',hp:200,damage:80,cool:1.2,range:420,speed:235,icon:'🪖'}, /* Hugo #108: mehr Schaden */
+ general:{name:'GENERAL',hp:240,damage:80,cool:1.2,range:420,speed:235,icon:'🪖'}, /* Hugo #108: mehr Schaden — 240 HP */
  /* ADMIN (Hugo #42): echte Klasse, eigener Skin (schwarz + dunkelblauer Hammer), erstmal kein Angriff */
 };
 
@@ -86,7 +86,7 @@ export const HEALER_UPGRADE_SLIMES=4;
 export const G_TIER_SLOTS=[0,1,2,4,8];   /* Mega fuellt das ganze 8er-Limit */
 export const G_TIER_R=[0,16,34,52,70];
 export const G_TIER_HP=[0,G_MINION_HP,G_BIG_HP,520,900]; /* Hugo #116: eigener Mega wieder 900 HP */
-export const G_SLIME_DMG={crossbow:38,sword:50,spear:45,hammer:120,cannon:60,axe:90,megaSpear:100,megaBoomerang:115}; /* Hugo #135: Schleime machen deutlich mehr Schaden */
+export const G_SLIME_DMG={crossbow:13,sword:17,spear:15,hammer:40,cannon:20,axe:30,megaSpear:33,megaBoomerang:38}; /* ca. 1/3 des alten Schadens (balanciert) */
 export const SNAKE_START_SEGMENTS=8;
 export const SNAKE_MAX_SEGMENTS=10;
 export const SNAKE_SEGMENT_HP=100;
