@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=142";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=142";
-import { ctx, canvas } from "./canvas.js?v=142";
-import { rayMapLength } from "./utils.js?v=142";
-import { headRadiusOf } from "./bosses/snake.js?v=142";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=142";
+import { state } from "./state.js?v=146";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=146";
+import { ctx, canvas } from "./canvas.js?v=146";
+import { rayMapLength } from "./utils.js?v=146";
+import { headRadiusOf } from "./bosses/snake.js?v=146";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=146";
 
 function drawBackground(){
  const s=state;
@@ -1650,8 +1650,8 @@ export function draw(){
  if(dragon&&dragon.mode==='beamCharge'){
   ctx.save();ctx.translate(dragon.x,dragon.y);ctx.rotate(dragon.beamAngle);const len=rayMapLength(dragon.x,dragon.y,dragon.beamAngle),mouth=dragon.r*.85; /* Hugo #141: aus dem Maul */
   ctx.globalAlpha=.35+Math.sin(s.elapsed*18)*.25;
-  ctx.fillStyle='#ff321b';ctx.beginPath();ctx.moveTo(mouth,0);ctx.lineTo(mouth+len,-18);ctx.lineTo(mouth+len,18);ctx.closePath();ctx.fill();
-  ctx.fillStyle='#ffb13b';ctx.beginPath();ctx.moveTo(mouth,0);ctx.lineTo(mouth+len,-5);ctx.lineTo(mouth+len,5);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ff321b';ctx.beginPath();ctx.moveTo(mouth,-6);ctx.lineTo(mouth+len*.45,-18);ctx.lineTo(mouth+len,-18);ctx.lineTo(mouth+len,18);ctx.lineTo(mouth+len*.45,18);ctx.lineTo(mouth,6);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ffb13b';ctx.beginPath();ctx.moveTo(mouth,-2);ctx.lineTo(mouth+len*.45,-5);ctx.lineTo(mouth+len,-5);ctx.lineTo(mouth+len,5);ctx.lineTo(mouth+len*.45,5);ctx.lineTo(mouth,2);ctx.closePath();ctx.fill();
   ctx.restore()
  }
  if(dragon&&dragon.mode==='beamActive'){
@@ -1660,8 +1660,8 @@ export function draw(){
   const len=rayMapLength(dragon.x,dragon.y,dragon.beamAngle),mouth=dragon.r*.85;
   ctx.shadowColor='#ff1600';ctx.shadowBlur=45;
   /* Hugo #142: hinten am Maul SPITZ (Ecke), vorne volle Breite — Dreieck statt Klotz */
-  const beam=(hMouth,hEnd,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(mouth,0);ctx.lineTo(mouth+len,hEnd);ctx.lineTo(mouth+len,-hEnd);ctx.closePath();ctx.fill()};
-  beam(0,54,'#9b0000');beam(0,34,'#ff2712');beam(0,18,'#ff8b28');beam(0,7,'#fff3a0');
+  const beam=(hEnd,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(mouth,-hEnd*.3);ctx.lineTo(mouth+len*.45,hEnd);ctx.lineTo(mouth+len,hEnd);ctx.lineTo(mouth+len,-hEnd);ctx.lineTo(mouth+len*.45,-hEnd);ctx.closePath();ctx.fill()}; /* Hugo #146: hinten schnell breit */
+  beam(54,'#9b0000');beam(34,'#ff2712');beam(18,'#ff8b28');beam(7,'#fff3a0');
   /* Mündungsfeuer am Maul */
   const mg=ctx.createRadialGradient(mouth,0,2,mouth,0,46);mg.addColorStop(0,'#fff6c0');mg.addColorStop(.4,'#ffb02e');mg.addColorStop(1,'rgba(255,60,0,0)');
   ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mouth,0,46,0,Math.PI*2);ctx.fill();
@@ -1683,7 +1683,7 @@ export function draw(){
   /* SAEURE-STRAHL: kommt aus dem MAUL vorne am Stamm, konisch (Hugo #141) */
   ctx.save();ctx.translate(plantB.x,plantB.y-30);ctx.rotate(plantB.beamAngle);
   const len=rayMapLength(plantB.x,plantB.y-30,plantB.beamAngle),mouth=52,pulse=1+Math.sin(s.elapsed*24)*.1;
-  const beam=(hEnd,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(mouth,0);ctx.lineTo(mouth+len,hEnd);ctx.lineTo(mouth+len,-hEnd);ctx.closePath();ctx.fill()}; /* Hugo #142: hinten spitz */
+  const beam=(hEnd,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(mouth,-hEnd*.3);ctx.lineTo(mouth+len*.45,hEnd);ctx.lineTo(mouth+len,hEnd);ctx.lineTo(mouth+len,-hEnd);ctx.lineTo(mouth+len*.45,-hEnd);ctx.closePath();ctx.fill()}; /* Hugo #146: hinten schnell breit, nicht zu duenn */
   beam(30*pulse,'#5a8c14');beam(18*pulse,'#9be15d');beam(9*pulse,'#c8f75a');beam(4*pulse,'#e7ffa8');
   const mg=ctx.createRadialGradient(mouth,0,2,mouth,0,34);mg.addColorStop(0,'#f2ffd0');mg.addColorStop(.5,'#c8f75a');mg.addColorStop(1,'rgba(90,140,20,0)');
   ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mouth,0,34,0,Math.PI*2);ctx.fill();
@@ -1692,7 +1692,7 @@ export function draw(){
  if(s.selected==='ember'&&s.emberBeamTimer>0){
   s.emberBeamAngle=s.player.angle;const len=rayMapLength(s.player.x,s.player.y,s.emberBeamAngle);ctx.save();ctx.translate(s.player.x,s.player.y);ctx.rotate(s.emberBeamAngle);const pulse=1+Math.sin(s.elapsed*25)*.12,mouth=s.player.r+6; /* Hugo #141: aus der Hand/Mund, konisch */
   ctx.shadowColor='#ff3c00';ctx.shadowBlur=45;
-  const beam=(hEnd,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(mouth,0);ctx.lineTo(mouth+len,hEnd);ctx.lineTo(mouth+len,-hEnd);ctx.closePath();ctx.fill()}; /* Hugo #142: hinten spitz */
+  const beam=(hEnd,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(mouth,-hEnd*.3);ctx.lineTo(mouth+len*.45,hEnd);ctx.lineTo(mouth+len,hEnd);ctx.lineTo(mouth+len,-hEnd);ctx.lineTo(mouth+len*.45,-hEnd);ctx.closePath();ctx.fill()}; /* Hugo #146: hinten schnell breit, nicht zu duenn */
   beam(36*pulse,'#8b1604');beam(25*pulse,'#ff3a0a');beam(15*pulse,'#ff9d20');beam(6*pulse,'#fff1a0');
   const mg=ctx.createRadialGradient(mouth,0,2,mouth,0,30);mg.addColorStop(0,'#fff6c0');mg.addColorStop(1,'rgba(255,60,0,0)');ctx.fillStyle=mg;ctx.beginPath();ctx.arc(mouth,0,30,0,Math.PI*2);ctx.fill();
   ctx.restore();
