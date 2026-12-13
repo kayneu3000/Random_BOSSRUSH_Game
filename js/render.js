@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=146";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=146";
-import { ctx, canvas } from "./canvas.js?v=146";
-import { rayMapLength } from "./utils.js?v=146";
-import { headRadiusOf } from "./bosses/snake.js?v=146";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=146";
+import { state } from "./state.js?v=147";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=147";
+import { ctx, canvas } from "./canvas.js?v=147";
+import { rayMapLength } from "./utils.js?v=147";
+import { headRadiusOf } from "./bosses/snake.js?v=147";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=147";
 
 function drawBackground(){
  const s=state;
@@ -1754,20 +1754,26 @@ export function draw(){
    g.addColorStop(0,'#fffbe0');g.addColorStop(.35,'#ffd23e');g.addColorStop(.7,'#ff7b00');g.addColorStop(1,'#c22e00');
    ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.r*fl,0,Math.PI*2);ctx.fill();
    ctx.shadowBlur=0;ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(p.x-p.r*.25,p.y-p.r*.25,p.r*.35*fl,0,Math.PI*2);ctx.fill();
-   /* Hugo #142: hinten STREIFEN (Feuerschweif gegen Flugrichtung) + Funken-Partikel */
+   /* Hugo #147: STREIFEN-Fächer hinten — laufen zu einer SPITZE in der Mitte zusammen,
+      mittlerer Streifen am längsten, animiert (Flackern) + Funken-Partikel */
    const sp=Math.hypot(p.vx||0,p.vy||0)||1, ux=(p.vx||0)/sp, uy=(p.vy||0)/sp;
-   for(let i=0;i<4;i++){
-    const back=p.r*(1.1+i*.9), wob=Math.sin((s.elapsed||0)*26+i*2.1)*3;
-    ctx.strokeStyle=['#ff4b0a','#ff9d20','#ffd23e','#ff2200'][i%4];
-    ctx.globalAlpha=.85-i*.16;ctx.lineWidth=2.5+i*.8;
-    ctx.beginPath();ctx.moveTo(p.x-ux*back-uy*wob,p.y-uy*back+ux*wob);
-    ctx.lineTo(p.x-ux*(back+p.r*2.2)-uy*wob,p.y-uy*(back+p.r*2.2)+ux*wob);ctx.stroke();
+   const t=s.elapsed||0, cols=['#ff2200','#ff4b0a','#ff9d20','#ffd23e','#fff3b0','#ffd23e','#ff9d20','#ff4b0a','#ff2200'];
+   for(let i=0;i<9;i++){ /* 9 Streifen im Faecher */
+    const off=(i-4)/4, ang=Math.atan2(-uy,ux)+off*.55; /* Faecher um die Rueckwaerts-Achse */
+    const lenMax=p.r*(3.6-Math.abs(off)*2.6); /* Mitte am laengsten */
+    const flick=1+Math.sin(t*34+i*1.7)*.22; /* animiert */
+    const L=lenMax*flick, back=p.r*.9;
+    ctx.strokeStyle=cols[i];ctx.globalAlpha=.9-Math.abs(off)*.55;ctx.lineWidth=3.4-Math.abs(off)*1.8;
+    ctx.beginPath();
+    ctx.moveTo(p.x-ux*back-uy*off*6, p.y-uy*back+ux*off*6);
+    ctx.lineTo(p.x+Math.cos(ang)*L-ux*back, p.y+Math.sin(ang)*L-uy*back);
+    ctx.stroke();
    }
    ctx.globalAlpha=1;
-   for(let i=0;i<3;i++){ /* Feuerpartikel im Schweif */
-    const back=p.r*(1.2+((s.elapsed*137+i*53)%(p.r*2.4))), a=Math.atan2(-uy,ux)+ (Math.sin((s.elapsed||0)*40+i)* .5);
-    ctx.fillStyle=i?'#ff8b28':'#ffe066';ctx.globalAlpha=.9;
-    ctx.beginPath();ctx.arc(p.x+Math.cos(a)*back,p.y+Math.sin(a)*back,1.5+((i*7)%3),0,Math.PI*2);ctx.fill();
+   for(let i=0;i<4;i++){ /* animierte Feuerpartikel im Schweif */
+    const back=p.r*(1+((t*150+i*61)%(p.r*3))), a=Math.atan2(-uy,ux)+(Math.sin(t*40+i*2.3)*.6);
+    ctx.fillStyle=['#ffe066','#ff8b28','#ff4b0a','#fff3b0'][i%4];ctx.globalAlpha=.95;
+    ctx.beginPath();ctx.arc(p.x+Math.cos(a)*back,p.y+Math.sin(a)*back,1.5+((i*7+t*30)%3),0,Math.PI*2);ctx.fill();
    }
    ctx.globalAlpha=1;
   }else{
