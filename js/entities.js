@@ -1,14 +1,14 @@
-import { state, healerUpgraded } from "./state.js?v=151";
-import { createSlime } from "./bosses/slime.js?v=151";
-import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=151";
+import { state, healerUpgraded } from "./state.js?v=152";
+import { createSlime } from "./bosses/slime.js?v=152";
+import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=152";
 const SG_TIERS_OF = { sgMinion: 1, sgBig: 2, sgHuge: 3, sgMega: 4 };
-import { exhaustDragon } from "./bosses/dragon.js?v=151";
-import { exhaustShadow } from "./bosses/shadow.js?v=151";
-import { endGame, showGameMessage, onPlayerDead } from "./ui.js?v=151";
-import { $ } from "./utils.js?v=151";
-import { netClientDamage } from "./net.js?v=151";
-import { damageSmallSnake } from "./bosses/snake.js?v=151";
-import { damageMiniPlant } from "./bosses/plant.js?v=151"; /* Hugo #120: Healer-Companions greifen Mini-Schlangen/Mini-Pflanzen an */
+import { exhaustDragon } from "./bosses/dragon.js?v=152";
+import { exhaustShadow } from "./bosses/shadow.js?v=152";
+import { endGame, showGameMessage, onPlayerDead } from "./ui.js?v=152";
+import { $ } from "./utils.js?v=152";
+import { netClientDamage } from "./net.js?v=152";
+import { damageSmallSnake } from "./bosses/snake.js?v=152";
+import { damageMiniPlant } from "./bosses/plant.js?v=152"; /* Hugo #120: Healer-Companions greifen Mini-Schlangen/Mini-Pflanzen an */
 
 export function createHealerSlimes(){
  /* HEALER-UPGRADE (Hugo #107/#109): nach SLIME-GENERAL-Sieg 4 statt 2 Schleime (auch ueber alten beaten-Save) */
@@ -88,7 +88,18 @@ export function particle(x,y,color,size){
  state.particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.4+Math.random()*.6,max:.8,color,size})
 }
 
-import { sfx } from "./audio.js?v=151";
+/* HUGO #152: GLAS-SCHERBEN-BURST — scharfe, schnelle Splitter, die bei jedem
+   Angriffs-Einschlag wegspritzen (vorher: viele Angriffe verpufften OHNE
+   sichtbare Wirkung -> Hugo sah sie teilweise GAR NICHT). */
+export function shatterBurst(x,y,color,n){
+ const count=n||10;
+ for(let i=0;i<count;i++){
+  const a=Math.random()*Math.PI*2, sp=140+Math.random()*280;
+  state.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:.22+Math.random()*.4,max:.62,color,size:1.6+Math.random()*3.4})
+ }
+}
+
+import { sfx } from "./audio.js?v=152";
 
 export function damageBoss(b,amount,ignoreGuard){
  /* Hugo #132: Tuerme duerfen NIEMALS ueber damageBoss laufen — sonst 0 HP aber nie

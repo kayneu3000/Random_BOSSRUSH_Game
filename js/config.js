@@ -1,4 +1,9 @@
-export const MAP = { w: 2300, h: 1650 };
+/* HUGO #152: Map ums DOPPELTE groesser (2300x1650 -> 4600x3300) — "gross aber
+   nicht so gross wie frueher" (frueher war sie deutlich ueber 5000 breit,
+   dafuer ist der ARENA_MAX-Wert von 5000x3600 noch die Obergrenze). Alle
+   Positionen im Spiel sind relativ zu MAP.w/MAP.h berechnet, Kamera +
+   Schachbrett-Boden skalieren automatisch. */
+export const MAP = { w: 4600, h: 3300 };
 
 /* TANK BROTHERS (finaler Level-2-Boss): zwei gepanzerte Tanks im Thronsaal —
    gross, langsam, anfangs UNVERWUNDBAR. Erst nach ihrer Kombi-Attacke (Waffen

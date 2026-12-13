@@ -221,7 +221,7 @@ test('console: class switch, hp/dmg and cheat flags work', async () => {
   runCommand('friendly fire');
   assert.equal(state.friendlyFire, false);
   runCommand('arena shrink');
-  assert.ok(state.arena.w < 2300);
+  assert.ok(state.arena.w < 4600, 'arena shrink verkleinert die (jetzt doppelte) Map: ' + state.arena.w);
   assert.ok(state.player.x <= state.arena.w - 30);
 });
 
@@ -2200,7 +2200,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129|130|131|132|133|134|135|136|137|138|139|140|141|142|146|147|148|149|150|151)/.test(html), 'Build-Marker 70-151');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129|130|131|132|133|134|135|136|137|138|139|140|141|142|146|147|148|149|150|151|152)/.test(html), 'Build-Marker 70-151');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2235,7 +2235,7 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 151'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 152'), 'Build-Marker 87');
 });
 
 test('General 240 HP + Schleime 1/3 Schaden; Global-Chat-Auto-Connect; Replay-localStorage-Fallback', async () => {
@@ -2570,7 +2570,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 8 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 8, '8 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 151'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 152'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3121,7 +3121,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 151'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 152'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3202,7 +3202,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 151'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 152'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3340,7 +3340,7 @@ test('SECRETS 2 #84: NEXUS — neuer Secret-Boss mit BLINK, SCHERBEN und STRAHL'
   b.shardTimer = 0.001;
   const before = state.enemyProjectiles.length;
   N.updateNexus(b, 0.02);
-  assert.equal(b.shards.length, 3, '3 Scherben kreisen');
+  assert.equal(b.shards.length, 5, '5 Scherben kreisen (Hugo #152: vorher 3)');
   N.updateNexus(b, 1.0);
   assert.ok(state.enemyProjectiles.length > before, 'Scherben feuern nexusBolts');
   assert.ok(state.enemyProjectiles.some(p => p.type === 'nexusBolt'), 'nexusBolt-Projektil');
@@ -3361,7 +3361,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 151'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 152'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -5166,4 +5166,69 @@ test('jeder waehlbare Boss hat eine eigene Musik-Episode (Hugo #103: ERDDRACHE b
     assert.ok(th.bpm > 0 && th.root > 0, `${b}: bpm/root fehlen`);
     for (const k of ['kick', 'hat', 'bass', 'mel']) assert.equal(th[k].length, 16, `${b}.${k} muss 16 Schritte haben`);
   }
+});
+
+/* ===== HUGO #152: ANGRIFFS-OVERHAUL — Map 2x, Schockwellen langsamer, mehr Glas-Scherben, alles erkennbarer ===== */
+test('HUGO #152: MAP ist DOPPELT so gross (4600x3300) — gross, aber nicht so gross wie frueher', async () => {
+  const C = await import(vv('../js/config.js'));
+  assert.equal(C.MAP.w, 4600, 'MAP.w 2x');
+  assert.equal(C.MAP.h, 3300, 'MAP.h 2x');
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('s.arena = { w: MAP.w, h: MAP.h }'), 'Arena folgt weiterhin der MAP (nur Tank-Thronsaal bleibt klein)');
+});
+
+test('HUGO #152: Schockwellen sind LANGSAMER (Plant 260px/s + 3.6s, Tank dur 1.05, Kegel 0.7)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const plant = readFileSync(new URL('../js/bosses/plant.js', import.meta.url), 'utf8');
+  assert.ok(plant.includes('speed:260,life:3.6'), 'Plant-Schockwelle: 260px/s, 3.6s sichtbar (vorher 430px/s, 2.6s)');
+  const render = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(render.includes('w.life/3.6'), 'Render-Alpha an neue Lebenszeit angepasst');
+  const tank = readFileSync(new URL('../js/bosses/tankBrothers.js', import.meta.url), 'utf8');
+  assert.ok(tank.includes('dur: 1.05'), 'Tank-Schockwelle langsamer (.7 -> 1.05)');
+  assert.ok(tank.includes('dur: .7 })'), 'Tank-Kegel langsamer (.45 -> .7)');
+});
+
+test('HUGO #152: MEHR Glas-Scherben (Nexus 5, Fenster 24, Splitter 12) + Scherben-Burst bei jedem Einschlag', async () => {
+  const { readFileSync } = await import('node:fs');
+  const nexus = readFileSync(new URL('../js/bosses/nexus.js', import.meta.url), 'utf8');
+  assert.ok(nexus.includes('[0, 1.2566, 2.5133, 3.7699, 5.0265]'), 'Nexus: 5 Scherben (vorher 3)');
+  assert.ok(nexus.includes('b.shardTimer = 4.5'), 'Nexus-Scherben respawnen schneller (6s -> 4.5s)');
+  const proj = readFileSync(new URL('../js/projectiles.js', import.meta.url), 'utf8');
+  assert.ok(proj.includes('shatterBurst'), 'Scherben-Bursts bei Einschlaegen');
+  const tank = readFileSync(new URL('../js/bosses/tankBrothers.js', import.meta.url), 'utf8');
+  assert.ok(tank.includes('i < 24'), 'Fenster-Splitter: 24 Scherben (vorher 10)');
+  /* Verhalten: Nexus spawnt jetzt wirklich 5 Scherben */
+  startGame();
+  state.bosses = []; state.enemyProjectiles = []; state.particles = [];
+  const { createNexus, updateNexus } = await import(vv('../js/bosses/nexus.js'));
+  createNexus(500, 500);
+  const b = state.bosses[0];
+  b.shardTimer = 0;
+  state.player.x = 900; state.player.y = 900;
+  for (let i = 0; i < 12; i++) updateNexus(b, 1 / 60);
+  assert.equal(b.shards.length, 5, 'Nexus kreist mit 5 Scherben (vorher 3)');
+  /* Verhalten: verpuffende Gegner-Projektile machen jetzt einen sichtbaren Einschlag */
+  state.particles = [];
+  state.enemyProjectiles.push({ x: 200, y: 200, vx: 0, vy: 0, r: 8, life: .01, damage: 10, type: 'shard', age: 0 });
+  const { updateEnemyProjectiles } = await import(vv('../js/projectiles.js'));
+  updateEnemyProjectiles(1 / 60);
+  assert.ok(state.enemyProjectiles.length === 0, 'Projektil ist weg');
+  assert.ok(state.particles.length >= 5, 'SCHERBEN-EINSCHLAG sichtbar: ' + state.particles.length + ' Partikel');
+});
+
+test('HUGO #152: Angriffe erkennbarer — Bewegungs-TRAILS, helle Steine/Scherben, Nexus-Scherben-Glow', async () => {
+  const { readFileSync } = await import('node:fs');
+  const render = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(render.includes('BEWEGUNGS-SCHLEIER'), 'Trail hinter jedem Gegner-Projektil');
+  assert.ok(render.includes('shardColorFor'), 'Trail-Farbe je Projektil-Typ');
+  assert.ok(render.includes('vorher FAST UNSICHTBAR'), 'Steine/Scherben: helle Textur + Glow (Sichtbarkeits-Fix)');
+  assert.ok(render.includes('Scherben mit Glow + Puls'), 'Nexus-Scherben mit Glow + Puls');
+  const ent = readFileSync(new URL('../js/entities.js', import.meta.url), 'utf8');
+  assert.ok(ent.includes('export function shatterBurst'), 'shatterBurst existiert');
+  startGame();
+  state.particles = [];
+  const { shatterBurst } = await import(vv('../js/entities.js'));
+  shatterBurst(300, 300, '#dfe9ff', 12);
+  assert.ok(state.particles.length === 12, 'Burst spawnt die geforderte Anzahl Partikel');
 });
