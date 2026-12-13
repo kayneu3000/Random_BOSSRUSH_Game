@@ -89,6 +89,9 @@ function startGame() {
  s.elapsed = 0; s.attackTimer = 0; s.dashTimer = 0; s.dashDuration = 0; s.invuln = 0; s.screenShake = 0; s.spawnId = 0;
  s.finished = false; s.paused = false; s.camera = { x: 0, y: 0 };
  s.peace = false; s.brutal = false; s.friendlyFire = false; s.invincible = false; s.timeFreeze = false; s.dmgMultiplier = 1; s.notMe = false; s.cooldownOverride = 0; s.bossRushQueue = []; s.arena = { w: MAP.w, h: MAP.h };
+ /* TANK BROTHERS: kleinerer Thronsaal (1400x950) — auf einem Bildschirm komplett sichtbar,
+    Säulen/Fenster/Teppich bleiben im Blick; Angriffe reichen trotzdem über die GANZE Map */
+ if (s.selectedBoss === 'tankBrothers') s.arena = { w: 1400, h: 950 };
  /* ONLINE CO-OP (Hugo #75): HARD MODE — nur wenn ONLINE und Hard gewaehlt wurde. */
  s.hardMode = !!(s.online && s.online.active && s.online.hard);
  s.emberBeamTimer = 0; s.emberCooldown = 0; s.emberTick = 0; s.emberBeamAngle = s.player.angle;
@@ -143,7 +146,7 @@ function startGame() {
   showGameMessage('DER SLIME-GENERAL! WIKINGER-HELM + BANNER!', 2.6)
  } else if (s.selectedBoss === 'tankBrothers') {
   /* TANK BROTHERS (finaler Level-2-Boss): Thronsaal, 2 gepanzerte Tanks, anfangs unverwundbar */
-  createTankBrothers(MAP.w/2, 300);
+  createTankBrothers(s.arena.w/2, 280);
   $('bossName').textContent = 'TANK BROTHERS'; $('huntTitle').textContent = 'FINAL LEVEL 2 \u2014 TANK BROTHERS';
   $('bossHUD').classList.add('mini')
  } else {

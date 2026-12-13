@@ -2316,7 +2316,13 @@ test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar,
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('id="selectTank"') && html.includes('TANK BROTHERS'), 'Lobby-Karte + Button da');
   const rsrc = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
-  assert.ok(rsrc.includes("selectedBoss==='tankBrothers'") && rsrc.includes('function drawTankBrother') && rsrc.includes('function drawTankFX'), 'Thronsaal-Hintergrund + Tank-Figur + FX');
+  assert.ok(rsrc.includes("selectedBoss==='tankBrothers'") && rsrc.includes('function drawTankBrother') && rsrc.includes('export { drawTankBrother }') && rsrc.includes('function drawTankFX'), 'Thronsaal-Hintergrund + Tank-Figur (exportiert fürs Lobby-Icon) + FX');
+  const audio = readFileSync(new URL('../js/audio.js', import.meta.url), 'utf8');
+  assert.ok(audio.includes('tankBrothers:'), 'eigenes Musik-Theme fuer die Tank Brothers');
+  const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.ok(main.includes('w: 1400, h: 950'), 'kleinere Thronsaal-Arena (Saeulen/Fenster sichtbar)');
+  const pv = readFileSync(new URL('../js/previews.js', import.meta.url), 'utf8');
+  assert.ok(pv.includes("'.tankPreview'") && pv.includes('drawTankBrother'), 'Lobby-Icon zeichnet die echten Kampf-Figuren (Mini-Canvas)');
   state.bosses = savedBosses; state.selectedBoss = savedSel; state.tankFX = savedFx; state.player = savedPlayer;
 });
 

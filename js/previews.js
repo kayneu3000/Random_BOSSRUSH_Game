@@ -1,5 +1,5 @@
 import { beginPreviewCtx, endPreviewCtx } from "./canvas.js?v=151";
-import { drawSnake, drawShadow, drawGunball, drawDragon, drawPlant, drawEarthDragon, drawSlimeGeneral } from "./render.js?v=151";
+import { drawSnake, drawShadow, drawGunball, drawDragon, drawPlant, drawEarthDragon, drawSlimeGeneral, drawTankBrother } from "./render.js?v=151";
 import { state } from "./state.js?v=151";
 
 /* ECHTE BOSS-BILDER in der Lobby (Hugo-Wunsch): die Karten zeigen die
@@ -18,7 +18,12 @@ export function initBossPreviews(){
    {sel:'.gunballPreview',paint:g=>{g.translate(95,85);g.scale(.9,.9);drawGunball({type:'gunball',x:0,y:0,r:32,rotation:.5,mode:'attacking',phaseTimer:10,weaponIndex:0,weaponTimer:0,fireTimer:0,attackCooldown:0,wobble:0})}},
    {sel:'.earthPreview',paint:g=>{g.translate(100,96);g.scale(.82,.82);drawEarthDragon({type:'earthDragon',x:0,y:0,r:34,angle:-.5,alive:true,hp:900,maxHp:1200,flash:0,wobble:state.elapsed*2.2,mode:'hunt',earthVulnerable:false,shield:0,attackCd:2,whipCd:2,rotIdx:0,rotation:[]})}},
    {sel:'.plantPreview',paint:g=>{g.translate(95,118);g.scale(.85,.85);drawPlant({type:'plant',x:0,y:0,r:62,hp:700,maxHp:700,alive:true,flash:0,wobble:state.elapsed*2.4,mouthOpen:.4+Math.sin(state.elapsed*3)*.5,chew:0,shieldHits:4,vulnerable:false,vulnTimer:0,burrowed:false,tongue:{active:false},faceAngle:0})}},
-   {sel:'.generalPreview',paint:g=>{g.translate(100,92);g.scale(.8,.8);drawSlimeGeneral({type:'slimeGeneral',x:0,y:0,r:36,hp:1500,maxHp:1500,final:false,vx:0,vy:0,angle:-.5,wobble:state.elapsed*2.2,flash:0,windup:0})}}
+   {sel:'.generalPreview',paint:g=>{g.translate(100,92);g.scale(.8,.8);drawSlimeGeneral({type:'slimeGeneral',x:0,y:0,r:36,hp:1500,maxHp:1500,final:false,vx:0,vy:0,angle:-.5,wobble:state.elapsed*2.2,flash:0,windup:0})}},
+   {sel:'.tankPreview',paint:g=>{ /* TANK BROTHERS: genau so wie im Kampf gezeichnet (Axt + Hammer) */
+     const mk=(type)=>({type,x:0,y:0,r:34,angle:-.25,wobble:state.elapsed*2,mode:'guard',windup:0,vulnT:0,flash:0,shadowSc:1,airLift:0});
+     g.translate(56,96);g.scale(.6,.6);drawTankBrother(mk('tankAxe'));
+     g.translate(78,0);drawTankBrother(mk('tankHammer'))
+   }}
   ];
   const live=[];
   for(const spec of specs){
