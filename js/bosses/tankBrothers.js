@@ -70,16 +70,16 @@ function executeAttack(b) {
    for (let i = 0; i < 10; i++) { const sa = pa + Math.PI / 2 + (i - 1.5) * .5; state.enemyProjectiles.push({ x: fx, y: fy, vx: Math.cos(sa) * 360, vy: Math.sin(sa) * 360, r: 8, life: 1.8, damage: TANK_DMG.stone, type: 'stone', age: 0 }) }
    sfx('swing'); break
   case 'ram': s.tankFX.push({ kind: 'warn', x: fx, y: fy, r: 90, t: 0, dur: .8, dmg: 0 }); shockwave(fx, fy, Math.hypot(s.arena.w, s.arena.h), TANK_DMG.shock); s.tankFX[s.tankFX.length-1].t = -.8; sfx('explosion'); break /* VORWARN-Ring, dann Schockwelle */
-  case 'cone': coneWave(b.x, b.y, pa, TANK_DMG.cone); sfx('swing'); break
+  case 'cone': s.tankFX.push({ kind: 'warnCone', x: b.x, y: b.y, ang: pa, spread: Math.PI / 2.4, r: 40, maxR: Math.hypot(s.arena.w, s.arena.h), t: 0, dur: 2.0 }); coneWave(b.x, b.y, pa, TANK_DMG.cone); s.tankFX[s.tankFX.length-1].t = -2.0; sfx('swing'); break /* 2s VORWARN-Sektor, dann Kegel */
   case 'swing':
    b.meleeHit = true; sfx('swing'); break
-  case 'spinThrow': b.mode = 'spin'; b.spinSpeed = 2; b.spinT = 0; b.thrown = false; break
+  case 'spinThrow': b.mode = 'spin'; b.spinSpeed = 2; b.spinT = 0; b.thrown = false; b.weaponOut = true; break /* Axt ist unterwegs — er hat keine mehr in der Hand */
   case 'spinCatch': b.mode = 'spin'; b.spinSpeed = 2; b.spinT = 0; b.thrown = false; b.catchAtEnd = true; break
   case 'slam': crater(fx, fy, 150, TANK_DMG.crater); spawnStones(fx, fy, 22, TANK_DMG.stone); break
   case 'slamLaunch': crater(fx, fy, 150, TANK_DMG.crater); spawnStones(fx, fy, 18, TANK_DMG.stone); const away = pa + Math.PI; b.vx = Math.cos(away) * 420; b.vy = Math.sin(away) * 420; b.mode = 'launch'; b.atkT = 0; b.atkDur = .6; break
-  case 'triple': b.tripleN = 3; b.tripleT = 0; b.mode = 'triple'; b.atkT = 0; b.atkDur = 1.4; break
-  case 'wallThrow': { const A = state.arena; const wx = (b.x < A.w / 2) ? 30 : A.w - 30; const wa = Math.atan2(A.h / 2 - b.y, wx - b.x); state.enemyProjectiles.push({ type: 'tankHammer', phase: 'wall', x: b.x, y: b.y, vx: Math.cos(wa) * 1500, vy: Math.sin(wa) * 1500, r: 18, life: 4, damage: TANK_DMG.axeThrow, owner: b, age: 0 }); b.mode = 'waitThrow'; b.atkT = 0; b.atkDur = 1.6; break }
-  case 'windowThrow': { const A = state.arena; const side = b.x < A.w / 2 ? 'left' : 'right'; const wx = side === 'left' ? 42 : A.w - 42; const wa = Math.atan2(A.h * .45 - b.y, wx - b.x); state.enemyProjectiles.push({ type: 'tankHammer', phase: 'window', side, x: b.x, y: b.y, vx: Math.cos(wa) * 1500, vy: Math.sin(wa) * 1500, r: 18, life: 5, damage: TANK_DMG.axeThrow, owner: b, age: 0 }); b.mode = 'waitThrow'; b.atkT = 0; b.atkDur = 2.2; break }
+  case 'triple': b.tripleN = 3; b.tripleT = 0; b.mode = 'triple'; b.atkT = 0; b.atkDur = 7.2; break
+  case 'wallThrow': { const A = state.arena; const wx = (b.x < A.w / 2) ? 30 : A.w - 30; const wa = Math.atan2(A.h / 2 - b.y, wx - b.x); state.enemyProjectiles.push({ type: 'tankHammer', phase: 'wall', x: b.x, y: b.y, vx: Math.cos(wa) * 1500, vy: Math.sin(wa) * 1500, r: 18, life: 4, damage: TANK_DMG.axeThrow, owner: b, age: 0, myAxe: b.type === 'tankAxe' }); b.mode = 'waitThrow'; b.weaponOut = true; b.atkT = 0; b.atkDur = 1.6; break }
+  case 'windowThrow': { const A = state.arena; const side = b.x < A.w / 2 ? 'left' : 'right'; const wx = side === 'left' ? 42 : A.w - 42; const wa = Math.atan2(A.h * .45 - b.y, wx - b.x); state.enemyProjectiles.push({ type: 'tankHammer', phase: 'window', side, x: b.x, y: b.y, vx: Math.cos(wa) * 1500, vy: Math.sin(wa) * 1500, r: 18, life: 5, damage: TANK_DMG.axeThrow, owner: b, age: 0 }); b.mode = 'waitThrow'; b.weaponOut = true; b.atkT = 0; b.atkDur = 2.2; break }
  }
 }
 
@@ -93,6 +93,7 @@ export function updateTankBrothers(dt) {
  if (!s.tankFX) s.tankFX = [];
  if (!s.tankCombo) s.tankCombo = { cd: 30 };
  const bros = s.bosses.filter(b => b.alive && (b.type === 'tankAxe' || b.type === 'tankHammer'));
+ if (bros.length === 1 && !bros[0].soloBuff) { bros[0].soloBuff = true; bros[0].maxHp = 850; bros[0].hp = 850; bros[0].invulnerable = false; bros[0].vulnT = 9999; showGameMessage('LETZTER BRUDER: 850 HP, IMMER ANGREIFBAR!', 2.4) }
  /* KOMBI-ATTACKE: beide schlagen in eine Richtung -> Spalte -> 7s verwundbar */
  const c = s.tankCombo;
  if (bros.length === 2) {
@@ -114,7 +115,7 @@ export function updateTankBrothers(dt) {
      s.tankFX.push({ kind: 'crack', x: b.x, y: b.y, ang: dir, len: Math.hypot(midX - b.x, midY - b.y) + 120, dmg: TANK_DMG.slashCrack, t: 0, dur: 1.2, big: true })
     }
     /* RIESENSPALTE am Spieler, waechst bis zum MAPRAND */
-    s.tankFX.push({ kind: 'chasm', x: midX, y: midY, r: 110, t: 0, dur: 3.0, dmg: TANK_DMG.chasmStone, toEdge: true });
+    s.tankFX.push({ kind: 'chasm', x: midX, y: midY, r: 110, t: 0, dur: 3.0, dmg: TANK_DMG.chasmStone, toEdge: true, ang: Math.atan2(midY - bros[0].y, midX - bros[0].x) }); /* Spalte in Zielrichtung */
     s.tankFX.push({ kind: 'crack', x: midX, y: midY, ang: 0, len: A.w, dmg: TANK_DMG.chasmStone, t: 0, dur: 1.8, big: true });
     s.tankFX.push({ kind: 'crack', x: midX, y: midY, ang: Math.PI / 2, len: A.h, dmg: TANK_DMG.chasmStone, t: 0, dur: 1.8, big: true });
     spawnStones(midX, midY, 40, TANK_DMG.chasmStone, 620);
@@ -184,7 +185,7 @@ function updateTankBrother(b, dt) {
   const t = b.comboTarget || { x: s.arena.w / 2, y: s.arena.h * .3 };
   const d = Math.hypot(t.x - b.x, t.y - b.y);
   if (d > 24) { const a = Math.atan2(t.y - b.y, t.x - b.x); b.x += Math.cos(a) * 105 * dt; b.y += Math.sin(a) * 105 * dt; b.angle = a; b.walking = true }
-  else { b.walking = false; b.mode = 'comboWindup'; b.windup = 1.9; b.atkT = 0; b.angle = b.x < s.arena.w / 2 ? 0 : Math.PI }
+  else { b.walking = false; b.mode = 'comboWindup'; b.windup = 1.9; b.atkT = 0; b.angle = Math.atan2(s.player.y - b.y, s.player.x - b.x) } /* richtet sich auf den SPIELER */
   return
  }
  if (b.mode === 'comboWindup') { b.windup -= dt; if (b.windup > 0) return; return }
@@ -204,7 +205,7 @@ function updateTankBrother(b, dt) {
    }
   }
   if (b.mode === 'launch' && b.atkT > .5 && !b.secondSlam) { b.secondSlam = true; crater(b.x, b.y, 90, TANK_DMG.crater); spawnStones(b.x, b.y, 8, TANK_DMG.stone, 300); startLeap(b, p.x, p.y, .5, () => dent(b.x, b.y, 70, TANK_DMG.dent)) }
-  if (b.mode === 'triple' && b.tripleN > 0 && b.atkT > (3 - b.tripleN) * .8) { b.tripleN--; state.tankFX.push({ kind: 'shock', x: b.x, y: b.y, r: 10, maxR: Math.hypot(state.arena.w, state.arena.h) * .85, dmg: TANK_DMG.shock, t: 0, dur: 2.4, hitDone: false }) } /* 3 Schockwellen: LANGSAM (2.4s statt 1.35s, Abstand .8s) */
+  if (b.mode === 'triple' && b.tripleN > 0 && b.atkT > (3 - b.tripleN) * 2.4) { b.tripleN--; state.tankFX.push({ kind: 'shock', x: b.x, y: b.y, r: 10, maxR: Math.hypot(state.arena.w, state.arena.h) * .85, dmg: TANK_DMG.shock, t: 0, dur: 7.2, hitDone: false }) } /* 3 Schockwellen: 3x SO LANGSAM (7.2s, Abstand 2.4s) */
   if (b.mode === 'leap') {
    const k = Math.min(1, b.atkT / b.atkDur);
    b.x = b.leapFrom.x + (b.leapTo.x - b.leapFrom.x) * k;

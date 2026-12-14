@@ -2339,7 +2339,10 @@ test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar,
   assert.ok(tb.includes('r: 62'), 'Brothers groesser (r=62)');
   assert.ok(tb.includes("kind: 'warn'"), 'Schockwelle mit VORWARN-Ring (Telegraph)');
   assert.ok(tb.includes('toEdge: true'), 'Kombi-Spalte zielt auf Spieler + waechst bis zum Maprand');
-  assert.ok(tb.includes('dur: 2.4'), '3 Schockwellen LANGSAM (2.4s)');
+  assert.ok(tb.includes('dur: 7.2'), '3 Schockwellen 3x SO LANGSAM (7.2s)');
+  assert.ok(tb.includes("kind: 'warnCone'") && tb.includes('dur: 2.0'), 'Kegel-Schockwelle mit 2s Vorwarn-Sektor');
+  assert.ok(tb.includes('soloBuff') && tb.includes('850'), 'nur ein Tank -> 850 HP, immer angreifbar');
+  assert.ok(tb.includes('weaponOut'), 'Waffe weg, solange sie unterwegs ist (Axt/Hammer)');
   const cb = readFileSync(new URL('../js/combat.js', import.meta.url), 'utf8');
   assert.ok(cb.includes('b.invulnerable'), 'Sauger saugt unverwundbare Tanks nicht an (Guard in combat.js)');
   const pj = readFileSync(new URL('../js/projectiles.js', import.meta.url), 'utf8');
@@ -2348,9 +2351,12 @@ test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar,
   const rs = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
   assert.ok(rs.includes("?'back':'front'"), 'Perspektive: oben = von hinten, unten = von vorn');
   assert.ok(rs.includes("'sideR':'sideL'"), 'Perspektive: seitwaerts = Profil (links/rechts)');
-  assert.ok(rs.includes('DOPPELAXT'), 'Doppelaxt wie Referenzbild (2 Klingen + Dorn + Medaillon) im Steel-Look');
+  assert.ok(rs.includes('SICHEL-Klinge'), 'Axt als Sichelklinge nach Vorlage (weisse Schneide + orangene Niet)');
+  assert.ok(rs.indexOf("safeDraw('tank-fx'") < rs.indexOf("safeDraw('bosse'"), 'Dellen/Spalte liegen UNTER den Tank Brothers');
+  const mn = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.ok(mn.includes('s.player.y = s.arena.h - 140'), 'Spieler spawnt auf dem roten Teppich ganz hinten');
   assert.ok(!rs.includes("'#ffe9a8'"), 'keine leuchtenden Augen mehr');
-  assert.ok(rs.includes('MAPRAND'), 'Kombi-Spalte waechst bis zum Maprand, breit + gezackt + glühend');
+  assert.ok(rs.includes('f.toEdge') && rs.includes('ctx.rotate((f.ang'), 'Spalte waechst bis Maprand + in Zielrichtung gedreht');
   state.bosses = savedBosses; state.selectedBoss = savedSel; state.tankFX = savedFx; state.player = savedPlayer;
 });
 
