@@ -2330,7 +2330,7 @@ test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar,
   const audio = readFileSync(new URL('../js/audio.js', import.meta.url), 'utf8');
   assert.ok(audio.includes('tankBrothers:'), 'eigenes Musik-Theme fuer die Tank Brothers');
   const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
-  assert.ok(main.includes('w: 1400, h: 950'), 'kleinere Thronsaal-Arena (Saeulen/Fenster sichtbar)');
+  assert.ok(main.includes('w: 1400, h: 1900'), 'Thronsaal nach vorne doppelt so lang (1400x1900)');
   const pv = readFileSync(new URL('../js/previews.js', import.meta.url), 'utf8');
   assert.ok(pv.includes("'.tankPreview'") && pv.includes('drawTankBrother'), 'Lobby-Icon zeichnet die echten Kampf-Figuren (Mini-Canvas)');
   const tb = readFileSync(new URL('../js/bosses/tankBrothers.js', import.meta.url), 'utf8');
@@ -2341,7 +2341,10 @@ test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar,
   assert.ok(pj.includes('(p.bounces||0)<7'), 'Axt prallt 7x ab');
   assert.ok(pj.includes("p.phase==='out'||p.phase==='return'"), 'Fensterwurf: out/return-Phasen werden behandelt (Hammer kommt durchs andere Fenster zurueck)');
   const rs = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
-  assert.ok(rs.includes('if(Math.cos(b.angle)<0)ctx.scale(1,-1)'), 'Tank spiegelt sich bei Blick nach links (richtige Seite)');
+  assert.ok(rs.includes("?'back':'front'"), 'Perspektive: oben = von hinten, unten = von vorn');
+  assert.ok(rs.includes("'sideR':'sideL'"), 'Perspektive: seitwaerts = Profil (links/rechts)');
+  assert.ok(rs.includes('ECHTE AXT'), 'Axt als echte Axt gezeichnet (Stiel + Blatt + Schneide)');
+  assert.ok(rs.includes('BREITE Spalte'), 'Kombi-Spalte breit + gezackt + glühend');
   state.bosses = savedBosses; state.selectedBoss = savedSel; state.tankFX = savedFx; state.player = savedPlayer;
 });
 

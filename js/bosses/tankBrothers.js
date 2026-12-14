@@ -67,7 +67,7 @@ function executeAttack(b) {
  switch (b.atk) {
   case 'slash':
    crackLine(fx, fy, pa, state.arena.w, TANK_DMG.slashCrack);
-   for (let i = 0; i < 4; i++) { const sa = pa + Math.PI / 2 + (i - 1.5) * .5; state.enemyProjectiles.push({ x: fx, y: fy, vx: Math.cos(sa) * 360, vy: Math.sin(sa) * 360, r: 8, life: 1.8, damage: TANK_DMG.stone, type: 'stone', age: 0 }) }
+   for (let i = 0; i < 10; i++) { const sa = pa + Math.PI / 2 + (i - 1.5) * .5; state.enemyProjectiles.push({ x: fx, y: fy, vx: Math.cos(sa) * 360, vy: Math.sin(sa) * 360, r: 8, life: 1.8, damage: TANK_DMG.stone, type: 'stone', age: 0 }) }
    sfx('swing'); break
   case 'ram': shockwave(fx, fy, Math.hypot(s.arena.w, s.arena.h), TANK_DMG.shock); sfx('explosion'); break
   case 'cone': coneWave(b.x, b.y, pa, TANK_DMG.cone); sfx('swing'); break
@@ -75,8 +75,8 @@ function executeAttack(b) {
    b.meleeHit = true; sfx('swing'); break
   case 'spinThrow': b.mode = 'spin'; b.spinSpeed = 2; b.spinT = 0; b.thrown = false; break
   case 'spinCatch': b.mode = 'spin'; b.spinSpeed = 2; b.spinT = 0; b.thrown = false; b.catchAtEnd = true; break
-  case 'slam': crater(fx, fy, 100, TANK_DMG.crater); spawnStones(fx, fy, 12, TANK_DMG.stone); break
-  case 'slamLaunch': crater(fx, fy, 100, TANK_DMG.crater); spawnStones(fx, fy, 10, TANK_DMG.stone); const away = pa + Math.PI; b.vx = Math.cos(away) * 420; b.vy = Math.sin(away) * 420; b.mode = 'launch'; b.atkT = 0; b.atkDur = .6; break
+  case 'slam': crater(fx, fy, 100, TANK_DMG.crater); spawnStones(fx, fy, 22, TANK_DMG.stone); break
+  case 'slamLaunch': crater(fx, fy, 100, TANK_DMG.crater); spawnStones(fx, fy, 18, TANK_DMG.stone); const away = pa + Math.PI; b.vx = Math.cos(away) * 420; b.vy = Math.sin(away) * 420; b.mode = 'launch'; b.atkT = 0; b.atkDur = .6; break
   case 'triple': b.tripleN = 3; b.tripleT = 0; b.mode = 'triple'; b.atkT = 0; b.atkDur = 1.4; break
   case 'wallThrow': { const A = state.arena; const wx = (b.x < A.w / 2) ? 30 : A.w - 30; const wa = Math.atan2(A.h / 2 - b.y, wx - b.x); state.enemyProjectiles.push({ type: 'tankHammer', phase: 'wall', x: b.x, y: b.y, vx: Math.cos(wa) * 1500, vy: Math.sin(wa) * 1500, r: 18, life: 4, damage: TANK_DMG.axeThrow, owner: b, age: 0 }); b.mode = 'waitThrow'; b.atkT = 0; b.atkDur = 1.6; break }
   case 'windowThrow': { const A = state.arena; const side = b.x < A.w / 2 ? 'left' : 'right'; const wx = side === 'left' ? 42 : A.w - 42; const wa = Math.atan2(A.h * .45 - b.y, wx - b.x); state.enemyProjectiles.push({ type: 'tankHammer', phase: 'window', side, x: b.x, y: b.y, vx: Math.cos(wa) * 1500, vy: Math.sin(wa) * 1500, r: 18, life: 5, damage: TANK_DMG.axeThrow, owner: b, age: 0 }); b.mode = 'waitThrow'; b.atkT = 0; b.atkDur = 2.2; break }
@@ -116,7 +116,7 @@ export function updateTankBrothers(dt) {
     /* Riesenspalte als Kreuz in der Mitte + Steine */
     s.tankFX.push({ kind: 'chasm', x: midX, y: midY, r: 70, t: 0, dur: 2.6, dmg: TANK_DMG.chasmStone });
     s.tankFX.push({ kind: 'crack', x: midX, y: midY, ang: Math.PI / 2, len: A.h * .8, dmg: TANK_DMG.chasmStone, t: 0, dur: 1.6, big: true });
-    spawnStones(midX, midY, 26, TANK_DMG.chasmStone, 560);
+    spawnStones(midX, midY, 40, TANK_DMG.chasmStone, 560);
     s.screenShake = 22; sfx('explosion');
     for (const b of bros) { b.mode = 'stuck'; b.vulnT = TANK_VULN_TIME; b.invulnerable = false; b.stuckWeapon = true; b.atkT = 0; b.atkDur = TANK_VULN_TIME }
     c.active = false; c.struck = false; c.cd = 34 + Math.random() * 14;
@@ -172,7 +172,7 @@ function updateTankBrother(b, dt) {
  /* langsame Verfolgung */
  if ((b.mode === 'guard' || b.mode === 'idle') && p.hp > 0) {
   const d = Math.hypot(p.x - b.x, p.y - b.y);
-  if (d > b.r + p.r + 60) { const a = Math.atan2(p.y - b.y, p.x - b.x); const sp = 55; b.x += Math.cos(a) * sp * dt; b.y += Math.sin(a) * sp * dt; b.angle = a }
+  if (d > b.r + p.r + 60) { const a = Math.atan2(p.y - b.y, p.x - b.x); const sp = 55; b.x += Math.cos(a) * sp * dt; b.y += Math.sin(a) * sp * dt; b.angle = a; b.walking = true } else b.walking = false
  }
  if (b.mode === 'windup') {
   b.windup -= dt;
@@ -210,7 +210,7 @@ function updateTankBrother(b, dt) {
    b.y = b.leapFrom.y + (b.leapTo.y - b.leapFrom.y) * k;
    b.shadowSc = 1 + Math.sin(Math.PI * k) * .9; /* Schatten waechst in der Luft, schrumpft beim Landen */
    b.airLift = Math.sin(Math.PI * k) * 90;
-   if (k >= .5 && !b.midDent) { b.midDent = true; dent(b.x, b.y, 55, TANK_DMG.dent); spawnStones(b.x, b.y, 4, TANK_DMG.stone, 260) }
+   if (k >= .5 && !b.midDent) { b.midDent = true; crackLine(b.x, b.y, Math.atan2(p.y-b.y,p.x-b.x), 160, TANK_DMG.slashCrack); spawnStones(b.x, b.y, 8, TANK_DMG.stone, 300) }
    if (k >= 1) { b.shadowSc = 1; b.airLift = 0; b.midDent = false; const cb = b.onLand; b.onLand = null; b.mode = 'guard'; b.cool = 5 + Math.random() * 2; if (cb) cb() }
   }
   if (b.mode === 'attack' && b.meleeHit) {
