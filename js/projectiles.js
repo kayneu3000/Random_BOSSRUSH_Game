@@ -111,17 +111,17 @@ function moveEnemyProjectile(p,dt){
      state.tankFX=state.tankFX||[];
      state.tankFX.push({kind:'window',side:p.side,t:0,dur:1.2});
      /* HUGO #152: MEHR Glas-Scherben (10 -> 24) */
-     for(let i=0;i<24;i++){const wy=H*.35+Math.random()*H*.3;const a=(p.side==='left'?Math.PI:(0))+(Math.random()-.5)*1.6;state.enemyProjectiles.push({x:winX,y:wy,vx:Math.cos(a)*(260+Math.random()*260),vy:Math.sin(a)*(260+Math.random()*260)-60,r:5+Math.random()*4,life:1.6,damage:10,type:'shard',age:0})}
+     for(let i=0;i<24;i++){const wy=H*.35+Math.random()*H*.3;const a=(p.side==='left'?Math.PI:(0))+(Math.random()-.5)*1.6;state.enemyProjectiles.push({x:winX,y:wy,vx:Math.cos(a)*(420+Math.random()*320),vy:Math.sin(a)*(420+Math.random()*320)-80,r:5+Math.random()*4,life:2.4,damage:14,type:'shard',age:0})}
      try{sfx('glass')}catch(e){}
      p.phase='out'; p.outT=0; p.vx=p.vy=0; p.x=winX; p.y=H*.45
     }
     if(p.phase==='out'){
      p.outT+=dt;
-     if(p.outT>.8){ /* kommt durchs GEGENUEBERLIEgende Fenster wieder rein */
+     if(p.outT>.28){ /* kommt durchs GEGENUEBERLIEgende Fenster wieder rein — kein Hovern */
       p.phase='return'; const opp=p.side==='left'?'right':'left'; const ox=opp==='left'?42:W-42;
       state.tankFX.push({kind:'window',side:opp,t:0,dur:1.2});
       /* HUGO #152: MEHR Glas-Scherben (10 -> 24) */
-      for(let i=0;i<24;i++){const wy=H*.35+Math.random()*H*.3;const a=(opp==='left'?Math.PI:0)+(Math.random()-.5)*1.6;state.enemyProjectiles.push({x:ox,y:wy,vx:Math.cos(a)*(260+Math.random()*260),vy:Math.sin(a)*(260+Math.random()*260)-60,r:5+Math.random()*4,life:1.6,damage:10,type:'shard',age:0})}
+      for(let i=0;i<24;i++){const wy=H*.35+Math.random()*H*.3;const a=(opp==='left'?Math.PI:0)+(Math.random()-.5)*1.6;state.enemyProjectiles.push({x:ox,y:wy,vx:Math.cos(a)*(420+Math.random()*320),vy:Math.sin(a)*(420+Math.random()*320)-80,r:5+Math.random()*4,life:2.4,damage:14,type:'shard',age:0})}
       try{sfx('glass')}catch(e){}
       p.x=ox; p.y=H*.45;
       if(p.owner&&p.owner.alive){const a=Math.atan2(p.owner.y-p.y,p.owner.x-p.x);p.vx=Math.cos(a)*1000;p.vy=Math.sin(a)*1000}

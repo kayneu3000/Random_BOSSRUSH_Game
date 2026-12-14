@@ -158,7 +158,7 @@ function attackInner(){
   }
   if(pullPick.isTower){damageTower(pullPick.target,c.damage);return}
   const b=pullPick.target;
-  if(b.type==='plant'||b.saugerPull){damageBoss(b,c.damage);return} /* unbeweglich → nur Schaden */
+  if(b.type==='plant'||b.saugerPull||(b.invulnerable&&(b.type==='tankAxe'||b.type==='tankHammer'))){damageBoss(b,c.damage);return} /* unbeweglich ODER unverwundbare Tanks: nur Schaden, kein Ansaugen/Schleudern */
   b.saugerPull={t:.55};sfx('tongue');
   showGameMessage('ANGESAUGT!',.9);
   return
