@@ -91,7 +91,7 @@ function moveEnemyProjectile(p,dt){
    const m=30,W=state.arena.w,H=state.arena.h;
    if(p.type==='tankAxe'){
     if(p.x<m||p.y<m||p.x>W-m||p.y>H-m){
-     if((p.bounces||0)<3){ if(p.x<m||p.x>W-m)p.vx=-p.vx; if(p.y<m||p.y>H-m)p.vy=-p.vy; p.bounces=(p.bounces||0)+1; try{sfx('hit')}catch(e){} }
+     if((p.bounces||0)<7){ /* Axt prallt 7x ab, bevor sie stecken bleibt */ if(p.x<m||p.x>W-m)p.vx=-p.vx; if(p.y<m||p.y>H-m)p.vy=-p.vy; p.bounces=(p.bounces||0)+1; try{sfx('hit')}catch(e){} }
      else{ p.stuck=true; p.damage=0; p.x=Math.max(m,Math.min(W-m,p.x)); p.y=Math.max(m,Math.min(H-m,p.y)); if(p.owner&&p.owner.alive)p.owner.axeStuck={x:p.x,y:p.y} }
     }
    }else if(p.type==='tankHammer'&&p.phase==='wall'){
@@ -103,7 +103,8 @@ function moveEnemyProjectile(p,dt){
      state.screenShake=14;
      if(p.owner&&p.owner.alive)p.owner.axeStuck={x:p.x,y:p.y}
     }
-   }else if(p.type==='tankHammer'&&p.phase==='window'){
+   }else if(p.type==='tankHammer'&&(p.phase==='window'||p.phase==='out'||p.phase==='return')){
+    if(p.phase==='window'){ p.x+=p.vx*dt; p.y+=p.vy*dt }
     const winX=p.side==='left'?42:W-42;
     if(!p.shattered&&((p.side==='left'&&p.x<winX+8)||(p.side==='right'&&p.x>winX-8)||p.y<m||p.y>H-m)){
      p.shattered=true;

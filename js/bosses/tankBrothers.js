@@ -25,10 +25,10 @@ export function createTankBrothers(cx, cy) {
  state.tankCombo = { cd: 16 };
  for (const [kind, dx] of [['tankAxe', -170], ['tankHammer', 170]]) {
   state.bosses.push({
-   id: ++state.spawnId, type: kind, kind, x: cx + dx, y: cy, r: 50,
+   id: ++state.spawnId, type: kind, kind, x: cx + dx, y: cy, r: 62,
    hp: TANK_BROTHER_HP, maxHp: TANK_BROTHER_HP, vx: 0, vy: 0,
    angle: -Math.PI / 2, wobble: Math.random() * 6.28, alive: true, flash: 0,
-   mode: 'guard', windup: 0, atk: '', atkT: 0, atkDur: 0, cool: 2 + Math.random() * 2,
+   mode: 'guard', windup: 0, atk: '', atkT: 0, atkDur: 0, cool: 4 + Math.random() * 2.5,
    invulnerable: true, vulnT: 0, airT: 0, leapFrom: null, leapTo: null, shadowSc: 1,
    stuckWeapon: false, spinSpeed: 0, hitCd: 0, axeStuck: null
   })
@@ -47,8 +47,8 @@ function spawnStones(x, y, n, dmg, speed) {
 
 /* HUGO #152: Schockwelle LANGSAMER (dur .7 -> 1.05) und Kegel langsamer
    (.45 -> .7) — man sieht beide jetzt deutlich besser kommen. */
-function shockwave(x, y, maxR, dmg) { state.tankFX.push({ kind: 'shock', x, y, r: 10, maxR, dmg, t: 0, dur: 1.05, hitDone: false }) }
-function coneWave(x, y, ang, dmg) { state.tankFX.push({ kind: 'cone', x, y, ang, spread: Math.PI / 3, r: 10, maxR: Math.hypot(state.arena.w, state.arena.h), dmg, t: 0, dur: .7 }) }
+function shockwave(x, y, maxR, dmg) { state.tankFX.push({ kind: 'shock', x, y, r: 10, maxR, dmg, t: 0, dur: 1.35, hitDone: false }) }
+function coneWave(x, y, ang, dmg) { state.tankFX.push({ kind: 'cone', x, y, ang, spread: Math.PI / 3, r: 10, maxR: Math.hypot(state.arena.w, state.arena.h), dmg, t: 0, dur: 1.0 }) }
 function crackLine(x, y, ang, len, dmg) { state.tankFX.push({ kind: 'crack', x, y, ang, len, dmg, t: 0, dur: .6 }) }
 function dent(x, y, r, dmg) { state.tankFX.push({ kind: 'dent', x, y, r, dmg, t: 0, dur: .5, hitDone: false }) }
 function crater(x, y, r, dmg) { state.tankFX.push({ kind: 'crater', x, y, r, dmg, t: 0, dur: .6, hitDone: false }); state.screenShake = Math.max(state.screenShake, 12); sfx('explosion') }
@@ -60,6 +60,7 @@ function startAttack(b, atk) {
 }
 
 function executeAttack(b) {
+ const s = state;
  const p = state.player, pa = Math.atan2(p.y - b.y, p.x - b.x);
  b.angle = pa;
  const fx = b.x + Math.cos(pa) * (b.r + 30), fy = b.y + Math.sin(pa) * (b.r + 30);
@@ -90,7 +91,7 @@ function startLeap(b, tx, ty, dur, onLand) {
 export function updateTankBrothers(dt) {
  const s = state;
  if (!s.tankFX) s.tankFX = [];
- if (!s.tankCombo) s.tankCombo = { cd: 16 };
+ if (!s.tankCombo) s.tankCombo = { cd: 30 };
  const bros = s.bosses.filter(b => b.alive && (b.type === 'tankAxe' || b.type === 'tankHammer'));
  /* KOMBI-ATTACKE: beide schlagen in eine Richtung -> Spalte -> 7s verwundbar */
  const c = s.tankCombo;
@@ -98,25 +99,27 @@ export function updateTankBrothers(dt) {
   c.cd -= dt;
   if (c.cd <= 0 && !c.active) {
    c.active = true; c.t = 0;
-   for (const b of bros) { b.mode = 'comboWindup'; b.windup = 1.6; b.atkT = 0 }
-   showGameMessage('KOMBI-ATTACKE! danach 7s VERWUNDBAR!', 2.4)
+   const A0 = s.arena;
+   for (const b of bros) { b.mode = 'comboWalk'; b.atkT = 0; b.comboTarget = { x: A0.w * (b.x < A0.w / 2 ? .24 : .76), y: A0.h * .3 } }
+   showGameMessage('DIE TANK BROTHERS STELLEN SICH AUF...', 2.2)
   }
   if (c.active) {
    c.t += dt;
    const w = bros.every(b => b.mode === 'comboWindup' && b.windup <= 0);
    if (w && !c.struck) {
     c.struck = true;
-    const A = s.arena; const midY = s.bosses[0] ? s.bosses[0].y : A.h / 2;
+    const A = s.arena; const midX = A.w / 2, midY = A.h / 2;
     for (const b of bros) {
-     const dir = b.x < A.w / 2 ? 0 : Math.PI; /* zur Mitte schlagen */
-     s.tankFX.push({ kind: 'crack', x: b.x, y: b.y, ang: dir, len: Math.abs(A.w / 2 - b.x) + 80, dmg: TANK_DMG.slashCrack, t: 0, dur: 1.0, big: true })
+     const dir = Math.atan2(midY - b.y, midX - b.x); /* zur Mitte schlagen */
+     s.tankFX.push({ kind: 'crack', x: b.x, y: b.y, ang: dir, len: Math.hypot(midX - b.x, midY - b.y) + 90, dmg: TANK_DMG.slashCrack, t: 0, dur: 1.2, big: true })
     }
-    /* Riesenspalte in der Mitte + Steine */
-    s.tankFX.push({ kind: 'chasm', x: A.w / 2, y: midY, r: 60, t: 0, dur: 2.2, dmg: TANK_DMG.chasmStone });
-    spawnStones(A.w / 2, midY, 18, TANK_DMG.chasmStone, 520);
+    /* Riesenspalte als Kreuz in der Mitte + Steine */
+    s.tankFX.push({ kind: 'chasm', x: midX, y: midY, r: 70, t: 0, dur: 2.6, dmg: TANK_DMG.chasmStone });
+    s.tankFX.push({ kind: 'crack', x: midX, y: midY, ang: Math.PI / 2, len: A.h * .8, dmg: TANK_DMG.chasmStone, t: 0, dur: 1.6, big: true });
+    spawnStones(midX, midY, 26, TANK_DMG.chasmStone, 560);
     s.screenShake = 22; sfx('explosion');
     for (const b of bros) { b.mode = 'stuck'; b.vulnT = TANK_VULN_TIME; b.invulnerable = false; b.stuckWeapon = true; b.atkT = 0; b.atkDur = TANK_VULN_TIME }
-    c.active = false; c.struck = false; c.cd = 18 + Math.random() * 8;
+    c.active = false; c.struck = false; c.cd = 34 + Math.random() * 14;
     showGameMessage('WAFFEN STECKEN! 7 SEKUNDEN ANGRIFFSMÖGLICH!', 2.6)
    }
   }
@@ -176,6 +179,13 @@ function updateTankBrother(b, dt) {
   if (b.windup <= 0) { executeAttack(b); if (b.mode === 'windup') { b.mode = 'attack'; b.atkT = 0 } }
   return
  }
+ if (b.mode === 'comboWalk') {
+  const t = b.comboTarget || { x: s.arena.w / 2, y: s.arena.h * .3 };
+  const d = Math.hypot(t.x - b.x, t.y - b.y);
+  if (d > 24) { const a = Math.atan2(t.y - b.y, t.x - b.x); b.x += Math.cos(a) * 105 * dt; b.y += Math.sin(a) * 105 * dt; b.angle = a; b.walking = true }
+  else { b.walking = false; b.mode = 'comboWindup'; b.windup = 1.9; b.atkT = 0; b.angle = b.x < s.arena.w / 2 ? 0 : Math.PI }
+  return
+ }
  if (b.mode === 'comboWindup') { b.windup -= dt; if (b.windup > 0) return; return }
  if (b.mode === 'stuck') { b.atkT += dt; if (b.atkT >= b.atkDur) { b.mode = 'guard'; b.cool = 3 } return }
  if (b.mode === 'attack' || b.mode === 'spin' || b.mode === 'launch' || b.mode === 'triple' || b.mode === 'waitThrow' || b.mode === 'leap') {
@@ -201,7 +211,7 @@ function updateTankBrother(b, dt) {
    b.shadowSc = 1 + Math.sin(Math.PI * k) * .9; /* Schatten waechst in der Luft, schrumpft beim Landen */
    b.airLift = Math.sin(Math.PI * k) * 90;
    if (k >= .5 && !b.midDent) { b.midDent = true; dent(b.x, b.y, 55, TANK_DMG.dent); spawnStones(b.x, b.y, 4, TANK_DMG.stone, 260) }
-   if (k >= 1) { b.shadowSc = 1; b.airLift = 0; b.midDent = false; const cb = b.onLand; b.onLand = null; b.mode = 'guard'; b.cool = 2.5; if (cb) cb() }
+   if (k >= 1) { b.shadowSc = 1; b.airLift = 0; b.midDent = false; const cb = b.onLand; b.onLand = null; b.mode = 'guard'; b.cool = 5 + Math.random() * 2; if (cb) cb() }
   }
   if (b.mode === 'attack' && b.meleeHit) {
    b.meleeHit = false;
@@ -210,7 +220,7 @@ function updateTankBrother(b, dt) {
    if (d < b.r + p.r + 55 && Math.abs(da) < 1.0) damagePlayer(TANK_DMG.swing)
   }
   if (b.atkT >= b.atkDur) {
-   if (b.mode === 'attack' || b.mode === 'spin' || b.mode === 'launch' || b.mode === 'triple' || b.mode === 'waitThrow') { b.mode = 'guard'; b.cool = 2.2 + Math.random() * 2; b.secondSlam = false; b.catchAtEnd = false }
+   if (b.mode === 'attack' || b.mode === 'spin' || b.mode === 'launch' || b.mode === 'triple' || b.mode === 'waitThrow') { b.mode = 'guard'; b.cool = 4.5 + Math.random() * 3; b.secondSlam = false; b.catchAtEnd = false; b.walking = false }
   }
   return
  }
