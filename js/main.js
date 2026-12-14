@@ -91,7 +91,7 @@ function startGame() {
  s.peace = false; s.brutal = false; s.friendlyFire = false; s.invincible = false; s.timeFreeze = false; s.dmgMultiplier = 1; s.notMe = false; s.cooldownOverride = 0; s.bossRushQueue = []; s.arena = { w: MAP.w, h: MAP.h };
  /* TANK BROTHERS: kleinerer Thronsaal (1400x950) — auf einem Bildschirm komplett sichtbar,
     Säulen/Fenster/Teppich bleiben im Blick; Angriffe reichen trotzdem über die GANZE Map */
- if (s.selectedBoss === 'tankBrothers') s.arena = { w: 1400, h: 950 };
+ if (s.selectedBoss === 'tankBrothers') s.arena = { w: 1400, h: 1900 }; /* nach vorne doppelt so lang */
  /* ONLINE CO-OP (Hugo #75): HARD MODE — nur wenn ONLINE und Hard gewaehlt wurde. */
  s.hardMode = !!(s.online && s.online.active && s.online.hard);
  s.emberBeamTimer = 0; s.emberCooldown = 0; s.emberTick = 0; s.emberBeamAngle = s.player.angle;
