@@ -2238,6 +2238,16 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   assert.ok(html.includes('SNAKE-EDITON 152'), 'Build-Marker 87');
 });
 
+test('BUILD-LABEL: Lobby zeigt unten bei level 2 dynamisch die echte Version + Spitznamen', async () => {
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="buildLabel"'), 'Build-Label-Element in der Lobby (statischer Fallback-Text bleibt)');
+  const ui = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
+  assert.ok(ui.includes("$('buildLabel')") && ui.includes('versionNickname') && ui.includes('[?&]v='), 'Label wird zur Laufzeit aus dem ?v= des main.js-Tags + Spitznamen gesetzt');
+  const cfg = readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
+  assert.ok(cfg.includes('VERSION_NICKNAMES') && cfg.includes('export function versionNickname') && cfg.includes('NICK_A'), 'Spitzname: Theme pro Release (VERSION_NICKNAMES) + Auto-Fallback aus der Version, Version selbst nie händisch');
+});
+
 test('General 240 HP + Schleime 1/3 Schaden; Global-Chat-Auto-Connect; Replay-localStorage-Fallback', async () => {
   const { readFileSync } = await import('node:fs');
   const C = await import(vv('../js/config.js'));
@@ -2326,15 +2336,6 @@ test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar,
   state.bosses = savedBosses; state.selectedBoss = savedSel; state.tankFX = savedFx; state.player = savedPlayer;
 });
 
-test('BUILD-LABEL: Lobby zeigt unten bei level 2 dynamisch die echte Version + Spitznamen', async () => {
-  const { readFileSync } = await import('node:fs');
-  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('id="buildLabel"'), 'Build-Label-Element in der Lobby (statischer Fallback-Text bleibt)');
-  const ui = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
-  assert.ok(ui.includes("$('buildLabel')") && ui.includes('versionNickname') && ui.includes('[?&]v='), 'Label wird zur Laufzeit aus dem ?v= des main.js-Tags + Spitznamen gesetzt');
-  const cfg = readFileSync(new URL('../js/config.js', import.meta.url), 'utf8');
-  assert.ok(cfg.includes('VERSION_NICKNAMES') && cfg.includes('export function versionNickname') && cfg.includes('NICK_A'), 'Spitzname: Theme pro Release (VERSION_NICKNAMES) + Auto-Fallback aus der Version, Version selbst nie händisch');
-});
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
   const { execFileSync } = await import('node:child_process');
