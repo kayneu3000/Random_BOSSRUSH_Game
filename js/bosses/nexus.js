@@ -6,10 +6,10 @@
    3. STRAHL: alle ~8s ein VORGEWARNTER rotierender Laser-Strahl (1s blinkende
       Warnlinie, dann 1,6s Schaden auf Kontakt, mit Hit-CD zum Entweichen)
    Spawn: Konsole "secret boss nexus" / "spawnboss nexus" (Superadmin). */
-import { state } from "../state.js?v=151";
-import { NEXUS_HP } from "../config.js?v=151";
-import { damagePlayer, duelTargetOf, particle } from "../entities.js?v=151";
-import { showGameMessage } from "../ui.js?v=151";
+import { state } from "../state.js?v=152";
+import { NEXUS_HP } from "../config.js?v=152";
+import { damagePlayer, duelTargetOf, particle } from "../entities.js?v=152";
+import { showGameMessage } from "../ui.js?v=152";
 
 export function createNexus(x, y) {
  state.bosses.push({
@@ -34,8 +34,9 @@ function blinkNexus(b) {
 function updateShards(b, dt) {
  /* Scherben kreisen; fehlen welche, alle 6s 3 neue */
  if (b.shards.length === 0 && b.shardTimer <= 0) {
-  b.shards = [0, 2.094, 4.188].map(o => ({ ang: o, fireCd: .8 }));
-  b.shardTimer = 6
+  /* HUGO #152: MEHR Glas-Scherben (3 -> 5) + schnellerer Respawn (6s -> 4.5s) */
+  b.shards = [0, 1.2566, 2.5133, 3.7699, 5.0265].map(o => ({ ang: o, fireCd: .8 }));
+  b.shardTimer = 4.5
  }
  for (const sh of b.shards) {
   sh.ang += dt * 1.9;

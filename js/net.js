@@ -18,8 +18,8 @@
    HARD MODE: Boss doppelte HP, Schaden x1.5 (damagePlayer), Boss-Cooldowns
         laufen 15% schneller (Boss-Update mit dt*1.15) — AUSSER bei PLANT, dessen
         Angriffs-Cooldowns unveraendert bleiben (main.js). */
-import { state, banSet, banClear } from "./state.js?v=151"; /* HUGO #81: Bans */
-import { showGameMessage, showOnlineHome, showInviteAsk, showClassPick, showOpBanner, addChatMessage } from "./ui.js?v=151";
+import { state, banSet, banClear } from "./state.js?v=152"; /* HUGO #81: Bans */
+import { showGameMessage, showOnlineHome, showInviteAsk, showClassPick, showOpBanner, addChatMessage } from "./ui.js?v=152";
 
 export const NET_BROKERS = [
  "wss://broker.emqx.io:8084/mqtt",
@@ -37,7 +37,7 @@ let ws = null, brokerIdx = 0, wsOpen = false;
 let okBroker = 0; /* Hugo #101: letzter Broker, der WIRKLICH geoeffnet hat */
 let connectTimer = null, pingTimer = null, lastConnectStart = 0;
 let presenceTimer = null, hbTimer = null, snapAcc = 0, hbAcc = 0, presenceUntil = 0; /* Hugo #118: Presence-Grace nach dem Pairing */
-let invTimeout = null, listenWanted = false;
+let invTimeout = null, listenWanted = false, globalWanted = false;
 let lastStatus = '';
 
 export function netStatus() { return lastStatus }
@@ -235,7 +235,7 @@ function connect() {
   if (pingTimer) { clearInterval(pingTimer); pingTimer = null }
   wsOpen = false; ws = null;
   const o = state.online;
-  const wanted = (o.active && o.phase !== 'off') || (listenWanted && state.user.name);
+  const wanted = (o.active && o.phase !== 'off') || globalWanted || (listenWanted && state.user.name);
   if (!wanted) return;
   /* Hugo #101: Broker-ROTATION in JEDEM Modus — vorher blieb der Nur-
      Empfangs-Modus (Einladungen hoeren) fuer immer am BROKER 0 haengen:
@@ -252,7 +252,7 @@ function nextBrokerSoon() {
  const wait = fast ? 1200 : 200;
  setTimeout(() => {
   const o = state.online;
-  if (((o.active && o.phase !== 'off') || (listenWanted && state.user.name)) && !ws) connect()
+  if (((o.active && o.phase !== 'off') || globalWanted || (listenWanted && state.user.name)) && !ws) connect()
  }, wait)
 }
 
@@ -272,6 +272,19 @@ export function netListenForInvites() {
  listenWanted = true;
  brokerIdx = okBroker; /* Hugo #101: beim Broker starten, der ZULETZT ging */
  connect()
+}
+
+/* GLOBAL-VERBINDUNG (Chat): ab erstem Laden mit dem Broker verbinden und das
+   globale Chat-Topic abonnieren — fuer ALLE (auch Gaeste, ohne Login), damit
+   Chat-Nachrichten jederzeit ankommen (Log + Toast im Kampf). */
+export function netConnectGlobal() {
+ globalWanted = true;
+ if (typeof WebSocket === 'undefined') return; /* z.B. Test-Harness ohne WS */
+ const o = state.online;
+ if (((o.active && o.phase !== 'off') || globalWanted || (listenWanted && state.user.name)) && !ws) {
+  brokerIdx = okBroker;
+  connect()
+ }
 }
 
 /* ---------- ONLINE-Start (Hugo #79): ERST nach der Wahl im ONLINE-Screen ---------- */
@@ -401,7 +414,7 @@ function launchOnline() {
  try { document.getElementById('onlineScreen').classList.remove('active') } catch (e) { }
  try { document.getElementById('game').style.display = 'block' } catch (e) { }
  /* startGame importieren (lazy — Main laedt net.js nicht zirkulaer) */
- import("./main.js?v=151").then(m => {
+ import("./main.js?v=152").then(m => {
   state.selected = o.myClass || state.selected; /* Hugo #79: jeder spielt seine GEWAEHLTE Klasse */
   state.selectedBoss = o.boss;
   m.startGame();
@@ -502,7 +515,11 @@ function handlePacket(m) {
    o.peer = { x: msg.x, y: msg.y, sx: keep.sx, sy: keep.sy, vx: nvx, vy: nvy, wt: keep.wt, fa: msg.fa, mv: !!msg.mv, c: msg.c, n: msg.n, v: msg.v | 0, t: now };
    if (msg.v && msg.v !== NET_PROTO) setPeerVersionWarning()
   }
-  else if (msg.t === 'end') { stopOnlineKeepGame(); try { import("./ui.js?v=151").then(u => u.endGame(!!msg.w)) } catch (e) { } }
+  else if (msg.t === 'end') { stopOnlineKeepGame(); try { import("./ui.js?v=152").then(u => u.endGame(!!msg.w)) } catch (e) { } }
+  /* ONLINE-SPECTATE (Tod): Mitspieler ist gestorben — Spectate/Vote im ui.js */
+  else if (msg.t === 'dead') { o.peerDead = true; try { import("./ui.js?v=152").then(u => u.onPeerDead()) } catch (e) { } }
+  else if (msg.t === 'vote') { try { import("./ui.js?v=152").then(u => u.onPeerVote(msg.i)) } catch (e) { } }
+  else if (msg.t === 'voteCancel') { o.votes = []; try { import("./ui.js?v=152").then(u => u.onVoteCancel()) } catch (e) { } }
  }
 }
 
@@ -527,7 +544,7 @@ export function netClientDamage(amount, towerId) {
 function netHostDamage(n, tid) {
  /* Host wendet den Schaden des Clients an — ECHTE Spielregeln via damageBoss/damageTower */
  if (typeof n !== 'number' || !(n > 0)) return;
- import("./entities.js?v=151").then(E => {
+ import("./entities.js?v=152").then(E => {
   const b = state.bosses.find(x => x.alive && x.type === state.online.boss);
   if (tid !== undefined && tid !== null) {
    const t = state.infernoTowers.find(x => x.id === tid && !x.destroyed);
@@ -617,12 +634,12 @@ export function applyOp(cmd, args = []) {
   if (!a0) return;
   s.selectedBoss = a0 === 'earth' ? 'earthDragon' : a0;
   s.catastrophes = [];
-  import("./main.js?v=151").then(m => { m.startGame(); showGameMessage('SUPERADMIN: BOSS ' + s.selectedBoss.toUpperCase() + ' ERZWUNGEN!', 2.6) }).catch(() => { });
+  import("./main.js?v=152").then(m => { m.startGame(); showGameMessage('SUPERADMIN: BOSS ' + s.selectedBoss.toUpperCase() + ' ERZWUNGEN!', 2.6) }).catch(() => { });
   return
  }
  if (cmd === 'forceclass') {
   if (!a0) return;
-  import("./config.js?v=151").then(cf => {
+  import("./config.js?v=152").then(cf => {
    const c = cf.classes[a0]; if (!c) return;
    const ratio = s.player ? s.player.hp / s.player.maxHp : 1;
    s.selected = a0;
@@ -632,11 +649,11 @@ export function applyOp(cmd, args = []) {
   return
  }
  if (cmd === 'heal') { if (s.player) { s.player.hp = s.player.maxHp; showGameMessage('SUPERADMIN: HEILTRANK!', 2) } return }
- if (cmd === 'healnuke') { import("./catastrophe.js?v=151").then(K => K.startBomb('heal')).catch(() => { }); return } /* FALLING ATOMBOMBE (Hugo #84) */
- if (cmd === 'nuke') { import("./catastrophe.js?v=151").then(K => K.startBomb('nuke')).catch(() => { }); return } /* FALLING ATOMBOMBE (Hugo #84) */
- if (cmd === 'spawnboss') { import("./console.js?v=151").then(C => C.adminSpawn(a0 || 'slime')).catch(() => { }); return }
- if (cmd === 'morph') { import("./morph.js?v=151").then(M => { if (M.MORPH_STATS[a0]) M.startMorph(a0) }).catch(() => { }); return }
- if (cmd === 'tsunami' || cmd === 'acid') { import("./catastrophe.js?v=151").then(K => K.startCatastrophe(cmd)).catch(() => { }); return }
+ if (cmd === 'healnuke') { import("./catastrophe.js?v=152").then(K => K.startBomb('heal')).catch(() => { }); return } /* FALLING ATOMBOMBE (Hugo #84) */
+ if (cmd === 'nuke') { import("./catastrophe.js?v=152").then(K => K.startBomb('nuke')).catch(() => { }); return } /* FALLING ATOMBOMBE (Hugo #84) */
+ if (cmd === 'spawnboss') { import("./console.js?v=152").then(C => C.adminSpawn(a0 || 'slime')).catch(() => { }); return }
+ if (cmd === 'morph') { import("./morph.js?v=152").then(M => { if (M.MORPH_STATS[a0]) M.startMorph(a0) }).catch(() => { }); return }
+ if (cmd === 'tsunami' || cmd === 'acid') { import("./catastrophe.js?v=152").then(K => K.startCatastrophe(cmd)).catch(() => { }); return }
  if (cmd === 'secret') { applySecret(a0); return }
  if (cmd === 'msg') {
   /* BROADCAST (Hugo #82): Nachricht des Superadmin — Banner unten, 6s, egal wo */
@@ -659,13 +676,13 @@ export function applySecret(n) {
   return
  }
  if (n === 'void' || n === 'jungle' || n === 'labyrinth' || n === 'dungeon' || n === 'build' || n === 'aus') {
-  import("./maps.js?v=151").then(M => M.startSecretMap(n)).catch(() => { });
+  import("./maps.js?v=152").then(M => M.startSecretMap(n)).catch(() => { });
   return
  }
  if (n === 'boss' || n === '2' || n === 'nexus' || n === '3') {
   /* Hugo #87: der SECRET-BOSS-Knopf beschwoert jetzt NEXUS (den neuen Boss) —
      VOID GUNBALL bleibt ueber 'secret boss gunball' / die BOSS-Auswahl erreichbar */
-  import("./bosses/nexus.js?v=151").then(N => {
+  import("./bosses/nexus.js?v=152").then(N => {
    const x = s.arena.w / 2, y = Math.max(200, (s.player ? s.player.y : 400) - 420);
    N.createNexus(x, y);
    showGameMessage('SECRET BOSS: NEXUS! (BLINK + SCHERBEN + STRAHL)', 3)
@@ -673,7 +690,7 @@ export function applySecret(n) {
   return
  }
  if (n === 'gunball') {
-  import("./bosses/gunball.js?v=151").then(G => {
+  import("./bosses/gunball.js?v=152").then(G => {
    const x = s.arena.w / 2, y = Math.max(200, (s.player ? s.player.y : 400) - 420);
    G.createGunball(x, y);
    const b = s.bosses[s.bosses.length - 1];

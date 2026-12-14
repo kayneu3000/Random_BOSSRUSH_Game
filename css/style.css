@@ -603,3 +603,22 @@ html,body{touch-action:manipulation;overscroll-behavior:none}
 .gunballPreview .gEye:first-child{left:18px}
 .gunballPreview .gEye:last-child{left:44px}
 .gunballPreview:after{content:none} /* altes Einzel-Auge weg, echte Augen oben */
+
+/* TANK BROTHERS (finaler Level-2-Boss): Lobby-Karte + Thronsaal-Theme */
+#lobby .tankCard{background:linear-gradient(110deg,#2a1f10,#4a3319,#1c1208);border-color:#c9a227;box-shadow:inset 0 0 18px #c9a22733}
+.tankPreview{width:95px;height:85px;position:relative;flex-shrink:0}
+.tankPreview:before,.tankPreview:after{content:"";position:absolute;bottom:6px;width:34px;height:52px;border-radius:10px 10px 6px 6px;background:linear-gradient(145deg,#9aa4b0,#5c6672 60%,#333a42);border:2px solid #c9a227}
+.tankPreview:before{left:6px}
+.tankPreview:after{right:6px}
+.tankPreview .tAxt,.tankPreview .tHmr{position:absolute;bottom:44px;width:8px;height:34px;background:#5c4020;border-radius:3px}
+.tankPreview .tAxt{left:16px;transform:rotate(24deg)}
+.tankPreview .tHmr{right:16px;transform:rotate(-24deg)}
+.tankPreview .tAxt:after{content:"";position:absolute;top:-12px;left:-8px;width:22px;height:14px;background:#cfd6dd;border-radius:50% 50% 40% 40%;transform:rotate(-30deg)}
+.tankPreview .tHmr:after{content:"";position:absolute;top:-12px;left:-4px;width:16px;height:14px;background:#8a94a0;border:2px solid #22282e}
+#game.tankTheme{background:#3a2a12}
+#game.tankTheme .hudBox{background:linear-gradient(145deg,#3a2c12ee,#241a08ee);border-color:#c9a22799}
+#game.tankTheme .hudTitle,#game.tankTheme #playerHPText,#game.tankTheme #attackCooldownText,#game.tankTheme #bossHUD .name,#game.tankTheme #bossCount,#game.tankTheme #gameMessage{color:#ffd98a;text-shadow:0 0 12px #c9a227}
+#game.tankTheme .bossHP{border-color:#c9a227}
+#game.tankTheme .bossHPFill{background:linear-gradient(90deg,#7a5e10,#c9a227,#ffe9a8)}
+#game.tankTheme #stickBase{border-color:#c9a227}
+#game.tankTheme #pauseBtn,#game.tankTheme #muteBtn{border-color:#c9a227;color:#ffd98a}

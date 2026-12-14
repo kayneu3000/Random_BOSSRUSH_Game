@@ -6,8 +6,8 @@
    migriert automatisch die alten Einzel-Videos), Fallback: Sitzungs-Speicher.
    Alles feature-detected: Ohne MediaRecorder/captureStream bleibt das Spiel
    unberuehrt. */
-import { $ } from "./utils.js?v=151";
-import { setRecording, recordAudioStream, initAudio } from "./audio.js?v=151"; /* Hugo #126/#135: SFX/Musik als Audio-Track in die Aufnahme (gleicher AudioContext!) */
+import { $ } from "./utils.js?v=152";
+import { setRecording, recordAudioStream, initAudio } from "./audio.js?v=152"; /* Hugo #126/#135: SFX/Musik als Audio-Track in die Aufnahme (gleicher AudioContext!) */
 
 const MIME_CANDIDATES = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
 
@@ -171,6 +171,20 @@ function memAll() {
  return all.sort((a, b) => (b.ts || 0) - (a.ts || 0))
 }
 
+/* FALLBACK localStorage: wenn IndexedDB nicht verfuegbar ist (z.B. privates
+   Fenster, IDB blockiert/Quota), bleiben die Videos trotzdem guckbar. */
+const LS_KEY = 'bossrushReplaysLS';
+function lsLoad() { try { const raw = localStorage.getItem(LS_KEY); const arr = raw ? JSON.parse(raw) : []; return Array.isArray(arr) ? arr : [] } catch (e) { return [] } }
+function lsSave(list) { try { localStorage.setItem(LS_KEY, JSON.stringify(list)) } catch (e) { /* Quota voll — IDB/Session genuegt */ } }
+function blobToDataUrl(blob) { return new Promise(res => { try { const fr = new FileReader(); fr.onload = () => res(String(fr.result || '')); fr.onerror = () => res(''); fr.readAsDataURL(blob) } catch (e) { res('') } }) }
+async function dataUrlToBlob(u) { try { const r = await fetch(u); return await r.blob() } catch (e) { return null } }
+async function lsFind(id) {
+ const r = lsLoad().find(x => x.id === id);
+ if (!r || !r.url) return null;
+ const b = await dataUrlToBlob(r.url);
+ return b ? { id: r.id, boss: r.boss, ts: r.ts, blob: b } : null
+}
+
 function openDb() {
  return new Promise((resolve, reject) => {
   if (typeof indexedDB === 'undefined') { reject(new Error('no idb')); return }
@@ -207,7 +221,13 @@ async function saveReplay(boss, blob) {
    tx.objectStore('videos').put(entry); /* UNENDLICH viele: jedes Video bleibt */
    tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error)
   }), 800)
- } catch (e) { /* Sitzungs-Speicher reicht (Quota etc.) */ }
+ } catch (e) {
+  /* IDB nicht verfuegbar (privates Fenster etc.): localStorage-Fallback */
+  try {
+   const url = await blobToDataUrl(blob);
+   if (url && url.length < 4000000) { const list = lsLoad(); list.push({ id: entry.id, boss, ts: entry.ts, url }); lsSave(list) }
+  } catch (e2) { /* Sitzungs-Speicher reicht */ }
+ }
  refreshReplayUI()
 }
 
@@ -223,7 +243,10 @@ export async function listReplays() {
   const seen = new Set((rows || []).map(r => r.id));
   return [...(rows || []), ...memAll().filter(e => !seen.has(e.id))].sort((a, b) => (b.ts || 0) - (a.ts || 0))
  } catch (e) {
-  return memAll()
+  /* IDB weg (privates Fenster): localStorage-Fallback + Sitzung */
+  const out = [];
+  for (const r of lsLoad()) { const b = await dataUrlToBlob(r.url); if (b) out.push({ id: r.id, boss: r.boss, ts: r.ts, blob: b }) }
+  return [...out, ...memAll()].sort((a, b) => (b.ts || 0) - (a.ts || 0))
  }
 }
 
@@ -235,6 +258,7 @@ export async function replayPlay(id) {
   const view = $('replayView'), video = $('replayVideo');
   if (!view || !video) return;
   let entry = memAll().find(e => e.id === id) || null;
+  if (!entry) { try { entry = await lsFind(id) } catch (e) { } }
   if (!entry) {
    try { entry = await withTimeout(loadEntryFromDb(id), 900) } catch (e) { /* dann halt nichts */ }
   }
@@ -258,6 +282,7 @@ async function loadEntryFromDb(id) {
 /* Hugo #128: Video aufs Geraet laden / weiterschicken (Share-API, Fallback Download) */
 export async function replayShare(id) {
  let entry = memAll().find(e => e.id === id) || null;
+ if (!entry) { try { entry = await lsFind(id) } catch (e) { } }
  if (!entry) { try { entry = await withTimeout(loadEntryFromDb(id), 900) } catch (e) { } }
  if (!entry || !entry.blob) return;
  const file = new File([entry.blob], (entry.boss || 'sieg') + '-' + (entry.ts || Date.now()) + '.webm', { type: entry.blob.type || 'video/webm' });
@@ -279,6 +304,7 @@ export async function replayShare(id) {
 /* VIDEO-PAPIERKORB (Hugo #59): ein Video aus der VIDEOTHEK loeschen */
 export async function deleteReplay(id) {
  memRemove(id);
+ try { lsSave(lsLoad().filter(x => x.id !== id)) } catch (e) { }
  try {
   const db = await withTimeout(openDb(), 800);
   await withTimeout(new Promise((res, rej) => {
@@ -360,7 +386,7 @@ export function replayDiscard() {
  releaseStream(); stopComposite()
 }
 
-const REPLAY_NAMES = { shadow: 'TUTORIAL', slime: 'SLIME', dragon: 'DRACHE', gunball: 'GUNBALL', snake: 'SNAKE', plant: 'PLANT' };
+const REPLAY_NAMES = { shadow: 'TUTORIAL', slime: 'SLIME', dragon: 'DRACHE', gunball: 'GUNBALL', snake: 'SNAKE', plant: 'PLANT', tankBrothers: 'TANK BROTHERS' };
 
 function fmtTs(ts) {
  try {

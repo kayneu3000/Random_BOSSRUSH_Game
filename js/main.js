@@ -1,38 +1,39 @@
 /* Hugo #139: Auswahl per Maus/Touch komplett unterbinden (Fallback fürs CSS) */
 document.onselectstart=()=>false;
-import { state, healerUpgraded } from "./state.js?v=151";
-import { MAP, classes, HEALER_UPGRADE_HP } from "./config.js?v=151";
-import { $ } from "./utils.js?v=151";
-import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=151";
-import { attachInput, getInput } from "./input.js?v=151";
-import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=151";
-import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=151";
-import { netTick } from "./net.js?v=151"; /* ONLINE CO-OP (Hugo #75) */
-import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=151"; /* KATASTROPHEN (Hugo #81) */
-import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=151"; /* SECRETS-PAKET 2 (Hugo #84) */
-import { updateNexus } from "./bosses/nexus.js?v=151"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
-import { createSlime, updateSlime } from "./bosses/slime.js?v=151";
-import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=151";
-import { createGunball, updateGunball } from "./bosses/gunball.js?v=151";
-import { createShadow, updateShadow } from "./bosses/shadow.js?v=151";
-import { createSnake, updateSnake } from "./bosses/snake.js?v=151";
-import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=151";
-import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=151";
-import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=151";
-import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=151";
-import { updateGSlimes, G_WEAPON_LABEL, setGWeapon } from "./general.js?v=151";
-import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=151";
-import { resizeCanvas, canvas } from "./canvas.js?v=151";
-import { draw } from "./render.js?v=151";
-import { initBossPreviews } from "./previews.js?v=151";
-import { initAudio } from "./audio.js?v=151";
-import { replayStart, replayWin, replayDiscard } from "./replay.js?v=151";
-import { stopParkour } from "./parkour.js?v=151";
-import { stopSnakeGame } from "./snakegame.js?v=151";
-import { updateMorph, morphAbility } from "./morph.js?v=151";
-import { showTutorialPause } from "./ui.js?v=151";
-import { attachConsole, spawnNextBossRush } from "./console.js?v=151";
-import { showErrBox } from "./ui.js?v=151";
+import { state, healerUpgraded } from "./state.js?v=152";
+import { MAP, classes, HEALER_UPGRADE_HP } from "./config.js?v=152";
+import { $ } from "./utils.js?v=152";
+import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=152";
+import { attachInput, getInput } from "./input.js?v=152";
+import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=152";
+import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=152";
+import { netTick } from "./net.js?v=152"; /* ONLINE CO-OP (Hugo #75) */
+import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=152"; /* KATASTROPHEN (Hugo #81) */
+import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=152"; /* SECRETS-PAKET 2 (Hugo #84) */
+import { updateNexus } from "./bosses/nexus.js?v=152"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
+import { createSlime, updateSlime } from "./bosses/slime.js?v=152";
+import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=152";
+import { createGunball, updateGunball } from "./bosses/gunball.js?v=152";
+import { createShadow, updateShadow } from "./bosses/shadow.js?v=152";
+import { createSnake, updateSnake } from "./bosses/snake.js?v=152";
+import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=152";
+import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=152";
+import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=152";
+import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=152";
+import { createTankBrothers, updateTankBrothers } from "./bosses/tankBrothers.js?v=152";
+import { updateGSlimes, G_WEAPON_LABEL, setGWeapon } from "./general.js?v=152";
+import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=152";
+import { resizeCanvas, canvas } from "./canvas.js?v=152";
+import { draw } from "./render.js?v=152";
+import { initBossPreviews } from "./previews.js?v=152";
+import { initAudio } from "./audio.js?v=152";
+import { replayStart, replayWin, replayDiscard } from "./replay.js?v=152";
+import { stopParkour } from "./parkour.js?v=152";
+import { stopSnakeGame } from "./snakegame.js?v=152";
+import { updateMorph, morphAbility } from "./morph.js?v=152";
+import { showTutorialPause } from "./ui.js?v=152";
+import { attachConsole, spawnNextBossRush } from "./console.js?v=152";
+import { showErrBox } from "./ui.js?v=152";
 
 window.addEventListener('resize', resizeCanvas);
 window.addEventListener('orientationchange', () => { setTimeout(resizeCanvas, 120) });
@@ -88,6 +89,9 @@ function startGame() {
  s.elapsed = 0; s.attackTimer = 0; s.dashTimer = 0; s.dashDuration = 0; s.invuln = 0; s.screenShake = 0; s.spawnId = 0;
  s.finished = false; s.paused = false; s.camera = { x: 0, y: 0 };
  s.peace = false; s.brutal = false; s.friendlyFire = false; s.invincible = false; s.timeFreeze = false; s.dmgMultiplier = 1; s.notMe = false; s.cooldownOverride = 0; s.bossRushQueue = []; s.arena = { w: MAP.w, h: MAP.h };
+ /* TANK BROTHERS: kleinerer Thronsaal (1400x950) — auf einem Bildschirm komplett sichtbar,
+    Säulen/Fenster/Teppich bleiben im Blick; Angriffe reichen trotzdem über die GANZE Map */
+ if (s.selectedBoss === 'tankBrothers') s.arena = { w: 1400, h: 950 };
  /* ONLINE CO-OP (Hugo #75): HARD MODE — nur wenn ONLINE und Hard gewaehlt wurde. */
  s.hardMode = !!(s.online && s.online.active && s.online.hard);
  s.emberBeamTimer = 0; s.emberCooldown = 0; s.emberTick = 0; s.emberBeamAngle = s.player.angle;
@@ -108,6 +112,7 @@ function startGame() {
  $('game').classList.toggle('plantTheme', s.selectedBoss === 'plant');
  $('game').classList.toggle('earthTheme', s.selectedBoss === 'earthDragon');
  $('game').classList.toggle('generalTheme', s.selectedBoss === 'slimeGeneral');
+ $('game').classList.toggle('tankTheme', s.selectedBoss === 'tankBrothers');
  $('game').classList.toggle('emberTheme', s.selected === 'ember');
 
  if (s.selectedBoss === 'dragon') {
@@ -139,6 +144,11 @@ function startGame() {
   createSlimeGeneral(MAP.w/2, MAP.h/2-200, false);
   $('bossName').textContent = 'SLIME-GENERAL'; $('huntTitle').textContent = 'LEVEL 2 \u2014 SLIME-GENERAL';
   showGameMessage('DER SLIME-GENERAL! WIKINGER-HELM + BANNER!', 2.6)
+ } else if (s.selectedBoss === 'tankBrothers') {
+  /* TANK BROTHERS (finaler Level-2-Boss): Thronsaal, 2 gepanzerte Tanks, anfangs unverwundbar */
+  createTankBrothers(s.arena.w/2, 280);
+  $('bossName').textContent = 'TANK BROTHERS'; $('huntTitle').textContent = 'FINAL LEVEL 2 \u2014 TANK BROTHERS';
+  $('bossHUD').classList.add('mini')
  } else {
   createSlime(MAP.w/2, MAP.h/2-200, 0);
   $('bossName').textContent = 'SLIME'; $('huntTitle').textContent = 'SLIME HUNT';
@@ -240,8 +250,11 @@ function movePlayer(dt) {
 
 function updateCamera() {
  const s = state;
- s.camera.x = s.arena.w >= s.W ? Math.max(0, Math.min(s.arena.w-s.W, s.player.x-s.W/2)) : (s.arena.w-s.W)/2;
- s.camera.y = s.arena.h >= s.H ? Math.max(0, Math.min(s.arena.h-s.H, s.player.y-s.H/2)) : (s.arena.h-s.H)/2;
+ /* ONLINE-SPECTATE: toter Spieler schaut dem Mitspieler zu — Kamera folgt Peer */
+ const o = s.online;
+ const p = (o.active && o.dead && o.peer && Number.isFinite(o.peer.sx)) ? { x: o.peer.sx, y: o.peer.sy } : s.player;
+ s.camera.x = s.arena.w >= s.W ? Math.max(0, Math.min(s.arena.w-s.W, p.x-s.W/2)) : (s.arena.w-s.W)/2;
+ s.camera.y = s.arena.h >= s.H ? Math.max(0, Math.min(s.arena.h-s.H, p.y-s.H/2)) : (s.arena.h-s.H)/2;
  if (!Number.isFinite(s.camera.x) || !Number.isFinite(s.camera.y)) s.camera = { x: 0, y: 0 }
 }
 
@@ -327,6 +340,7 @@ function update(dt) {
   if (b.type === 'snake') { updateSnake(b, bdt); continue }
   if (b.type === 'snakeSkin') { updateSnakeSkin(b, bdt); continue }
   if (b.type === 'slimeGeneral' || b.type === 'sgMinion' || b.type === 'sgBig' || b.type === 'sgHuge' || b.type === 'sgMega') { updateSlimeGeneral(b, bdt); continue }
+  if (b.type === 'tankAxe' || b.type === 'tankHammer') { continue } /* TANK BROTHERS: ein Update-Pass fuer beide (Kombi) */
   updateSlime(b, bdt)
  }
  if (!clientOnline) updateSgFusion(dt); /* SLIME-GENERAL (Hugo #104): Ueberreste saugen sich an + fusionieren — nur Host */
@@ -356,6 +370,7 @@ function update(dt) {
  updatePulls(dt);
  updateCraters(dt); /* HUGO #49: Schleuder-Flug + Krater */
  updateEarthFX(dt); /* EARTH DRAGON (Hugo #70): Steine/Risse/Wurzeln/Felsen/Stampfer */
+ if (s.selectedBoss === 'tankBrothers') updateTankBrothers(dt); /* TANK BROTHERS: ein Pass fuer beide + Kombi + FX */
  updateVisualEffects(dt);
  updateCatastrophes(dt); /* KATASTROPHEN (Hugo #81): Saeureregen + Tsunami */
  updateBombs(dt); /* FALLING ATOMBOMBE (Hugo #84) */
