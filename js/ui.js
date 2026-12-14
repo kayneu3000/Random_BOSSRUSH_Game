@@ -1,5 +1,5 @@
 import { $ } from "./utils.js?v=152";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES, G_TIER_SLOTS } from "./config.js?v=152";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES, G_TIER_SLOTS, versionNickname } from "./config.js?v=152";
 import { setGSummonTier, setGTargetType, trySummonGSlime } from "./general.js?v=152";
 import { setHTargetType } from "./entities.js?v=152";
 import { toggleMute, sfx } from "./audio.js?v=152";
@@ -8,6 +8,7 @@ import { replayDiscard, refreshReplayUI, replayClose, replayShare, currentReplay
 import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=152";
 import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=152";
 import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites, netConnectGlobal, netPublish } from "./net.js?v=152"; /* ONLINE CO-OP (Hugo #75/#79) */
+
 
 const SAVE_KEY = 'bossrushUnlocks';
 
@@ -693,6 +694,14 @@ export function updateHUD() {
 export function attachUI({ startGame }) {
  _startGameRef = startGame;
  splitBossTexts(); /* Lobby-Texte in Zeilen (Hugo #57) */
+ /* BUILD-LABEL unten in der Lobby (level 2): immer die ECHT geladene Version
+    aus dem ?v= des main.js-Tags + Spitznamen — nie mehr ein hartkodierter Stand */
+ try {
+  const bl = $('buildLabel');
+  const src = (document.querySelector('script[type="module"]') || {}).src || '';
+  const m = src.match(/[?&]v=([A-Za-z0-9.\-]+)/);
+  if (bl) bl.textContent = 'BUILD: SNAKE-EDITON ' + (m ? m[1] : '?') + ' · ' + versionNickname(m ? m[1] : '?');
+ } catch (e) { /* Label ist rein kosmetisch */ }
  $('tutResume').onclick = hideTutorialPause; /* Tutorial-Phase fortsetzen */
  $('replayClose').onclick = replayClose; /* Video-Anzeige schliessen */
  try { $('replayShare').onclick = () => replayShare(currentReplayId) } catch (e) { } /* Hugo #128: Video teilen/download */
