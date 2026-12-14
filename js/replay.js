@@ -68,14 +68,11 @@ function readHud() {
    const lab = kids[0], bar = kids[1];
    if (bar && bar.children && bar.children[0]) out.bars.push({ label: lab ? lab.textContent || '' : '', w: parseFloat(bar.children[0].style.width) || 0 })
   }
-  /* Hugo #128: EXTRA-UIs fürs Video — grosse Mitte-Nachricht, Admin-Banner, Tutorial-Pause, Chat-Toast */
+  /* Hugo #128: EXTRA-UIs fürs Video — grosse Mitte-Nachricht, Admin-Banner, Chat-Toast.
+     Tutorial-Pause ("PHASE"-Overlay) wird NICHT gespiegelt: Pause-Menues gehoeren
+     nicht mitten ins Sieges-Video. */
   const gm = $('gameMessage'); out.msg = gm && gm.style.display !== 'none' ? (gm.textContent || '') : '';
   const ob = $('opBanner'); out.banner = ob && ob.style.display !== 'none' ? (ob.textContent || '') : '';
-  const tp = $('tutPause');
-  out.tut = tp && tp.style.display !== 'none' ? {
-   title: ($('tutPauseTitle') ? $('tutPauseTitle').textContent : '') || '',
-   lines: Array.from(($('tutPauseLines') ? $('tutPauseLines').children : [])).map(c => c.textContent || '')
-  } : null;
   const ct = $('chatToast'); out.toast = ct && ct.style.display !== 'none' ? (ct.textContent || '') : '';
  } catch (e) { /* HUD-Spiegelung ist optional */ }
  return out
@@ -127,7 +124,7 @@ function drawComposite() {
     if (fw > 0) { rr(g, lbx + 2 * S, ry + 5 * S, fw - 4 * S, 9 * S, 4 * S); g.fill() }
    })
   }
-  /* Hugo #128: Extra-UIs spiegeln — Mitte-Nachricht, Admin-Banner unten, Tutorial-Pause, Chat-Toast */
+  /* Hugo #128: Extra-UIs spiegeln — Mitte-Nachricht, Admin-Banner unten, Chat-Toast (Tutorial-Pause absichtlich nicht, siehe readHud) */
   if (h.msg) {
    g.textAlign = 'center'; g.fillStyle = 'rgba(6,14,25,.6)';
    const mw = Math.min(W - 40 * S, g.measureText(h.msg).width + 40 * S);
@@ -146,16 +143,6 @@ function drawComposite() {
    rr(g, 12 * S, H - 92 * S, 360 * S, 30 * S, 8 * S); g.fill();
    g.fillStyle = '#bfe6ff'; g.font = Math.round(13 * S) + 'px Arial';
    g.fillText(h.toast.slice(0, 60), 22 * S, H - 72 * S)
-  }
-  if (h.tut) {
-   const bw2 = 460 * S, bh2 = (h.tut.lines.length * 24 * S + 90 * S);
-   const bx3 = W / 2 - bw2 / 2, by3 = H / 2 - bh2 / 2;
-   g.fillStyle = 'rgba(8,16,28,.92)'; rr(g, bx3, by3, bw2, bh2, 14 * S); g.fill();
-   g.strokeStyle = '#37e0ff'; g.lineWidth = 2; rr(g, bx3, by3, bw2, bh2, 14 * S); g.stroke();
-   g.textAlign = 'center'; g.fillStyle = '#37e0ff'; g.font = 'bold ' + Math.round(20 * S) + 'px Arial';
-   g.fillText(h.tut.title || 'PHASE', W / 2, by3 + 30 * S);
-   g.fillStyle = '#dff3ff'; g.font = Math.round(14 * S) + 'px Arial';
-   h.tut.lines.forEach((ln, i) => g.fillText(ln.slice(0, 70), W / 2, by3 + 58 * S + i * 24 * S))
   }
  } catch (e) { /* Komposition darf niemals die Aufnahme killen */ }
 }
@@ -182,6 +169,20 @@ function memAll() {
  const all = [];
  for (const arr of memStore.values()) all.push(...arr);
  return all.sort((a, b) => (b.ts || 0) - (a.ts || 0))
+}
+
+/* FALLBACK localStorage: wenn IndexedDB nicht verfuegbar ist (z.B. privates
+   Fenster, IDB blockiert/Quota), bleiben die Videos trotzdem guckbar. */
+const LS_KEY = 'bossrushReplaysLS';
+function lsLoad() { try { const raw = localStorage.getItem(LS_KEY); const arr = raw ? JSON.parse(raw) : []; return Array.isArray(arr) ? arr : [] } catch (e) { return [] } }
+function lsSave(list) { try { localStorage.setItem(LS_KEY, JSON.stringify(list)) } catch (e) { /* Quota voll — IDB/Session genuegt */ } }
+function blobToDataUrl(blob) { return new Promise(res => { try { const fr = new FileReader(); fr.onload = () => res(String(fr.result || '')); fr.onerror = () => res(''); fr.readAsDataURL(blob) } catch (e) { res('') } }) }
+async function dataUrlToBlob(u) { try { const r = await fetch(u); return await r.blob() } catch (e) { return null } }
+async function lsFind(id) {
+ const r = lsLoad().find(x => x.id === id);
+ if (!r || !r.url) return null;
+ const b = await dataUrlToBlob(r.url);
+ return b ? { id: r.id, boss: r.boss, ts: r.ts, blob: b } : null
 }
 
 function openDb() {
@@ -220,7 +221,13 @@ async function saveReplay(boss, blob) {
    tx.objectStore('videos').put(entry); /* UNENDLICH viele: jedes Video bleibt */
    tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error)
   }), 800)
- } catch (e) { /* Sitzungs-Speicher reicht (Quota etc.) */ }
+ } catch (e) {
+  /* IDB nicht verfuegbar (privates Fenster etc.): localStorage-Fallback */
+  try {
+   const url = await blobToDataUrl(blob);
+   if (url && url.length < 4000000) { const list = lsLoad(); list.push({ id: entry.id, boss, ts: entry.ts, url }); lsSave(list) }
+  } catch (e2) { /* Sitzungs-Speicher reicht */ }
+ }
  refreshReplayUI()
 }
 
@@ -236,7 +243,10 @@ export async function listReplays() {
   const seen = new Set((rows || []).map(r => r.id));
   return [...(rows || []), ...memAll().filter(e => !seen.has(e.id))].sort((a, b) => (b.ts || 0) - (a.ts || 0))
  } catch (e) {
-  return memAll()
+  /* IDB weg (privates Fenster): localStorage-Fallback + Sitzung */
+  const out = [];
+  for (const r of lsLoad()) { const b = await dataUrlToBlob(r.url); if (b) out.push({ id: r.id, boss: r.boss, ts: r.ts, blob: b }) }
+  return [...out, ...memAll()].sort((a, b) => (b.ts || 0) - (a.ts || 0))
  }
 }
 
@@ -248,6 +258,7 @@ export async function replayPlay(id) {
   const view = $('replayView'), video = $('replayVideo');
   if (!view || !video) return;
   let entry = memAll().find(e => e.id === id) || null;
+  if (!entry) { try { entry = await lsFind(id) } catch (e) { } }
   if (!entry) {
    try { entry = await withTimeout(loadEntryFromDb(id), 900) } catch (e) { /* dann halt nichts */ }
   }
@@ -271,6 +282,7 @@ async function loadEntryFromDb(id) {
 /* Hugo #128: Video aufs Geraet laden / weiterschicken (Share-API, Fallback Download) */
 export async function replayShare(id) {
  let entry = memAll().find(e => e.id === id) || null;
+ if (!entry) { try { entry = await lsFind(id) } catch (e) { } }
  if (!entry) { try { entry = await withTimeout(loadEntryFromDb(id), 900) } catch (e) { } }
  if (!entry || !entry.blob) return;
  const file = new File([entry.blob], (entry.boss || 'sieg') + '-' + (entry.ts || Date.now()) + '.webm', { type: entry.blob.type || 'video/webm' });
@@ -292,6 +304,7 @@ export async function replayShare(id) {
 /* VIDEO-PAPIERKORB (Hugo #59): ein Video aus der VIDEOTHEK loeschen */
 export async function deleteReplay(id) {
  memRemove(id);
+ try { lsSave(lsLoad().filter(x => x.id !== id)) } catch (e) { }
  try {
   const db = await withTimeout(openDb(), 800);
   await withTimeout(new Promise((res, rej) => {
@@ -373,7 +386,7 @@ export function replayDiscard() {
  releaseStream(); stopComposite()
 }
 
-const REPLAY_NAMES = { shadow: 'TUTORIAL', slime: 'SLIME', dragon: 'DRACHE', gunball: 'GUNBALL', snake: 'SNAKE', plant: 'PLANT' };
+const REPLAY_NAMES = { shadow: 'TUTORIAL', slime: 'SLIME', dragon: 'DRACHE', gunball: 'GUNBALL', snake: 'SNAKE', plant: 'PLANT', tankBrothers: 'TANK BROTHERS' };
 
 function fmtTs(ts) {
  try {

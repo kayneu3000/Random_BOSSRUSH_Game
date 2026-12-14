@@ -4,7 +4,7 @@ import { splitSlimeGeneral, spawnSgRemains } from "./bosses/slimeGeneral.js?v=15
 const SG_TIERS_OF = { sgMinion: 1, sgBig: 2, sgHuge: 3, sgMega: 4 };
 import { exhaustDragon } from "./bosses/dragon.js?v=152";
 import { exhaustShadow } from "./bosses/shadow.js?v=152";
-import { endGame, showGameMessage } from "./ui.js?v=152";
+import { endGame, showGameMessage, onPlayerDead } from "./ui.js?v=152";
 import { $ } from "./utils.js?v=152";
 import { netClientDamage } from "./net.js?v=152";
 import { damageSmallSnake } from "./bosses/snake.js?v=152";
@@ -88,6 +88,17 @@ export function particle(x,y,color,size){
  state.particles.push({x,y,vx:(Math.random()-.5)*240,vy:(Math.random()-.5)*240,life:.4+Math.random()*.6,max:.8,color,size})
 }
 
+/* HUGO #152: GLAS-SCHERBEN-BURST — scharfe, schnelle Splitter, die bei jedem
+   Angriffs-Einschlag wegspritzen (vorher: viele Angriffe verpufften OHNE
+   sichtbare Wirkung -> Hugo sah sie teilweise GAR NICHT). */
+export function shatterBurst(x,y,color,n){
+ const count=n||10;
+ for(let i=0;i<count;i++){
+  const a=Math.random()*Math.PI*2, sp=140+Math.random()*280;
+  state.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:.22+Math.random()*.4,max:.62,color,size:1.6+Math.random()*3.4})
+ }
+}
+
 import { sfx } from "./audio.js?v=152";
 
 export function damageBoss(b,amount,ignoreGuard){
@@ -102,6 +113,8 @@ export function damageBoss(b,amount,ignoreGuard){
  /* EARTH DRAGON (Hugo #70): solange seine 4 Tuerme stehen, nimmt er GAR NICHTS —
    auch nicht durch friendly fire (hartes Guard VOR ignoreGuard). */
  if(b.type==='earthDragon'&&!b.earthVulnerable)return;
+ /* TANK BROTHERS: anfangs UNVERWUNDBAR — erst nach der Kombi (7s Waffen im Boden) treffbar */
+ if((b.type==='tankAxe'||b.type==='tankHammer')&&b.invulnerable)return;
  /* SLIME-GENERAL (Hugo #104): SCHILDE blocken nur 2 ANGRIFFE (blocksLeft), dann
     sind sie kurz ANGRIFFBAR (Schild-Minion: shieldDown=3s; Stachelschild-Riese:
     nach 2 Blocks im Sprint prallt nichts mehr ab) — danach wieder 2 Blocks. */
@@ -176,7 +189,7 @@ export function damagePlayer(amount){
  sfx('playerHit');
  state.player.hp-=amount;state.invuln=.65;state.screenShake=9;
  for(let i=0;i<12;i++)particle(state.player.x,state.player.y,'#ff725f',4);
- if(state.player.hp<=0){state.player.hp=0;endGame(false)}
+ if(state.player.hp<=0){state.player.hp=0;onPlayerDead()}
 }
 
 export function updateVisualEffects(dt){

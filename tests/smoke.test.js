@@ -221,7 +221,7 @@ test('console: class switch, hp/dmg and cheat flags work', async () => {
   runCommand('friendly fire');
   assert.equal(state.friendlyFire, false);
   runCommand('arena shrink');
-  assert.ok(state.arena.w < 2300);
+  assert.ok(state.arena.w < 4600, 'arena shrink verkleinert die (jetzt doppelte) Map: ' + state.arena.w);
   assert.ok(state.player.x <= state.arena.w - 30);
 });
 
@@ -1815,6 +1815,7 @@ test('MORPH: snake — Hunger tickt, Essen stillt ihn, bei 0 nimmst du Schaden',
   morphStart();
   startMorph('snake');
   assert.ok(state.morphSkin, 'Haut-Bodyguard da');
+  state.morphHunger = 100; /* deterministisch — CI-Flake: evtl. Restzustand von Vorgaenger-Test */
   const h0 = state.morphHunger;
   updateMorph(1);
   assert.ok(state.morphHunger < h0, 'Hunger sinkt');
@@ -2199,7 +2200,7 @@ test('ERDDRACHE (Hugo #70): Lobby-Karte + Build-Marker (ab 71: DRACHE 700 HP)', 
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('ERDDRACHE AUSW\u00c4HLEN'), 'Lobby-Button fuer den Erddrachen');
-  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129|130|131|132|133|134|135|136|137|138|139|140|141|142|146|147|148|149|150|151)/.test(html), 'Build-Marker 70-151');
+  assert.ok(/SNAKE-EDITON (70|71|72|73|73b|75|76|77|78|79|81|82|83|84|85|86|87|88|89|90|91|92|93|94|95|96|97|98|99|100|101|102|103|104|105|106|107|108|109|110|111|112|113|114|115|116|117|118|119|120|121|123|124|125|126|127|128|129|130|131|132|133|134|135|136|137|138|139|140|141|142|146|147|148|149|150|151|152)/.test(html), 'Build-Marker 70-151');
   assert.ok(html.includes('4 T\u00dcRME') || html.includes('T\u00dcRME (JE 300 HP)'), 'Turm-Info in der Lobby');
 });
 
@@ -2234,7 +2235,95 @@ test('CACHE-BUSTING (Hugo #72): index.html laedt main.js + style.css mit ?v=', a
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /<script type="module" src="js\/main\.js\?v=[A-Za-z0-9.\-]+"><\/script>/, 'main.js mit Version');
   assert.match(html, /<link rel="stylesheet" href="css\/style\.css\?v=[A-Za-z0-9.\-]+">/, 'style.css mit Version');
-  assert.ok(html.includes('SNAKE-EDITON 151'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 152'), 'Build-Marker 87');
+});
+
+test('General 240 HP + Schleime 1/3 Schaden; Global-Chat-Auto-Connect; Replay-localStorage-Fallback', async () => {
+  const { readFileSync } = await import('node:fs');
+  const C = await import(vv('../js/config.js'));
+  assert.equal(C.classes.general.hp, 240, 'General hat 240 HP');
+  assert.ok(C.G_SLIME_DMG.hammer === 40 && C.G_SLIME_DMG.crossbow === 13, 'G_SLIME_DMG ca. 1/3 des alten Werts');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('240 HP &middot; Schleime'), 'Klassen-Karte nennt 240 HP');
+  const net = readFileSync(new URL('../js/net.js', import.meta.url), 'utf8');
+  assert.ok(net.includes('export function netConnectGlobal') && net.includes('globalWanted'), 'Global-Chat-Auto-Connect (auch fuer Gaeste ohne Login)');
+  const ui = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
+  assert.ok(ui.includes('netConnectGlobal()'), 'attachUI startet die globale Verbindung');
+  const rp = readFileSync(new URL('../js/replay.js', import.meta.url), 'utf8');
+  assert.ok(rp.includes('bossrushReplaysLS') && rp.includes('lsFind'), 'Replay-Fallback localStorage — Videos auch ohne IndexedDB guckbar');
+});
+
+test('ONLINE-Tod: Spectate statt beidseitigem Ende + Neustart nur per Doppel-Vote + Lobby bricht ab + Diff-Buttons nur bei Shadow', async () => {
+  const U = await import(vv('../js/ui.js'));
+  const { state } = await import(vv('../js/state.js'));
+  const saved = JSON.stringify(state.online);
+  state.online = { active: true, phase: 'playing', roomId: 'r1', id: 'aaa', peerId: 'bbb', peer: { n: 'PEER' }, dead: false, peerDead: false, votes: [] };
+  state.finished = false; state.paused = false; state.selectedBoss = 'slime'; state.gameRunning = true;
+  /* Tod online: kein endGame fuer beide, sondern Spectate */
+  U.onPlayerDead();
+  assert.equal(state.online.dead, true, 'lokaler Tod online setzt dead-Flag');
+  assert.ok(!state.finished, 'Kampf endet NICHT (kein endGame) — der andere spielt weiter');
+  assert.equal(document.getElementById('overlay').style.display, 'flex', 'Spectate-Overlay sichtbar');
+  assert.equal(document.getElementById('restart').style.display, 'none', 'alleiniger Neustart-Button im Spectate weg');
+  /* Peer stirbt auch -> Vote-UI */
+  U.onPeerDead();
+  assert.equal(state.online.peerDead, true);
+  assert.equal(document.getElementById('overlayTitle').textContent, 'BEIDE BESIEGT', 'Vote-UI erst wenn BEIDE tot');
+  /* Eine Stimme reicht nicht */
+  U.sendRestartVote();
+  assert.equal((state.online.votes || []).length, 1, 'eine Stimme registriert');
+  assert.equal(state.online.dead, true, 'noch KEIN Neustart nach nur einer Stimme');
+  /* Zweite Stimme -> gemeinsamer Neustart */
+  U.onPeerVote('bbb');
+  assert.equal(state.online.dead, false, 'nach 2/2 Votes: Neustart, Flags zurueckgesetzt');
+  assert.equal((state.online.votes || []).length, 0, 'Votes zurueckgesetzt');
+  /* Diff-Buttons nur beim SCHATTEN */
+  state.selectedBoss = 'slime'; U.setPause(true);
+  assert.equal(document.getElementById('diffEasier').style.display, 'none', 'Diff-Buttons bei SLIME in Pause versteckt');
+  assert.equal(document.getElementById('diffHarder').style.display, 'none', 'SCHATTEN SCHWERER bei anderem Boss nicht da');
+  state.selectedBoss = 'shadow'; U.setPause(true);
+  assert.ok(document.getElementById('diffEasier').style.display !== 'none', 'Diff-Buttons bei SCHATTEN sichtbar');
+  U.setPause(false);
+  state.online = JSON.parse(saved);
+  state.gameRunning = false; state.finished = false; state.paused = false;
+});
+
+test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar, Kombi -> 7s verwundbar', async () => {
+  const { readFileSync } = await import('node:fs');
+  const TB = await import(vv('../js/bosses/tankBrothers.js'));
+  const C = await import(vv('../js/config.js'));
+  const { state } = await import(vv('../js/state.js'));
+  assert.equal(C.TANK_BROTHER_HP, 800, 'jeder Brother 800 HP');
+  assert.equal(C.TANK_VULN_TIME, 7, '7s verwundbar nach Kombi');
+  const savedBosses = state.bosses, savedSel = state.selectedBoss, savedFx = state.tankFX, savedPlayer = state.player;
+  state.bosses = []; state.selectedBoss = 'tankBrothers'; state.tankFX = [];
+  state.player = { x: 1150, y: 900, r: 17, hp: 500, maxHp: 500, angle: 0 };
+  TB.createTankBrothers(1150, 300);
+  assert.equal(state.bosses.length, 2, 'zwei Tank-Brüder gespawnt');
+  const [a, h] = state.bosses;
+  assert.equal(a.hp, 800); assert.equal(h.hp, 800);
+  assert.ok(a.invulnerable && h.invulnerable, 'anfangs UNVERWUNDBAR');
+  const E = await import(vv('../js/entities.js'));
+  E.damageBoss(a, 50);
+  assert.equal(a.hp, 800, 'Schaden im invulnerable-Zustand wird ignoriert');
+  /* Kombi forcieren */
+  state.tankCombo.cd = 0.01;
+  for (let i = 0; i < 400 && !(a.vulnT > 0); i++) TB.updateTankBrothers(1 / 60);
+  assert.ok(a.vulnT > 0 && h.vulnT > 0, 'nach Kombi: beide 7s verwundbar');
+  assert.ok(!a.invulnerable && !h.invulnerable, 'invulnerable false im Fenster');
+  E.damageBoss(a, 50);
+  assert.equal(a.hp, 750, 'im Fenster voller Schaden');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="selectTank"') && html.includes('TANK BROTHERS'), 'Lobby-Karte + Button da');
+  const rsrc = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(rsrc.includes("selectedBoss==='tankBrothers'") && rsrc.includes('function drawTankBrother') && rsrc.includes('export { drawTankBrother }') && rsrc.includes('function drawTankFX'), 'Thronsaal-Hintergrund + Tank-Figur (exportiert fürs Lobby-Icon) + FX');
+  const audio = readFileSync(new URL('../js/audio.js', import.meta.url), 'utf8');
+  assert.ok(audio.includes('tankBrothers:'), 'eigenes Musik-Theme fuer die Tank Brothers');
+  const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.ok(main.includes('w: 1400, h: 950'), 'kleinere Thronsaal-Arena (Saeulen/Fenster sichtbar)');
+  const pv = readFileSync(new URL('../js/previews.js', import.meta.url), 'utf8');
+  assert.ok(pv.includes("'.tankPreview'") && pv.includes('drawTankBrother'), 'Lobby-Icon zeichnet die echten Kampf-Figuren (Mini-Canvas)');
+  state.bosses = savedBosses; state.selectedBoss = savedSel; state.tankFX = savedFx; state.player = savedPlayer;
 });
 
 test('CACHE-BUSTING (Hugo #72): bump-Skript ist idempotent (nochmal laufen laesst v gleich)', async () => {
@@ -2481,7 +2570,7 @@ test('ONLINE #75: index.html — onlineScreen, Vote-Buttons, 8 ONLINE-Buttons, M
     assert.ok(html.includes('id="' + id + '"'), 'ONLINE-Button ' + id);
   }
   assert.ok((html.match(/onlineButton/g) || []).length >= 8, '8 ONLINE-Buttons mit onlineButton-Klasse');
-  assert.ok(html.includes('SNAKE-EDITON 151'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 152'), 'Build-Marker 87');
   /* NEU #79: Online-Auswahl + Klassen-Phase + Accounts */
   for (const id of ['onlineHome', 'onlineRandom', 'onlineInvite', 'onlinePlayerInput', 'onlineClassPick', 'onlineClassBtns', 'onlinePeerClass', 'onlineInviteAsk', 'onlineAccept', 'onlineDecline', 'onlineBossLabel']) {
     assert.ok(html.includes('id="' + id + '"'), 'index.html hat ' + id + ' (#79)');
@@ -3032,7 +3121,7 @@ test('COMMANDS #82: index.html hat Panel + Banner (commandsBtn, opGrid, opBanner
     assert.ok(html.includes('id="' + id + '"'), 'Panel-Button ' + id);
   }
   assert.ok(html.includes('id="opBanner"'), 'Broadcast-Banner global');
-  assert.ok(html.includes('SNAKE-EDITON 151'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 152'), 'Build-Marker 87');
 });
 
 test('COMMANDS #82: showOpBanner zeigt Text unten, ersetzt alte Nachricht', async () => {
@@ -3113,7 +3202,7 @@ test('GLOBAL-CHAT #83: index.html hat chatBtn + chatScreen + chatLog + Toast, Ma
     assert.ok(html.includes('id="' + id + '"'), 'Chat-Element ' + id);
   }
   assert.ok(html.includes('GLOBAL-CHAT'), 'Chat-Button beschriftet');
-  assert.ok(html.includes('SNAKE-EDITON 151'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 152'), 'Build-Marker 87');
 });
 
 test('GLOBAL-CHAT #83: netChat sendet an bossrush79/chat (Name + Text), Spam-Bremse 1,5s', async () => {
@@ -3251,7 +3340,7 @@ test('SECRETS 2 #84: NEXUS — neuer Secret-Boss mit BLINK, SCHERBEN und STRAHL'
   b.shardTimer = 0.001;
   const before = state.enemyProjectiles.length;
   N.updateNexus(b, 0.02);
-  assert.equal(b.shards.length, 3, '3 Scherben kreisen');
+  assert.equal(b.shards.length, 5, '5 Scherben kreisen (Hugo #152: vorher 3)');
   N.updateNexus(b, 1.0);
   assert.ok(state.enemyProjectiles.length > before, 'Scherben feuern nexusBolts');
   assert.ok(state.enemyProjectiles.some(p => p.type === 'nexusBolt'), 'nexusBolt-Projektil');
@@ -3272,7 +3361,7 @@ test('SECRETS 2 #84: NEXUS zeichnet ohne Crash + ist im Marker/Konsole angekomme
   const C = await import(vv('../js/console.js'));
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('SNAKE-EDITON 151'), 'Build-Marker 87');
+  assert.ok(html.includes('SNAKE-EDITON 152'), 'Build-Marker 87');
   const ctx = canvasEl().getContext('2d');
   const R = await import(vv('../js/render.js'));
   const b = { type: 'nexus', x: 300, y: 300, r: 70, hp: 900, maxHp: 900, alive: true, rotation: 1, wobble: 2, beamWarn: 1, beamActive: 0, beamAngle: 0, shards: [{ ang: 0, fireCd: 1 }], flash: 0 };
@@ -4361,10 +4450,10 @@ test('GENERAL (Hugo #109): Transform-Kette bis Mega (8 Slots = nur Mega), Ziel Q
   state.player = { x: 400, y: 400, r: 17, hp: 200, maxHp: 200, angle: 0 };
   state.bosses = [{ id: 1, type: 'slime', x: 700, y: 400, r: 76, hp: 1600, maxHp: 1600, alive: true, tier: 0, vx: 0, vy: 0, angle: 0, wait: 9, dash: 0, flash: 0, attackCooldown: 0, wobble: 0 }];
   try {
-    /* Schaden: fast doppelt so viel wie die Original-Boss-Minions (14/18/16/45/22) */
-    assert.ok(G_SLIME_DMG.crossbow >= 34, 'Armbrust staerker (Hugo #135: 38)');
-    assert.ok(G_SLIME_DMG.sword >= 45, 'Schwert staerker (Hugo #135: 50)');
-    assert.ok(G_SLIME_DMG.hammer >= 30, 'Hugo #135: staerker');
+    /* Schaden: ca. 1/3 des frueheren Werts (balanciert) */
+    assert.ok(G_SLIME_DMG.crossbow === 13, 'Armbrust: 1/3 (13 statt 38)');
+    assert.ok(G_SLIME_DMG.sword === 17, 'Schwert: 1/3 (17 statt 50)');
+    assert.ok(G_SLIME_DMG.hammer === 40, 'Hammer: 1/3 (40 statt 120)');
     /* Transform-Kette: 2x Minion -> Koloss(2) -> 2x Koloss -> Riese(4) -> 2x Riese -> Mega(8) */
     for (let i = 0; i < 8; i++) G.createGSlime(300 + i * 30, 300, 'sword', 1);
     assert.equal(G.gSlotsUsed(), 8);
@@ -4758,7 +4847,7 @@ test('Hugo #126: Aufnahme-Videos haben TON (setRecordTap + video.muted=false bei
   A.setRecording(false); assert.equal(A.recordAudioStream(), null, 'Stream nach Aufnahme weg');
 });
 
-test('Hugo #128: (1) Level-2-Bosse nicht online spielbar ohne Level 2; (2) Video teilen/download (replayShare); (3) Extra-UIs (Nachricht/Admin-Banner/Tutorial) landen im Video', async () => {
+test('Hugo #128: (1) Level-2-Bosse nicht online spielbar ohne Level 2; (2) Video teilen/download (replayShare); (3) Extra-UIs (Nachricht/Admin-Banner/Toast) landen im Video, Tutorial-Pause nicht', async () => {
   const { readFileSync } = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('id="replayShare"'), 'TEILEN-Button im Video-Viewer');
@@ -4766,7 +4855,8 @@ test('Hugo #128: (1) Level-2-Bosse nicht online spielbar ohne Level 2; (2) Video
   assert.equal(typeof R.replayShare, 'function', 'replayShare exportiert');
   const rsrc = readFileSync(new URL('../js/replay.js', import.meta.url), 'utf8');
   assert.ok(rsrc.includes('navigator.share') && rsrc.includes('a.download'), 'Share-API + Download-Fallback');
-  assert.ok(rsrc.includes("$('gameMessage')") && rsrc.includes("$('opBanner')") && rsrc.includes("$('tutPause')"), 'Extra-UIs werden ins Video gespiegelt');
+  assert.ok(rsrc.includes("$('gameMessage')") && rsrc.includes("$('opBanner')") && rsrc.includes("$('chatToast')"), 'Nachricht/Banner/Toast werden ins Video gespiegelt');
+  assert.ok(!rsrc.includes("$('tutPause')"), 'Tutorial-Pause ("PHASE") landet NICHT mitten im Video');
   /* Level-2-Sperre: ohne Level 2 kein Online fuer snake/plant/earth/general */
   const N = await import(vv('../js/net.js'));
   const U = await import(vv('../js/ui.js'));
@@ -4932,7 +5022,7 @@ test('Hugo #135: General — Summon-Tier wählbar (Mega braucht alle 8 Slots), Z
   assert.equal(state.gSlimes.filter(q => q.alive).length, 1, 'Minion wurde als Munition verbraucht');
   assert.ok(state.projectiles[0].damage > G_SLIME_DMG.cannon - 1, 'mit Minion-Munition stärker');
   /* Mehr Schaden */
-  assert.ok(G_SLIME_DMG.sword > 40 && G_SLIME_DMG.hammer > 100, 'Schleime machen deutlich mehr Schaden');
+  assert.ok(G_SLIME_DMG.sword === 17 && G_SLIME_DMG.hammer === 40, 'Schleime machen nur 1/3 Schaden (balanciert)');
   /* Healer-Ziel-Typ */
   const E = await import(vv('../js/entities.js'));
   state.selected = 'healer'; state.companions = [{ x: 400, y: 300, r: 20, hp: Infinity, maxHp: Infinity, side: 0, attackCooldown: 0, wobble: 0, type: 'healerCompanion' }];
@@ -5076,4 +5166,69 @@ test('jeder waehlbare Boss hat eine eigene Musik-Episode (Hugo #103: ERDDRACHE b
     assert.ok(th.bpm > 0 && th.root > 0, `${b}: bpm/root fehlen`);
     for (const k of ['kick', 'hat', 'bass', 'mel']) assert.equal(th[k].length, 16, `${b}.${k} muss 16 Schritte haben`);
   }
+});
+
+/* ===== HUGO #152: ANGRIFFS-OVERHAUL — Map 2x, Schockwellen langsamer, mehr Glas-Scherben, alles erkennbarer ===== */
+test('HUGO #152: MAP ist DOPPELT so gross (4600x3300) — gross, aber nicht so gross wie frueher', async () => {
+  const C = await import(vv('../js/config.js'));
+  assert.equal(C.MAP.w, 4600, 'MAP.w 2x');
+  assert.equal(C.MAP.h, 3300, 'MAP.h 2x');
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('s.arena = { w: MAP.w, h: MAP.h }'), 'Arena folgt weiterhin der MAP (nur Tank-Thronsaal bleibt klein)');
+});
+
+test('HUGO #152: Schockwellen sind LANGSAMER (Plant 260px/s + 3.6s, Tank dur 1.05, Kegel 0.7)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const plant = readFileSync(new URL('../js/bosses/plant.js', import.meta.url), 'utf8');
+  assert.ok(plant.includes('speed:260,life:3.6'), 'Plant-Schockwelle: 260px/s, 3.6s sichtbar (vorher 430px/s, 2.6s)');
+  const render = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(render.includes('w.life/3.6'), 'Render-Alpha an neue Lebenszeit angepasst');
+  const tank = readFileSync(new URL('../js/bosses/tankBrothers.js', import.meta.url), 'utf8');
+  assert.ok(tank.includes('dur: 1.05'), 'Tank-Schockwelle langsamer (.7 -> 1.05)');
+  assert.ok(tank.includes('dur: .7 })'), 'Tank-Kegel langsamer (.45 -> .7)');
+});
+
+test('HUGO #152: MEHR Glas-Scherben (Nexus 5, Fenster 24, Splitter 12) + Scherben-Burst bei jedem Einschlag', async () => {
+  const { readFileSync } = await import('node:fs');
+  const nexus = readFileSync(new URL('../js/bosses/nexus.js', import.meta.url), 'utf8');
+  assert.ok(nexus.includes('[0, 1.2566, 2.5133, 3.7699, 5.0265]'), 'Nexus: 5 Scherben (vorher 3)');
+  assert.ok(nexus.includes('b.shardTimer = 4.5'), 'Nexus-Scherben respawnen schneller (6s -> 4.5s)');
+  const proj = readFileSync(new URL('../js/projectiles.js', import.meta.url), 'utf8');
+  assert.ok(proj.includes('shatterBurst'), 'Scherben-Bursts bei Einschlaegen');
+  const tank = readFileSync(new URL('../js/bosses/tankBrothers.js', import.meta.url), 'utf8');
+  assert.ok(tank.includes('i < 24'), 'Fenster-Splitter: 24 Scherben (vorher 10)');
+  /* Verhalten: Nexus spawnt jetzt wirklich 5 Scherben */
+  startGame();
+  state.bosses = []; state.enemyProjectiles = []; state.particles = [];
+  const { createNexus, updateNexus } = await import(vv('../js/bosses/nexus.js'));
+  createNexus(500, 500);
+  const b = state.bosses[0];
+  b.shardTimer = 0;
+  state.player.x = 900; state.player.y = 900;
+  for (let i = 0; i < 12; i++) updateNexus(b, 1 / 60);
+  assert.equal(b.shards.length, 5, 'Nexus kreist mit 5 Scherben (vorher 3)');
+  /* Verhalten: verpuffende Gegner-Projektile machen jetzt einen sichtbaren Einschlag */
+  state.particles = [];
+  state.enemyProjectiles.push({ x: 200, y: 200, vx: 0, vy: 0, r: 8, life: .01, damage: 10, type: 'shard', age: 0 });
+  const { updateEnemyProjectiles } = await import(vv('../js/projectiles.js'));
+  updateEnemyProjectiles(1 / 60);
+  assert.ok(state.enemyProjectiles.length === 0, 'Projektil ist weg');
+  assert.ok(state.particles.length >= 5, 'SCHERBEN-EINSCHLAG sichtbar: ' + state.particles.length + ' Partikel');
+});
+
+test('HUGO #152: Angriffe erkennbarer — Bewegungs-TRAILS, helle Steine/Scherben, Nexus-Scherben-Glow', async () => {
+  const { readFileSync } = await import('node:fs');
+  const render = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(render.includes('BEWEGUNGS-SCHLEIER'), 'Trail hinter jedem Gegner-Projektil');
+  assert.ok(render.includes('shardColorFor'), 'Trail-Farbe je Projektil-Typ');
+  assert.ok(render.includes('vorher FAST UNSICHTBAR'), 'Steine/Scherben: helle Textur + Glow (Sichtbarkeits-Fix)');
+  assert.ok(render.includes('Scherben mit Glow + Puls'), 'Nexus-Scherben mit Glow + Puls');
+  const ent = readFileSync(new URL('../js/entities.js', import.meta.url), 'utf8');
+  assert.ok(ent.includes('export function shatterBurst'), 'shatterBurst existiert');
+  startGame();
+  state.particles = [];
+  const { shatterBurst } = await import(vv('../js/entities.js'));
+  shatterBurst(300, 300, '#dfe9ff', 12);
+  assert.ok(state.particles.length === 12, 'Burst spawnt die geforderte Anzahl Partikel');
 });
