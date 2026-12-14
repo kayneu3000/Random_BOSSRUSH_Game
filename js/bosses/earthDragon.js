@@ -323,7 +323,7 @@ export function updateEarthFX(dt) {
       if (bestKind === 'food') damageSmallSnake(best, f.dmg || 100);
       else if (bestKind === 'mini') damageMiniPlant(best, f.dmg || 100);
       else if (bestKind === 'tower') damageTower(best, f.dmg || 100);
-      else { damageBoss(best, f.dmg || 100); best.slowT = 4; sfx('sling'); showGameMessage('BOSS VERLANGSAMT!', .9) }
+      else { damageBoss(best, f.dmg || 100); if(!(best.invulnerable&&(best.type==='tankAxe'||best.type==='tankHammer'))) best.slowT = 4; sfx('sling'); showGameMessage(best.slowT?'BOSS VERLANGSAMT!':'TANK UNVERWUNDBAR — KEIN EFFEKT!', .9) }
       f.hitT = 1.5;
       for (let q = 0; q < 12; q++) particle(best.x, best.y, '#4a7a2a', 3 + Math.random() * 3);
      }

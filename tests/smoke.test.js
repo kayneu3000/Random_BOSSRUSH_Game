@@ -2337,14 +2337,20 @@ test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar,
   assert.ok(/function executeAttack\(b\) \{\s*const s = state;/.test(tb), 'executeAttack: s definiert (kein ReferenceError mehr)');
   assert.ok(tb.includes("comboWalk"), 'Kombi: Tanks laufen erst zu festen Positionen');
   assert.ok(tb.includes('r: 62'), 'Brothers groesser (r=62)');
+  assert.ok(tb.includes("kind: 'warn'"), 'Schockwelle mit VORWARN-Ring (Telegraph)');
+  assert.ok(tb.includes('toEdge: true'), 'Kombi-Spalte zielt auf Spieler + waechst bis zum Maprand');
+  assert.ok(tb.includes('dur: 2.4'), '3 Schockwellen LANGSAM (2.4s)');
+  const cb = readFileSync(new URL('../js/combat.js', import.meta.url), 'utf8');
+  assert.ok(cb.includes('b.invulnerable'), 'Sauger saugt unverwundbare Tanks nicht an (Guard in combat.js)');
   const pj = readFileSync(new URL('../js/projectiles.js', import.meta.url), 'utf8');
   assert.ok(pj.includes('(p.bounces||0)<7'), 'Axt prallt 7x ab');
   assert.ok(pj.includes("p.phase==='out'||p.phase==='return'"), 'Fensterwurf: out/return-Phasen werden behandelt (Hammer kommt durchs andere Fenster zurueck)');
   const rs = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
   assert.ok(rs.includes("?'back':'front'"), 'Perspektive: oben = von hinten, unten = von vorn');
   assert.ok(rs.includes("'sideR':'sideL'"), 'Perspektive: seitwaerts = Profil (links/rechts)');
-  assert.ok(rs.includes('ECHTE AXT'), 'Axt als echte Axt gezeichnet (Stiel + Blatt + Schneide)');
-  assert.ok(rs.includes('BREITE Spalte'), 'Kombi-Spalte breit + gezackt + glühend');
+  assert.ok(rs.includes('DOPPELAXT'), 'Doppelaxt wie Referenzbild (2 Klingen + Dorn + Medaillon) im Steel-Look');
+  assert.ok(!rs.includes("'#ffe9a8'"), 'keine leuchtenden Augen mehr');
+  assert.ok(rs.includes('MAPRAND'), 'Kombi-Spalte waechst bis zum Maprand, breit + gezackt + glühend');
   state.bosses = savedBosses; state.selectedBoss = savedSel; state.tankFX = savedFx; state.player = savedPlayer;
 });
 
