@@ -2318,7 +2318,7 @@ test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar,
   assert.equal(a.hp, 800, 'Schaden im invulnerable-Zustand wird ignoriert');
   /* Kombi forcieren */
   state.tankCombo.cd = 0.01;
-  for (let i = 0; i < 400 && !(a.vulnT > 0); i++) TB.updateTankBrothers(1 / 60);
+  for (let i = 0; i < 2000 && !(a.vulnT > 0); i++) TB.updateTankBrothers(1 / 60); /* Kombi braucht erst comboWalk zu den Positionen + Windup */
   assert.ok(a.vulnT > 0 && h.vulnT > 0, 'nach Kombi: beide 7s verwundbar');
   assert.ok(!a.invulnerable && !h.invulnerable, 'invulnerable false im Fenster');
   E.damageBoss(a, 50);
@@ -2333,6 +2333,15 @@ test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar,
   assert.ok(main.includes('w: 1400, h: 950'), 'kleinere Thronsaal-Arena (Saeulen/Fenster sichtbar)');
   const pv = readFileSync(new URL('../js/previews.js', import.meta.url), 'utf8');
   assert.ok(pv.includes("'.tankPreview'") && pv.includes('drawTankBrother'), 'Lobby-Icon zeichnet die echten Kampf-Figuren (Mini-Canvas)');
+  const tb = readFileSync(new URL('../js/bosses/tankBrothers.js', import.meta.url), 'utf8');
+  assert.ok(/function executeAttack\(b\) \{\s*const s = state;/.test(tb), 'executeAttack: s definiert (kein ReferenceError mehr)');
+  assert.ok(tb.includes("comboWalk"), 'Kombi: Tanks laufen erst zu festen Positionen');
+  assert.ok(tb.includes('r: 62'), 'Brothers groesser (r=62)');
+  const pj = readFileSync(new URL('../js/projectiles.js', import.meta.url), 'utf8');
+  assert.ok(pj.includes('(p.bounces||0)<7'), 'Axt prallt 7x ab');
+  assert.ok(pj.includes("p.phase==='out'||p.phase==='return'"), 'Fensterwurf: out/return-Phasen werden behandelt (Hammer kommt durchs andere Fenster zurueck)');
+  const rs = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(rs.includes('if(Math.cos(b.angle)<0)ctx.scale(1,-1)'), 'Tank spiegelt sich bei Blick nach links (richtige Seite)');
   state.bosses = savedBosses; state.selectedBoss = savedSel; state.tankFX = savedFx; state.player = savedPlayer;
 });
 
@@ -5196,8 +5205,8 @@ test('HUGO #152: Schockwellen sind LANGSAMER (Plant 260px/s + 3.6s, Tank dur 1.0
   const render = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
   assert.ok(render.includes('w.life/3.6'), 'Render-Alpha an neue Lebenszeit angepasst');
   const tank = readFileSync(new URL('../js/bosses/tankBrothers.js', import.meta.url), 'utf8');
-  assert.ok(tank.includes('dur: 1.05'), 'Tank-Schockwelle langsamer (.7 -> 1.05)');
-  assert.ok(tank.includes('dur: .7 })'), 'Tank-Kegel langsamer (.45 -> .7)');
+  assert.ok(tank.includes('dur: 1.35'), 'Tank-Schockwelle langsamer (.7 -> 1.05 -> 1.35)');
+  assert.ok(tank.includes('dur: 1.0 })'), 'Tank-Kegel langsamer (.45 -> .7 -> 1.0)');
 });
 
 test('HUGO #152: MEHR Glas-Scherben (Nexus 5, Fenster 24, Splitter 12) + Scherben-Burst bei jedem Einschlag', async () => {
