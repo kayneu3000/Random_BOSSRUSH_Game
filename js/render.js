@@ -1450,7 +1450,7 @@ function drawTankBrother(b){
  ctx.shadowBlur=0;ctx.restore();
  }
  /* Verwundbarkeits-Risse */
- if(b.vulnT>0){ctx.save();ctx.globalAlpha=.55+.2*Math.sin(s.elapsed*7);ctx.strokeStyle='#ff7a2a';ctx.shadowColor='#ff5a00';ctx.shadowBlur=12;ctx.lineWidth=2.5;
+ if(b.vulnT>0){ctx.save();ctx.globalAlpha=.7; /* konstant — KEIN Flackern */ctx.strokeStyle='#ff7a2a';ctx.shadowColor='#ff5a00';ctx.shadowBlur=12;ctx.lineWidth=2.5;
   ctx.beginPath();ctx.moveTo(-r*.4,-r*.3);ctx.lineTo(-r*.1,-r*.05);ctx.lineTo(-r*.35,r*.25);ctx.moveTo(r*.3,-r*.4);ctx.lineTo(r*.05,0);ctx.lineTo(r*.4,r*.3);ctx.stroke();ctx.restore()}
  ctx.restore()
 }
@@ -1461,14 +1461,14 @@ function drawTankFX(){
  for(const f of s.tankFX){
   const k=Math.min(1,f.t/f.dur);
   if(f.kind==='warnCone'){
-   ctx.save();ctx.globalAlpha=.16+.1*Math.sin(s.elapsed*10);
+   ctx.save();ctx.globalAlpha=.22; /* konstant — KEIN Flackern */
    ctx.fillStyle='#ff3a2a';ctx.beginPath();ctx.moveTo(f.x,f.y);
    ctx.arc(f.x,f.y,f.r+(f.maxR-f.r)*k,f.ang-f.spread/2,f.ang+f.spread/2);ctx.closePath();ctx.fill();
    ctx.strokeStyle='#ff3a2a';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.lineDashOffset=-s.elapsed*30;ctx.stroke();
    ctx.setLineDash([]);ctx.restore();continue
   }
   if(f.kind==='warn'){
-   ctx.save();ctx.globalAlpha=.6+.15*Math.sin(s.elapsed*8);
+   ctx.save();ctx.globalAlpha=.7; /* konstant — KEIN Flackern */
    ctx.strokeStyle='#ff3a2a';ctx.lineWidth=4;ctx.setLineDash([12,8]);ctx.lineDashOffset=-s.elapsed*40;
    ctx.beginPath();ctx.arc(f.x,f.y,f.r*(0.4+0.6*k),0,Math.PI*2);ctx.stroke();
    ctx.setLineDash([]);ctx.fillStyle='#ff3a2a';ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(f.x,f.y,f.r*(0.4+0.6*k),0,Math.PI*2);ctx.fill();
@@ -1489,7 +1489,7 @@ function drawTankFX(){
    ctx.strokeStyle='#ffb35a';ctx.lineWidth=16*(1-k)+3;ctx.shadowColor='#ff7a1a';ctx.shadowBlur=24;
    ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.stroke();
    ctx.strokeStyle='#fff0c8';ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,f.r*.92,0,Math.PI*2);ctx.stroke();
-   ctx.globalAlpha*=(.4+Math.sin(s.elapsed*14)*.25);
+   ctx.globalAlpha*=.55; /* konstant — KEIN Flackern */
    ctx.strokeStyle='#ffd9a0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,f.r+12,0,Math.PI*2);ctx.stroke();ctx.restore()
   }else if(f.kind==='cone'){
    ctx.save();ctx.globalAlpha=(1-k)*.95;
@@ -1585,7 +1585,7 @@ export function draw(){
   if(f.kind==='rock'){
    if(f.t<f.warn){
     /* ROTE VORWARNUNG: pulsierender Kreis + Spalten-Kreuz */
-    ctx.save();ctx.globalAlpha=.3+Math.sin(s.elapsed*16)*.22;
+    ctx.save();ctx.globalAlpha=.45; /* konstant */
     ctx.strokeStyle='#ff3a2a';ctx.lineWidth=4;ctx.shadowColor='#ff2000';ctx.shadowBlur=14;
     ctx.beginPath();ctx.arc(f.x,f.y,f.r*(.6+.4*(f.t/f.warn)),0,Math.PI*2);ctx.stroke();
     ctx.beginPath();ctx.moveTo(f.x-f.r,f.y);ctx.lineTo(f.x+f.r,f.y);ctx.moveTo(f.x,f.y-f.r);ctx.lineTo(f.x,f.y+f.r);ctx.stroke();
@@ -1608,7 +1608,7 @@ export function draw(){
    const open=big?Math.min(1,Math.max(0,(f.t-f.warn)/.3)):1; /* Riss OEFFNET sich */
    const trace=()=>{for(let q=0;q<path.length;q++){q?ctx.lineTo(path[q][0],path[q][1]):ctx.moveTo(path[q][0],path[q][1])}};
    if(f.t<f.warn){
-    ctx.save();ctx.globalAlpha=.3+Math.sin(s.elapsed*18)*.22;
+    ctx.save();ctx.globalAlpha=.45; /* konstant */
     ctx.strokeStyle='#ff5a2a';ctx.lineWidth=big?7:3;ctx.setLineDash([big?14:9,big?10:7]);
     if(big){ctx.shadowColor='#ff2000';ctx.shadowBlur=18}
     ctx.beginPath();trace();ctx.stroke();
