@@ -1547,7 +1547,8 @@ export function draw(){
  // SAFARI-KLARBLICK: Voll-Clr ueber Identitaet-Transform mit der echten
  // Backing-Store-Groesse — immun gegen veraltete W/H und Kamera-NaN.
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.restore();
- ctx.save();ctx.translate(-s.camera.x+(s.screenShake>0?(Math.random()-.5)*s.screenShake:0),-s.camera.y+(s.screenShake>0?(Math.random()-.5)*s.screenShake:0));
+ const shk=s.selectedBoss==='tankBrothers'?0:(s.screenShake>0?(Math.random()-.5)*s.screenShake:0); /* Tank-Fight: Kamera absolut still, kein Zittern */
+ ctx.save();ctx.translate(-s.camera.x+shk,-s.camera.y+shk);
  drawBackground();
  if(s.arena.w<MAP.w||s.arena.h<MAP.h){ctx.fillStyle='#000000c6';if(s.arena.w<MAP.w)ctx.fillRect(s.arena.w,0,MAP.w-s.arena.w,MAP.h);if(s.arena.h<MAP.h)ctx.fillRect(0,s.arena.h,MAP.w,MAP.h-s.arena.h)}
  const dragon=s.bosses.find(b=>b.type==='dragon'&&b.alive), shadowB=s.bosses.find(b=>b.type==='shadow'&&b.alive), hero=dragon||shadowB;

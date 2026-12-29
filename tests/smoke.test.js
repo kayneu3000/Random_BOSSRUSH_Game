@@ -2346,6 +2346,8 @@ test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar,
   const cb = readFileSync(new URL('../js/combat.js', import.meta.url), 'utf8');
   assert.ok(cb.includes('b.invulnerable'), 'Sauger saugt unverwundbare Tanks nicht an (Guard in combat.js)');
   assert.ok(!tb.includes('screenShake'), 'KEIN Kamera-Shake mehr im Tank-Fight (Kamera bleibt ruhig)');
+  const rs2 = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(rs2.includes("s.selectedBoss==='tankBrothers'?0:"), 'Render: Shake im Tank-Fight hart auf 0');
   assert.ok(tb.includes('ATK_NAMES') && tb.includes('setAtkLabel'), 'Attacken-Name oben im HUD (atkLabel) wird bei jeder Attacke gesetzt');
   const html2 = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html2.includes('id="atkLabel"'), 'atkLabel-Element im HUD vorhanden');
