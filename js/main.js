@@ -379,7 +379,7 @@ function update(dt) {
  netTick(dt); /* ONLINE CO-OP (Hugo #75): Heartbeat + Host-Snapshots */
 
  updateCamera();
- s.screenShake = Math.max(0, s.screenShake-dt*25);
+ s.screenShake = s.selectedBoss==='tankBrothers' ? 0 : Math.max(0, s.screenShake-dt*25); /* Tank-Fight: nie Shake */
  updateHUD();
 
  if (s.bossRushQueue.length > 0) {
