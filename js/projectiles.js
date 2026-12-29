@@ -1,10 +1,10 @@
-import { state } from "./state.js?v=152";
-import { damageBoss, damagePlayer, damageTower, particle, shatterBurst } from "./entities.js?v=152";
-import { damageGSlime, landGSlime } from "./general.js?v=152";
-import { damageSmallSnake } from "./bosses/snake.js?v=152";
-import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=152";
-import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=152";
-import { sfx } from "./audio.js?v=152";
+import { state } from "./state.js?v=153";
+import { damageBoss, damagePlayer, damageTower, particle, shatterBurst } from "./entities.js?v=153";
+import { damageGSlime, landGSlime } from "./general.js?v=153";
+import { damageSmallSnake } from "./bosses/snake.js?v=153";
+import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=153";
+import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=153";
+import { sfx } from "./audio.js?v=153";
 
 /* HUGO #152: Farbe fuer Scherben-Bursts je Projektil-Typ */
 function shardColor(p){
@@ -85,7 +85,7 @@ function moveEnemyProjectile(p,dt){
  }else if(p.type==='tankAxe'||p.type==='tankHammer'){
   /* TANK BROTHERS: geworfene Waffe — Axt prallt 3x an den Waenden ab, dann steckt sie;
      Hammer fliegt auf Wand (Krater, Tank springt hin) oder durchs Fenster (Scherben). */
-  if(p.stuck||p.caught){ /* steckt/festgefangen: nicht mehr bewegen */ }
+  if(p.stuck||p.caught){ p.life=0; if(p.owner&&p.owner.alive)p.owner.weaponOut=false; /* steckt/festgefangen: Waffe kommt zurueck */ }
   else{
    p.x+=p.vx*dt;p.y+=p.vy*dt;
    const m=30,W=state.arena.w,H=state.arena.h;
@@ -127,7 +127,7 @@ function moveEnemyProjectile(p,dt){
       if(p.owner&&p.owner.alive){const a=Math.atan2(p.owner.y-p.y,p.owner.x-p.x);p.vx=Math.cos(a)*1000;p.vy=Math.sin(a)*1000}
      }
     }
-    if(p.phase==='return'&&p.owner&&p.owner.alive&&Math.hypot(p.owner.x-p.x,p.owner.y-p.y)<p.owner.r+p.r+8){ p.caught=true; p.life=0 }
+    if(p.phase==='return'&&p.owner&&p.owner.alive&&Math.hypot(p.owner.x-p.x,p.owner.y-p.y)<p.owner.r+p.r+8){ p.caught=true; p.life=0; p.owner.weaponOut=false }
    }
   }
  }else{p.x+=p.vx*dt;p.y+=p.vy*dt}
