@@ -1,13 +1,13 @@
-import { $ } from "./utils.js?v=152";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES, G_TIER_SLOTS, versionNickname } from "./config.js?v=152";
-import { setGSummonTier, setGTargetType, trySummonGSlime } from "./general.js?v=152";
-import { setHTargetType } from "./entities.js?v=152";
-import { toggleMute, sfx } from "./audio.js?v=152";
-import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=152";
-import { replayDiscard, refreshReplayUI, replayClose, replayShare, currentReplayId } from "./replay.js?v=152";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=152";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=152";
-import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites, netConnectGlobal, netPublish } from "./net.js?v=152"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=153";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES, G_TIER_SLOTS, versionNickname } from "./config.js?v=153";
+import { setGSummonTier, setGTargetType, trySummonGSlime, G_WEAPON_LABEL } from "./general.js?v=153";
+import { setHTargetType } from "./entities.js?v=153";
+import { toggleMute, sfx } from "./audio.js?v=153";
+import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=153";
+import { replayDiscard, refreshReplayUI, replayClose, replayShare, currentReplayId } from "./replay.js?v=153";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=153";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=153";
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites, netConnectGlobal, netPublish } from "./net.js?v=153"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 
 const SAVE_KEY = 'bossrushUnlocks';
@@ -291,7 +291,7 @@ export function endGame(win) {
  if (state.online) { state.online.dead = false; state.online.peerDead = false; state.online.votes = [] }
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=152").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=153").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -593,6 +593,7 @@ export function updateHUD() {
   if (gH) gH.style.display = (s.selected === 'general' && s.gameRunning) ? 'block' : 'none';
   if (hH) hH.style.display = (s.selected === 'healer' && s.gameRunning) ? 'block' : 'none';
   const sb = $('summonBtn'); if (sb) sb.style.display = (s.selected === 'general' && s.gameRunning) ? '' : 'none'; /* Hugo #137 */
+  const al = $('attackLabel'); if (al) al.textContent = s.selected === 'ember' ? 'FEUERSTRAHL' : s.selected === 'gunner' ? 'SCHUSS' : s.selected === 'general' ? 'SCHLEUDERN \u00b7 ' + (G_WEAPON_LABEL[s.gFlingWeapon] || 'PISTOLE') : 'ANGRIFF'; /* immer passend zur aktuellen Klasse */
   if (gH && s.selected === 'general') {
    const alive = (s.gSlimes || []).filter(g => g.alive).length;
    const used = (s.gSlimes || []).reduce((n, g) => n + (G_TIER_SLOTS[g.tier || 1] || 0), 0);
@@ -902,7 +903,7 @@ export function attachUI({ startGame }) {
  $('pkEnter').onclick = () => { try { showScreen('parkourScreen'); startParkour() } catch (e) { } }; /* SLIME-PARKOUR (Hugo #60) */
  $('sgEnter').onclick = () => { try { showScreen('snakeGameScreen'); startSnakeGame() } catch (e) { } }; /* SNAKE-SPIEL (Hugo #61) */
  $('pauseBtn').onclick = () => setPause(true);
- const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=152").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
+ const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=153").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
  $('resume').onclick = () => setPause(false);
  $('restart').onclick = onRestartClicked; /* online+tot: nur Vote, nie alleiniger Neustart */
  $('toLobby').onclick = backToLobby;

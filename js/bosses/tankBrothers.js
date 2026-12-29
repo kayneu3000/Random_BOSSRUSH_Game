@@ -1,8 +1,8 @@
-import { state } from "../state.js?v=152";
-import { TANK_BROTHER_HP, TANK_VULN_TIME, TANK_DMG } from "../config.js?v=152";
-import { damagePlayer, particle } from "../entities.js?v=152";
-import { showGameMessage } from "../ui.js?v=152";
-import { sfx } from "../audio.js?v=152";
+import { state } from "../state.js?v=153";
+import { TANK_BROTHER_HP, TANK_VULN_TIME, TANK_DMG } from "../config.js?v=153";
+import { damagePlayer, particle } from "../entities.js?v=153";
+import { showGameMessage } from "../ui.js?v=153";
+import { sfx } from "../audio.js?v=153";
 
 /* TANK BROTHERS — finaler Level-2-Boss im Thronsaal.
    Zwei vollgepanzerte, grosse, langsame Waerchter vor dem leeren Thron.
@@ -130,19 +130,35 @@ export function updateTankBrothers(dt) {
   }
  }
  for (const b of bros) updateTankBrother(b, dt);
+ /* Separation: nie ineinander stehen — bei Ueberlappung auseinander schieben */
+ if (bros.length === 2) {
+  const A = bros[0], B = bros[1], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy), min = A.r + B.r + 10;
+  if (d < min && d > 0.01) { const push = (min - d) / 2, ux = dx / d, uy = dy / d; A.x -= ux * push; A.y -= uy * push; B.x += ux * push; B.y += uy * push }
+ }
  /* FX (Risse, Schockwellen, Dellen, Krater, Fenster, Spalte) */
  for (const f of s.tankFX) {
   f.t += dt;
   if (f.kind === 'shock' || f.kind === 'cone') {
    f.r = 10 + (f.maxR - 10) * Math.min(1, f.t / f.dur);
-   if (!f.hitDone && f.t > f.dur * .35) {
-    f.hitDone = true;
+   /* Schaden NUR wenn die expandierende Welle den Spieler kreuzt (pro Frame pruefen) */
+   if (!f.hitDone && f.t < f.dur) {
     const p = s.player, d = Math.hypot(p.x - f.x, p.y - f.y);
-    if (f.kind === 'shock' && d < f.r + p.r) damagePlayer(f.dmg);
-    if (f.kind === 'cone') { let da = Math.atan2(p.y - f.y, p.x - f.x) - f.ang; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; if (d < f.r + p.r && Math.abs(da) < f.spread / 2) damagePlayer(f.dmg) }
+    if (d < f.r + p.r) {
+     f.hitDone = true;
+     if (f.kind === 'shock') damagePlayer(f.dmg);
+     else { let da = Math.atan2(p.y - f.y, p.x - f.x) - f.ang; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; if (Math.abs(da) < f.spread / 2) damagePlayer(f.dmg); else f.hitDone = false }
+    }
    }
   }
-  if ((f.kind === 'dent' || f.kind === 'crater' || f.kind === 'chasm') && !f.hitDone && f.t > .12) {
+  if (f.kind === 'chasm' && !f.hitDone && f.t > .12) {
+   f.hitDone = true;
+   const p = s.player, a = (f.ang || 0) - Math.PI / 2, dx = Math.cos(a), dy = Math.sin(a);
+   const perp = Math.abs((p.x - f.x) * dy - (p.y - f.y) * dx); /* Abstand zur Spalt-Linie */
+   const along = (p.x - f.x) * dx + (p.y - f.y) * dy;
+   const len = (f.toEdge ? Math.max(s.arena.w, s.arena.h) * 1.35 : f.r * 3.8);
+   if (Math.abs(along) < len / 2 && perp < f.r * .45 + p.r) damagePlayer(f.dmg) /* nur IN der Spalte, nicht im Umkreis */
+  }
+  if ((f.kind === 'dent' || f.kind === 'crater') && !f.hitDone && f.t > .12) {
    f.hitDone = true;
    const p = s.player;
    if (Math.hypot(p.x - f.x, p.y - f.y) < f.r + p.r) damagePlayer(f.dmg)
@@ -163,7 +179,7 @@ export function updateTankBrothers(dt) {
    dent(b.axeStuck.x, b.axeStuck.y, 80, TANK_DMG.dent);
    spawnStones(b.axeStuck.x, b.axeStuck.y, 6, TANK_DMG.stone, 300);
    for (const p of s.enemyProjectiles) if (p.type === 'tankAxe' && p.stuck) p.life = 0;
-   b.axeStuck = null; b.stuckWeapon = false
+   b.axeStuck = null; b.stuckWeapon = false; b.weaponOut = false; /* Waffe wieder in der Hand */
   })
  }
 }

@@ -1,8 +1,8 @@
-import { state } from "../state.js?v=152";
-import { MAP, SHADOW_HP, SHADOW_DIFF } from "../config.js?v=152";
-import { damageBoss, damageTower, damagePlayer, duelTargetOf, particle } from "../entities.js?v=152";
-import { showGameMessage, showTutorialPause } from "../ui.js?v=152";
-import { createTowers } from "./dragon.js?v=152";
+import { state } from "../state.js?v=153";
+import { MAP, SHADOW_HP, SHADOW_DIFF } from "../config.js?v=153";
+import { damageBoss, damageTower, damagePlayer, duelTargetOf, particle } from "../entities.js?v=153";
+import { showGameMessage, showTutorialPause } from "../ui.js?v=153";
+import { createTowers } from "./dragon.js?v=153";
 
 export function createShadow(x,y){
  /* Hugo #130: Schwierigkeit (LEICHTER/NORMAL/SCHWERER) — HP + Schaden + Turm-HP skalieren */

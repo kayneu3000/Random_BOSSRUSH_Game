@@ -1,12 +1,12 @@
-import { state } from "./state.js?v=152";
-import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=152";
-import { damageBoss, damageTower, particle } from "./entities.js?v=152";
-import { damageSmallSnake } from "./bosses/snake.js?v=152";
-import { damageMiniPlant } from "./bosses/plant.js?v=152";
-import { sfx } from "./audio.js?v=152";
-import { sendFx } from "./net.js?v=152"; /* Hugo #119: Beschwoerung/Heilung/Transform an den Mitspieler melden */
-import { showGameMessage } from "./ui.js?v=152";
-import { $ } from "./utils.js?v=152";
+import { state } from "./state.js?v=153";
+import { G_MAX_SLOTS, G_SUMMON_CD, G_MINION_HP, G_SHIELD_HP, G_MINION_WEAPONS, G_FLING, G_TIER_SLOTS, G_TIER_R, G_TIER_HP, G_SLIME_DMG } from "./config.js?v=153";
+import { damageBoss, damageTower, particle } from "./entities.js?v=153";
+import { damageSmallSnake } from "./bosses/snake.js?v=153";
+import { damageMiniPlant } from "./bosses/plant.js?v=153";
+import { sfx } from "./audio.js?v=153";
+import { sendFx } from "./net.js?v=153"; /* Hugo #119: Beschwoerung/Heilung/Transform an den Mitspieler melden */
+import { showGameMessage } from "./ui.js?v=153";
+import { $ } from "./utils.js?v=153";
 
 /* GENERAL-KLASSE (Hugo #107, erweitert #109):
    - G = Schleim beschwoeren (10s Cooldown), max 8 SLOTS — Stufen: Minion 1,

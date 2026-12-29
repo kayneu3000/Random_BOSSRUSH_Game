@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=152";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=152";
-import { ctx, canvas } from "./canvas.js?v=152";
-import { rayMapLength } from "./utils.js?v=152";
-import { headRadiusOf } from "./bosses/snake.js?v=152";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=152";
+import { state } from "./state.js?v=153";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=153";
+import { ctx, canvas } from "./canvas.js?v=153";
+import { rayMapLength } from "./utils.js?v=153";
+import { headRadiusOf } from "./bosses/snake.js?v=153";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=153";
 
 /* HUGO #152: Trail-Farbe je Projektil-Typ (Parallele zu shardColor in projectiles.js) */
 function shardColorFor(p){
