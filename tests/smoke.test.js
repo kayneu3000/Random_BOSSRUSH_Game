@@ -2334,7 +2334,7 @@ test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar,
   const pv = readFileSync(new URL('../js/previews.js', import.meta.url), 'utf8');
   assert.ok(pv.includes("'.tankPreview'") && pv.includes('drawTankBrother'), 'Lobby-Icon zeichnet die echten Kampf-Figuren (Mini-Canvas)');
   const tb = readFileSync(new URL('../js/bosses/tankBrothers.js', import.meta.url), 'utf8');
-  assert.ok(/function executeAttack\(b\) \{\s*const s = state;/.test(tb), 'executeAttack: s definiert (kein ReferenceError mehr)');
+  assert.ok(/function executeAttack\(b\) \{[\s\S]{0,400}?const s = state;/.test(tb), 'executeAttack: s definiert (kein ReferenceError mehr)');
   assert.ok(tb.includes("comboWalk"), 'Kombi: Tanks laufen erst zu festen Positionen');
   assert.ok(tb.includes('r: 62'), 'Brothers groesser (r=62)');
   assert.ok(tb.includes("kind: 'warn'"), 'Schockwelle mit VORWARN-Ring (Telegraph)');
@@ -2345,6 +2345,10 @@ test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar,
   assert.ok(tb.includes('weaponOut'), 'Waffe weg, solange sie unterwegs ist (Axt/Hammer)');
   const cb = readFileSync(new URL('../js/combat.js', import.meta.url), 'utf8');
   assert.ok(cb.includes('b.invulnerable'), 'Sauger saugt unverwundbare Tanks nicht an (Guard in combat.js)');
+  assert.ok(!tb.includes('screenShake'), 'KEIN Kamera-Shake mehr im Tank-Fight (Kamera bleibt ruhig)');
+  assert.ok(tb.includes('ATK_NAMES') && tb.includes('setAtkLabel'), 'Attacken-Name oben im HUD (atkLabel) wird bei jeder Attacke gesetzt');
+  const html2 = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html2.includes('id="atkLabel"'), 'atkLabel-Element im HUD vorhanden');
   const pj = readFileSync(new URL('../js/projectiles.js', import.meta.url), 'utf8');
   assert.ok(pj.includes('(p.bounces||0)<7'), 'Axt prallt 7x ab');
   assert.ok(pj.includes("p.phase==='out'||p.phase==='return'"), 'Fensterwurf: out/return-Phasen werden behandelt (Hammer kommt durchs andere Fenster zurueck)');
