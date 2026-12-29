@@ -2331,6 +2331,7 @@ test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar,
   assert.ok(audio.includes('tankBrothers:'), 'eigenes Musik-Theme fuer die Tank Brothers');
   const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
   assert.ok(main.includes('w: 1400, h: 1900'), 'Thronsaal nach vorne doppelt so lang (1400x1900)');
+  assert.ok(main.includes("s.selectedBoss === 'shadow') { s.arena = { w: 2400, h: 1700 }"), 'Shadow-Map kleiner (2400x1700 statt 4600x3300)');
   const pv = readFileSync(new URL('../js/previews.js', import.meta.url), 'utf8');
   assert.ok(pv.includes("'.tankPreview'") && pv.includes('drawTankBrother'), 'Lobby-Icon zeichnet die echten Kampf-Figuren (Mini-Canvas)');
   const tb = readFileSync(new URL('../js/bosses/tankBrothers.js', import.meta.url), 'utf8');

@@ -1,39 +1,39 @@
 /* Hugo #139: Auswahl per Maus/Touch komplett unterbinden (Fallback fürs CSS) */
 document.onselectstart=()=>false;
-import { state, healerUpgraded } from "./state.js?v=153";
-import { MAP, classes, HEALER_UPGRADE_HP } from "./config.js?v=153";
-import { $ } from "./utils.js?v=153";
-import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=153";
-import { attachInput, getInput } from "./input.js?v=153";
-import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=153";
-import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=153";
-import { netTick } from "./net.js?v=153"; /* ONLINE CO-OP (Hugo #75) */
-import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=153"; /* KATASTROPHEN (Hugo #81) */
-import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=153"; /* SECRETS-PAKET 2 (Hugo #84) */
-import { updateNexus } from "./bosses/nexus.js?v=153"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
-import { createSlime, updateSlime } from "./bosses/slime.js?v=153";
-import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=153";
-import { createGunball, updateGunball } from "./bosses/gunball.js?v=153";
-import { createShadow, updateShadow } from "./bosses/shadow.js?v=153";
-import { createSnake, updateSnake } from "./bosses/snake.js?v=153";
-import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=153";
-import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=153";
-import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=153";
-import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=153";
-import { createTankBrothers, updateTankBrothers } from "./bosses/tankBrothers.js?v=153";
-import { updateGSlimes, G_WEAPON_LABEL, setGWeapon } from "./general.js?v=153";
-import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=153";
-import { resizeCanvas, canvas } from "./canvas.js?v=153";
-import { draw } from "./render.js?v=153";
-import { initBossPreviews } from "./previews.js?v=153";
-import { initAudio } from "./audio.js?v=153";
-import { replayStart, replayWin, replayDiscard } from "./replay.js?v=153";
-import { stopParkour } from "./parkour.js?v=153";
-import { stopSnakeGame } from "./snakegame.js?v=153";
-import { updateMorph, morphAbility } from "./morph.js?v=153";
-import { showTutorialPause } from "./ui.js?v=153";
-import { attachConsole, spawnNextBossRush } from "./console.js?v=153";
-import { showErrBox } from "./ui.js?v=153";
+import { state, healerUpgraded } from "./state.js?v=154";
+import { MAP, classes, HEALER_UPGRADE_HP } from "./config.js?v=154";
+import { $ } from "./utils.js?v=154";
+import { loadUnlocks, applyUnlocksToUI, attachUI, showGameMessage, endGame, updateHUD } from "./ui.js?v=154";
+import { attachInput, getInput } from "./input.js?v=154";
+import { attack, updateEmber, updatePulls, updateCraters } from "./combat.js?v=154";
+import { createHealerSlimes, updateCompanions, damagePlayer, damageBoss, updateVisualEffects } from "./entities.js?v=154";
+import { netTick } from "./net.js?v=154"; /* ONLINE CO-OP (Hugo #75) */
+import { updateCatastrophes, updateBombs } from "./catastrophe.js?v=154"; /* KATASTROPHEN (Hugo #81) */
+import { updateSecretMap, resolvePlayerWalls } from "./maps.js?v=154"; /* SECRETS-PAKET 2 (Hugo #84) */
+import { updateNexus } from "./bosses/nexus.js?v=154"; /* NEXUS, neuer SECRET-BOSS (Hugo #84) */
+import { createSlime, updateSlime } from "./bosses/slime.js?v=154";
+import { createDragon, createTowers, updateDragon, updateTowerBeams } from "./bosses/dragon.js?v=154";
+import { createGunball, updateGunball } from "./bosses/gunball.js?v=154";
+import { createShadow, updateShadow } from "./bosses/shadow.js?v=154";
+import { createSnake, updateSnake } from "./bosses/snake.js?v=154";
+import { createSnakeSkin, updateSnakeSkin } from "./bosses/snakeSkin.js?v=154";
+import { createPlant, updatePlant, updateMiniPlants, updateAcidPools, updateShockwaves, updateVineSweeps } from "./bosses/plant.js?v=154";
+import { createEarthDragon, createEarthTowers, updateEarthDragon, updateEarthFX } from "./bosses/earthDragon.js?v=154";
+import { createSlimeGeneral, updateSlimeGeneral, updateSgFusion } from "./bosses/slimeGeneral.js?v=154";
+import { createTankBrothers, updateTankBrothers } from "./bosses/tankBrothers.js?v=154";
+import { updateGSlimes, G_WEAPON_LABEL, setGWeapon } from "./general.js?v=154";
+import { updatePlayerProjectiles, updateEnemyProjectiles, updateFireTrails } from "./projectiles.js?v=154";
+import { resizeCanvas, canvas } from "./canvas.js?v=154";
+import { draw } from "./render.js?v=154";
+import { initBossPreviews } from "./previews.js?v=154";
+import { initAudio } from "./audio.js?v=154";
+import { replayStart, replayWin, replayDiscard } from "./replay.js?v=154";
+import { stopParkour } from "./parkour.js?v=154";
+import { stopSnakeGame } from "./snakegame.js?v=154";
+import { updateMorph, morphAbility } from "./morph.js?v=154";
+import { showTutorialPause } from "./ui.js?v=154";
+import { attachConsole, spawnNextBossRush } from "./console.js?v=154";
+import { showErrBox } from "./ui.js?v=154";
 
 window.addEventListener('resize', resizeCanvas);
 window.addEventListener('orientationchange', () => { setTimeout(resizeCanvas, 120) });
@@ -93,6 +93,8 @@ function startGame() {
     Säulen/Fenster/Teppich bleiben im Blick; Angriffe reichen trotzdem über die GANZE Map */
  if (s.selectedBoss === 'tankBrothers') { s.arena = { w: 1400, h: 1900 }; /* nach vorne doppelt so lang */
   s.player.x = s.arena.w/2; s.player.y = s.arena.h - 140; /* Spawn auf dem roten Teppich ganz hinten */ }
+ else if (s.selectedBoss === 'shadow') { s.arena = { w: 2400, h: 1700 }; /* KLEINERE Shadow-Map */
+  s.player.x = s.arena.w/2; s.player.y = Math.min(s.arena.h - 100, s.arena.h/2 + 350) }
  /* ONLINE CO-OP (Hugo #75): HARD MODE — nur wenn ONLINE und Hard gewaehlt wurde. */
  s.hardMode = !!(s.online && s.online.active && s.online.hard);
  s.emberBeamTimer = 0; s.emberCooldown = 0; s.emberTick = 0; s.emberBeamAngle = s.player.angle;
@@ -121,7 +123,7 @@ function startGame() {
   $('bossName').textContent = 'FEUERDRACHE'; $('huntTitle').textContent = 'DRAGON FIGHT';
   showGameMessage('DIE INFERNO-TÜRME ERWACHEN', 2.2)
  } else if (s.selectedBoss === 'shadow') {
-  createShadow(MAP.w/2, MAP.h/2-200);
+  createShadow(s.arena.w/2, s.arena.h/2-200); /* arena-basiert (Shadow-Map kleiner) */
   $('bossName').textContent = 'DER UNBEKANNTE DES SCHATTENS'; $('huntTitle').textContent = 'TUTORIAL';
   showGameMessage('DER UNBEKANNTE DES SCHATTENS', 2.4)
  } else if (s.selectedBoss === 'gunball') {
