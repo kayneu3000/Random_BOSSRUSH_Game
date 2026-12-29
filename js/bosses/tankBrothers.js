@@ -51,7 +51,7 @@ function shockwave(x, y, maxR, dmg) { state.tankFX.push({ kind: 'shock', x, y, r
 function coneWave(x, y, ang, dmg) { state.tankFX.push({ kind: 'cone', x, y, ang, spread: Math.PI / 2.4, r: 10, maxR: Math.hypot(state.arena.w, state.arena.h), dmg, t: 0, dur: 1.0 }) }
 function crackLine(x, y, ang, len, dmg) { state.tankFX.push({ kind: 'crack', x, y, ang, len, dmg, t: 0, dur: .6 }) }
 function dent(x, y, r, dmg) { state.tankFX.push({ kind: 'dent', x, y, r, dmg, t: 0, dur: .5, hitDone: false }) }
-function crater(x, y, r, dmg) { state.tankFX.push({ kind: 'crater', x, y, r, dmg, t: 0, dur: .6, hitDone: false }); state.screenShake = Math.max(state.screenShake, 12); sfx('explosion') }
+function crater(x, y, r, dmg) { state.tankFX.push({ kind: 'crater', x, y, r, dmg, t: 0, dur: .6, hitDone: false }); sfx('explosion') } /* KEIN screenShake — Kamera bleibt ruhig */
 function shatterWindow(side) { state.tankFX.push({ kind: 'window', side, t: 0, dur: 1.2 }); for (let i = 0; i < 24; i++) { /* HUGO #152: MEHR Glas-Scherben (10 -> 24) */ const A = state.arena; const wy = A.h * .35 + Math.random() * A.h * .3; const wx = side === 'left' ? 42 : A.w - 42; const a = side === 'left' ? Math.PI + (Math.random() - .5) * 1.6 : (Math.random() - .5) * 1.6; state.enemyProjectiles.push({ x: wx, y: wy, vx: Math.cos(a) * (420 + Math.random() * 320), vy: Math.sin(a) * (420 + Math.random() * 320) - 80, r: 5 + Math.random() * 4, life: 2.4, damage: TANK_DMG.shard, type: 'shard', age: 0 }) } sfx('glass') }
 
 function startAttack(b, atk) {
@@ -59,7 +59,10 @@ function startAttack(b, atk) {
  b.atkDur = { slash: .7, spinThrow: 2.4, ram: .8, cone: .7, swing: .5, slam: .7, slamLaunch: 1.6, triple: 1.4, spinCatch: 2.0, wallThrow: 1.6, windowThrow: 2.2 }[atk] || .7
 }
 
+const ATK_NAMES = { slash:'AXT-HIEB', ram:'RAMM + SCHOCKWELLE', cone:'KEGEL-SCHOCKWELLE (2s Vorwarnung)', swing:'NAHKAMPF', spinThrow:'AXT-WURF (prallt 7x ab)', spinCatch:'AXT-WURF + FANGEN', slam:'BODEN-SLAM', slamLaunch:'SLAM + RÜCKSTOSS', triple:'3x SCHOCKWELLE (LANGSAM)', wallThrow:'HAMMER-WURF (WAND)', windowThrow:'HAMMER-WURF (FENSTER)' };
+function setAtkLabel(t){ const el = document.getElementById('atkLabel'); if (el) { el.textContent = t; el.style.opacity = t ? 1 : 0 } }
 function executeAttack(b) {
+ setAtkLabel(ATK_NAMES[b.atk] || b.atk);
  const s = state;
  const p = state.player, pa = Math.atan2(p.y - b.y, p.x - b.x);
  b.angle = pa;
@@ -102,7 +105,7 @@ export function updateTankBrothers(dt) {
    c.active = true; c.t = 0;
    const A0 = s.arena;
    const pp = s.player; for (const b of bros) { b.mode = 'comboWalk'; b.atkT = 0; b.comboTarget = { x: Math.max(120, Math.min(A0.w-120, pp.x + (b.x < pp.x ? -320 : 320))), y: Math.max(120, Math.min(A0.h-120, pp.y)) } } /* um den SPIELER herum aufstellen */
-   showGameMessage('DIE TANK BROTHERS STELLEN SICH AUF...', 2.2)
+   showGameMessage('DIE TANK BROTHERS STELLEN SICH AUF...', 2.2); setAtkLabel('KOMBI-ATTACKE!')
   }
   if (c.active) {
    c.t += dt;
@@ -119,10 +122,10 @@ export function updateTankBrothers(dt) {
     s.tankFX.push({ kind: 'crack', x: midX, y: midY, ang: 0, len: A.w, dmg: TANK_DMG.chasmStone, t: 0, dur: 1.8, big: true });
     s.tankFX.push({ kind: 'crack', x: midX, y: midY, ang: Math.PI / 2, len: A.h, dmg: TANK_DMG.chasmStone, t: 0, dur: 1.8, big: true });
     spawnStones(midX, midY, 40, TANK_DMG.chasmStone, 620);
-    s.screenShake = 22; sfx('explosion');
+    sfx('explosion'); /* KEIN screenShake — Kamera bleibt ruhig */
     for (const b of bros) { b.mode = 'stuck'; b.vulnT = TANK_VULN_TIME; b.invulnerable = false; b.stuckWeapon = true; b.atkT = 0; b.atkDur = TANK_VULN_TIME }
     c.active = false; c.struck = false; c.cd = 34 + Math.random() * 14;
-    showGameMessage('WAFFEN STECKEN! 7 SEKUNDEN ANGRIFFSMÖGLICH!', 2.6)
+    showGameMessage('WAFFEN STECKEN! 7 SEKUNDEN ANGRIFFSMÖGLICH!', 2.6); setAtkLabel('SPALTE! 7s ANGRIFF!')
    }
   }
  }
@@ -222,7 +225,7 @@ function updateTankBrother(b, dt) {
    if (d < b.r + p.r + 55 && Math.abs(da) < 1.0) damagePlayer(TANK_DMG.swing)
   }
   if (b.atkT >= b.atkDur) {
-   if (b.mode === 'attack' || b.mode === 'spin' || b.mode === 'launch' || b.mode === 'triple' || b.mode === 'waitThrow') { b.mode = 'guard'; b.cool = 4.5 + Math.random() * 3; b.secondSlam = false; b.catchAtEnd = false; b.walking = false }
+   if (b.mode === 'attack' || b.mode === 'spin' || b.mode === 'launch' || b.mode === 'triple' || b.mode === 'waitThrow') { b.mode = 'guard'; b.cool = 4.5 + Math.random() * 3; b.secondSlam = false; b.catchAtEnd = false; b.walking = false; setAtkLabel('') }
   }
   return
  }
