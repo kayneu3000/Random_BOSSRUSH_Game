@@ -1,8 +1,8 @@
-import { state } from "../state.js?v=153";
-import { DRAGON_HP, MAP, TOWER_HP } from "../config.js?v=153";
-import { damageBoss, damagePlayer, duelTargetOf, particle } from "../entities.js?v=153";
-import { showGameMessage } from "../ui.js?v=153";
-import { pointSegmentDistance, rayMapLength } from "../utils.js?v=153";
+import { state } from "../state.js?v=154";
+import { DRAGON_HP, MAP, TOWER_HP } from "../config.js?v=154";
+import { damageBoss, damagePlayer, duelTargetOf, particle } from "../entities.js?v=154";
+import { showGameMessage } from "../ui.js?v=154";
+import { pointSegmentDistance, rayMapLength } from "../utils.js?v=154";
 
 export function createDragon(x,y){
  state.bosses.push({id:++state.spawnId,type:'dragon',x,y,r:78,hp:DRAGON_HP,maxHp:DRAGON_HP,vx:0,vy:0,angle:0,alive:true,flash:0,wobble:0,mode:'guarded',exhaustedTimer:0,dashTimer:0,dashDirX:0,dashDirY:0,dashAttackTime:0,fireCooldown:1.5,attackCooldown:0,infernoCooldown:5,beamCharge:0,beamTimer:0,beamAngle:0,beamHitCooldown:0})
@@ -13,7 +13,8 @@ export function createTowers(){
     Erschoepfungs-Zyklus (und online bei jedem Snapshot-Boot) 4 NEUE Tuerme
     dazupush't: 10 Zyklen = 40 Tuerme ineinander. */
  state.infernoTowers = [];
- const positions=[[110,110],[MAP.w-110,110],[110,MAP.h-110],[MAP.w-110,MAP.h-110]];
+ const W=state.arena?state.arena.w:MAP.w, H=state.arena?state.arena.h:MAP.h; /* arena-basiert: Shadow-Map kleiner, Tuerme in den Ecken der jeweiligen Map */
+ const positions=[[110,110],[W-110,110],[110,H-110],[W-110,H-110]];
  positions.forEach((p,i)=>state.infernoTowers.push({id:i,kind:'inferno',x:p[0],y:p[1],r:35,hp:TOWER_HP,maxHp:TOWER_HP,destroyed:false,eyeOn:true,beamTimer:0,hitCooldown:0,wobble:Math.random()*6}))
 }
 
