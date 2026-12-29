@@ -51,7 +51,7 @@ function shockwave(x, y, maxR, dmg) { state.tankFX.push({ kind: 'shock', x, y, r
 function coneWave(x, y, ang, dmg) { state.tankFX.push({ kind: 'cone', x, y, ang, spread: Math.PI / 2.4, r: 10, maxR: Math.hypot(state.arena.w, state.arena.h), dmg, t: 0, dur: 1.0 }) }
 function crackLine(x, y, ang, len, dmg) { state.tankFX.push({ kind: 'crack', x, y, ang, len, dmg, t: 0, dur: .6 }) }
 function dent(x, y, r, dmg) { state.tankFX.push({ kind: 'dent', x, y, r, dmg, t: 0, dur: .5, hitDone: false }) }
-function crater(x, y, r, dmg) { state.tankFX.push({ kind: 'crater', x, y, r, dmg, t: 0, dur: .6, hitDone: false }); sfx('explosion') } /* KEIN screenShake — Kamera bleibt ruhig */
+function crater(x, y, r, dmg) { state.tankFX.push({ kind: 'crater', x, y, r, dmg, t: 0, dur: .6, hitDone: false }); sfx('explosion') } /* KEIN Kamera-Shake — bleibt ruhig */
 function shatterWindow(side) { state.tankFX.push({ kind: 'window', side, t: 0, dur: 1.2 }); for (let i = 0; i < 24; i++) { /* HUGO #152: MEHR Glas-Scherben (10 -> 24) */ const A = state.arena; const wy = A.h * .35 + Math.random() * A.h * .3; const wx = side === 'left' ? 42 : A.w - 42; const a = side === 'left' ? Math.PI + (Math.random() - .5) * 1.6 : (Math.random() - .5) * 1.6; state.enemyProjectiles.push({ x: wx, y: wy, vx: Math.cos(a) * (420 + Math.random() * 320), vy: Math.sin(a) * (420 + Math.random() * 320) - 80, r: 5 + Math.random() * 4, life: 2.4, damage: TANK_DMG.shard, type: 'shard', age: 0 }) } sfx('glass') }
 
 function startAttack(b, atk) {
@@ -122,7 +122,7 @@ export function updateTankBrothers(dt) {
     s.tankFX.push({ kind: 'crack', x: midX, y: midY, ang: 0, len: A.w, dmg: TANK_DMG.chasmStone, t: 0, dur: 1.8, big: true });
     s.tankFX.push({ kind: 'crack', x: midX, y: midY, ang: Math.PI / 2, len: A.h, dmg: TANK_DMG.chasmStone, t: 0, dur: 1.8, big: true });
     spawnStones(midX, midY, 40, TANK_DMG.chasmStone, 620);
-    sfx('explosion'); /* KEIN screenShake — Kamera bleibt ruhig */
+    sfx('explosion'); /* KEIN Kamera-Shake */
     for (const b of bros) { b.mode = 'stuck'; b.vulnT = TANK_VULN_TIME; b.invulnerable = false; b.stuckWeapon = true; b.atkT = 0; b.atkDur = TANK_VULN_TIME }
     c.active = false; c.struck = false; c.cd = 34 + Math.random() * 14;
     showGameMessage('WAFFEN STECKEN! 7 SEKUNDEN ANGRIFFSMÖGLICH!', 2.6); setAtkLabel('SPALTE! 7s ANGRIFF!')
