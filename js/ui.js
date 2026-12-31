@@ -1,13 +1,13 @@
-import { $ } from "./utils.js?v=154";
-import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES, G_TIER_SLOTS, versionNickname } from "./config.js?v=154";
-import { setGSummonTier, setGTargetType, trySummonGSlime, G_WEAPON_LABEL } from "./general.js?v=154";
-import { setHTargetType } from "./entities.js?v=154";
-import { toggleMute, sfx } from "./audio.js?v=154";
-import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=154";
-import { replayDiscard, refreshReplayUI, replayClose, replayShare, currentReplayId } from "./replay.js?v=154";
-import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=154";
-import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=154";
-import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites, netConnectGlobal, netPublish } from "./net.js?v=154"; /* ONLINE CO-OP (Hugo #75/#79) */
+import { $ } from "./utils.js?v=155";
+import { ADMIN_UNLOCK_CODE, classes, SECRET_CLASSES, G_TIER_SLOTS, versionNickname } from "./config.js?v=155";
+import { setGSummonTier, setGTargetType, trySummonGSlime, G_WEAPON_LABEL } from "./general.js?v=155";
+import { setHTargetType } from "./entities.js?v=155";
+import { toggleMute, sfx } from "./audio.js?v=155";
+import { state, accountCreate, accountLogin, accountSync, banSet, banClear } from "./state.js?v=155";
+import { replayDiscard, refreshReplayUI, replayClose, replayShare, currentReplayId } from "./replay.js?v=155";
+import { startParkour, stopParkour, parkourActive } from "./parkour.js?v=155";
+import { startSnakeGame, stopSnakeGame } from "./snakegame.js?v=155";
+import { netOp, netChat, startOnline, sendVote, sendClass, stopOnline, requestPlayer, acceptInvite, declineInvite, netListenForInvites, netConnectGlobal, netPublish } from "./net.js?v=155"; /* ONLINE CO-OP (Hugo #75/#79) */
 
 
 const SAVE_KEY = 'bossrushUnlocks';
@@ -291,7 +291,7 @@ export function endGame(win) {
  if (state.online) { state.online.dead = false; state.online.peerDead = false; state.online.votes = [] }
  /* ONLINE CO-OP (Hugo #75): Host informiert den Client ueber das Kampf-Ende */
  if (state.online && state.online.active && state.online.role === 'host' && state.online.roomId) {
-  try { import("./net.js?v=154").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
+  try { import("./net.js?v=155").then(N => N.netPublish(state.online.roomId, { t: 'end', i: state.online.id || 'h', w: win ? 1 : 0 })).catch(() => { }) } catch (e) { }
  }
  /* ONLINE CO-OP (Hugo #75): geschaffte Bosse merken (ONLINE-Button-Freischaltung) */
  if (win && state.selectedBoss) {
@@ -903,7 +903,7 @@ export function attachUI({ startGame }) {
  $('pkEnter').onclick = () => { try { showScreen('parkourScreen'); startParkour() } catch (e) { } }; /* SLIME-PARKOUR (Hugo #60) */
  $('sgEnter').onclick = () => { try { showScreen('snakeGameScreen'); startSnakeGame() } catch (e) { } }; /* SNAKE-SPIEL (Hugo #61) */
  $('pauseBtn').onclick = () => setPause(true);
- const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=154").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
+ const bt = $('buildTest'); if (bt) bt.onclick = () => { import("./maps.js?v=155").then(M => M.buildCmd(['test'])).catch(() => { }) }; /* BAU-MAP (Hugo #84) */
  $('resume').onclick = () => setPause(false);
  $('restart').onclick = onRestartClicked; /* online+tot: nur Vote, nie alleiniger Neustart */
  $('toLobby').onclick = backToLobby;
