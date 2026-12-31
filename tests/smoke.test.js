@@ -2350,6 +2350,12 @@ test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar,
   assert.ok(tb.includes('Separation'), 'Brothers stehen nie ineinander (Separation)');
   assert.ok(tb.includes('Abstand zur Spalt-Linie'), 'Kombi-Spalte schadet nur IN der Spalte, nicht im Umkreis');
   assert.ok(tb.includes('kreuzt'), 'Schockwellen schadet nur wenn die Welle den Spieler kreuzt');
+  const rs4 = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(rs4.includes('von OBEN nach UNTEN schlagen'), 'Waffen-Schwung von oben nach unten');
+  assert.ok(rs4.includes('Hand an der Waffe'), 'Arm + Hand haelt die Waffe');
+  assert.ok(rs4.includes('RICHTIGER SPALT wie beim Erddrachen'), 'Slash-Riss als richtiger Spalt (dunkle Kante + gluehender Kern + Aeste)');
+  const pj3 = readFileSync(new URL('../js/projectiles.js', import.meta.url), 'utf8');
+  assert.ok(pj3.includes('Waffe trifft Spieler: weg + zurueck in die Hand'), 'Geworfene Waffe kehrt bei Spielertreffer in die Hand zurueck');
   const rs3 = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
   assert.ok(rs3.includes('Math.max(0,Math.min(1,f.t/f.dur))'), 'FX-k clamped auf >=0 (kein negativer arc-Radius -> kein Flackern mehr)');
   assert.ok(tb.includes('nie aus der Arena laufen'), 'Tanks bleiben in der Arena (geclampt)');
@@ -5235,7 +5241,7 @@ test('HUGO #152: Schockwellen sind LANGSAMER (Plant 260px/s + 3.6s, Tank dur 1.0
   const render = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
   assert.ok(render.includes('w.life/3.6'), 'Render-Alpha an neue Lebenszeit angepasst');
   const tank = readFileSync(new URL('../js/bosses/tankBrothers.js', import.meta.url), 'utf8');
-  assert.ok(tank.includes('dur: 1.35'), 'Tank-Schockwelle langsamer (.7 -> 1.05 -> 1.35)');
+  assert.ok(tank.includes('dur: 7.2, hitDone: false }) } /* ALLE Schockwellen gleich langsam'), 'ALLE Tank-Schockwellen gleich langsam (7.2s)');
   assert.ok(tank.includes('dur: 1.0 })'), 'Tank-Kegel langsamer (.45 -> .7 -> 1.0)');
 });
 

@@ -1,10 +1,10 @@
-import { state } from "./state.js?v=155";
-import { damageBoss, damagePlayer, damageTower, particle, shatterBurst } from "./entities.js?v=155";
-import { damageGSlime, landGSlime } from "./general.js?v=155";
-import { damageSmallSnake } from "./bosses/snake.js?v=155";
-import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=155";
-import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=155";
-import { sfx } from "./audio.js?v=155";
+import { state } from "./state.js?v=156";
+import { damageBoss, damagePlayer, damageTower, particle, shatterBurst } from "./entities.js?v=156";
+import { damageGSlime, landGSlime } from "./general.js?v=156";
+import { damageSmallSnake } from "./bosses/snake.js?v=156";
+import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=156";
+import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=156";
+import { sfx } from "./audio.js?v=156";
 
 /* HUGO #152: Farbe fuer Scherben-Bursts je Projektil-Typ */
 function shardColor(p){
@@ -151,7 +151,7 @@ export function updateEnemyProjectiles(dt){
    if(p.plant){const pb=state.bosses.find(q=>q.alive&&q.type==='plant');if(pb)plantSurviveHit(pb)} /* ihre Attacke ueberlebt = zaehlt */
    /* HUGO #152: SCHERBEN-BURST beim Treffer — der Angriff ist jetzt klar sichtbar */
    shatterBurst(p.x,p.y,shardColor(p),14);
-   damagePlayer(p.damage);p.life=0
+   damagePlayer(p.damage);p.life=0; if((p.type==='tankAxe'||p.type==='tankHammer')&&p.owner&&p.owner.alive){p.owner.weaponOut=false; p.caught=true} /* Waffe trifft Spieler: weg + zurueck in die Hand */
   }
   /* GENERAL (Hugo #107): eigene Schleime koennen sterben — gegnerische Projektile treffen sie */
   if(p.life>0&&p.damage>0){
