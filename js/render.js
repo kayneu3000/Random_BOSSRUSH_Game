@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=154";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=154";
-import { ctx, canvas } from "./canvas.js?v=154";
-import { rayMapLength } from "./utils.js?v=154";
-import { headRadiusOf } from "./bosses/snake.js?v=154";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=154";
+import { state } from "./state.js?v=155";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=155";
+import { ctx, canvas } from "./canvas.js?v=155";
+import { rayMapLength } from "./utils.js?v=155";
+import { headRadiusOf } from "./bosses/snake.js?v=155";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=155";
 
 /* HUGO #152: Trail-Farbe je Projektil-Typ (Parallele zu shardColor in projectiles.js) */
 function shardColorFor(p){
@@ -1459,11 +1459,11 @@ function drawTankBrother(b){
 function drawTankFX(){
  const s=state;if(!s.tankFX)return;
  for(const f of s.tankFX){
-  const k=Math.min(1,f.t/f.dur);
+  const k=Math.max(0,Math.min(1,f.t/f.dur)); /* nie negativ — sonst ctx.arc mit r<0 -> Exception -> FX-Flackern */
   if(f.kind==='warnCone'){
    ctx.save();ctx.globalAlpha=.22; /* konstant — KEIN Flackern */
    ctx.fillStyle='#ff3a2a';ctx.beginPath();ctx.moveTo(f.x,f.y);
-   ctx.arc(f.x,f.y,f.r+(f.maxR-f.r)*k,f.ang-f.spread/2,f.ang+f.spread/2);ctx.closePath();ctx.fill();
+   ctx.arc(f.x,f.y,Math.max(0,f.r+(f.maxR-f.r)*k),f.ang-f.spread/2,f.ang+f.spread/2);ctx.closePath();ctx.fill();
    ctx.strokeStyle='#ff3a2a';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.lineDashOffset=-s.elapsed*30;ctx.stroke();
    ctx.setLineDash([]);ctx.restore();continue
   }
@@ -1487,10 +1487,11 @@ function drawTankFX(){
    /* HUGO #152: fetter + doppelter Puls-Ring — die Welle ist LANGSAMER und besser sichtbar */
    ctx.save();ctx.globalAlpha=1-k;
    ctx.strokeStyle='#ffb35a';ctx.lineWidth=16*(1-k)+3;ctx.shadowColor='#ff7a1a';ctx.shadowBlur=24;
-   ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,Math.PI*2);ctx.stroke();
-   ctx.strokeStyle='#fff0c8';ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,f.r*.92,0,Math.PI*2);ctx.stroke();
+   const rr=Math.max(0,f.r);
+   ctx.beginPath();ctx.arc(f.x,f.y,rr,0,Math.PI*2);ctx.stroke();
+   ctx.strokeStyle='#fff0c8';ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,rr*.92,0,Math.PI*2);ctx.stroke();
    ctx.globalAlpha*=.55; /* konstant — KEIN Flackern */
-   ctx.strokeStyle='#ffd9a0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,f.r+12,0,Math.PI*2);ctx.stroke();ctx.restore()
+   ctx.strokeStyle='#ffd9a0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,rr+12,0,Math.PI*2);ctx.stroke();ctx.restore()
   }else if(f.kind==='cone'){
    ctx.save();ctx.globalAlpha=(1-k)*.95;
    const g=ctx.createRadialGradient(f.x,f.y,10,f.x,f.y,f.r);

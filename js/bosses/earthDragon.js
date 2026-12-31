@@ -21,14 +21,14 @@
                           + 5s eingefroren (kein Angriff, kein Dash!)
      8. RIESENWURZEL    — eine riesige FETTE Wurzel (KEIN Kopf!) waechst aus
                           dem Boden und schlaegt nach dir (schleudert weg) */
-import { state } from "../state.js?v=154";
-import { MAP, EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } from "../config.js?v=154";
-import { damagePlayer, damageBoss, damageTower, duelTargetOf, particle } from "../entities.js?v=154";
-import { damageSmallSnake } from "./snake.js?v=154";
-import { damageMiniPlant } from "./plant.js?v=154";
-import { showGameMessage } from "../ui.js?v=154";
-import { sfx } from "../audio.js?v=154";
-import { pointSegmentDistance } from "../utils.js?v=154";
+import { state } from "../state.js?v=155";
+import { MAP, EARTH_DRAGON_HP, EARTH_TOWER_HP, EARTH_ROOT_SPEED, EARTH_FREEZE_T } from "../config.js?v=155";
+import { damagePlayer, damageBoss, damageTower, duelTargetOf, particle } from "../entities.js?v=155";
+import { damageSmallSnake } from "./snake.js?v=155";
+import { damageMiniPlant } from "./plant.js?v=155";
+import { showGameMessage } from "../ui.js?v=155";
+import { sfx } from "../audio.js?v=155";
+import { pointSegmentDistance } from "../utils.js?v=155";
 
 export function createEarthDragon(x, y) {
  state.bosses.push({

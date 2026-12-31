@@ -2350,6 +2350,9 @@ test('TANK BROTHERS (finaler Lv2-Boss): Thronsaal, 2 Panzer 800 HP unverwundbar,
   assert.ok(tb.includes('Separation'), 'Brothers stehen nie ineinander (Separation)');
   assert.ok(tb.includes('Abstand zur Spalt-Linie'), 'Kombi-Spalte schadet nur IN der Spalte, nicht im Umkreis');
   assert.ok(tb.includes('kreuzt'), 'Schockwellen schadet nur wenn die Welle den Spieler kreuzt');
+  const rs3 = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
+  assert.ok(rs3.includes('Math.max(0,Math.min(1,f.t/f.dur))'), 'FX-k clamped auf >=0 (kein negativer arc-Radius -> kein Flackern mehr)');
+  assert.ok(tb.includes('nie aus der Arena laufen'), 'Tanks bleiben in der Arena (geclampt)');
   const pj2 = readFileSync(new URL('../js/projectiles.js', import.meta.url), 'utf8');
   assert.ok(pj2.includes('weaponOut=false'), 'Waffe kommt zurueck, sobald sie steckt/festgefangen ist');
   const rs2 = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');

@@ -1,8 +1,8 @@
-import { state } from "../state.js?v=154";
-import { TANK_BROTHER_HP, TANK_VULN_TIME, TANK_DMG } from "../config.js?v=154";
-import { damagePlayer, particle } from "../entities.js?v=154";
-import { showGameMessage } from "../ui.js?v=154";
-import { sfx } from "../audio.js?v=154";
+import { state } from "../state.js?v=155";
+import { TANK_BROTHER_HP, TANK_VULN_TIME, TANK_DMG } from "../config.js?v=155";
+import { damagePlayer, particle } from "../entities.js?v=155";
+import { showGameMessage } from "../ui.js?v=155";
+import { sfx } from "../audio.js?v=155";
 
 /* TANK BROTHERS — finaler Level-2-Boss im Thronsaal.
    Zwei vollgepanzerte, grosse, langsame Waerchter vor dem leeren Thron.
@@ -22,7 +22,7 @@ const HAMMER_ATKS = ['slam', 'slamLaunch', 'triple', 'spinCatch', 'wallThrow', '
 
 export function createTankBrothers(cx, cy) {
  state.tankFX = [];
- state.tankCombo = { cd: 16 };
+ state.tankCombo = { cd: 30 };
  for (const [kind, dx] of [['tankAxe', -170], ['tankHammer', 170]]) {
   state.bosses.push({
    id: ++state.spawnId, type: kind, kind, x: cx + dx, y: cy, r: 62,
@@ -139,7 +139,7 @@ export function updateTankBrothers(dt) {
  for (const f of s.tankFX) {
   f.t += dt;
   if (f.kind === 'shock' || f.kind === 'cone') {
-   f.r = 10 + (f.maxR - 10) * Math.min(1, f.t / f.dur);
+   f.r = Math.max(0, 10 + (f.maxR - 10) * Math.max(0, Math.min(1, f.t / f.dur)));
    /* Schaden NUR wenn die expandierende Welle den Spieler kreuzt (pro Frame pruefen) */
    if (!f.hitDone && f.t < f.dur) {
     const p = s.player, d = Math.hypot(p.x - f.x, p.y - f.y);
@@ -194,6 +194,7 @@ function updateTankBrother(b, dt) {
  if ((b.mode === 'guard' || b.mode === 'idle') && p.hp > 0) {
   const d = Math.hypot(p.x - b.x, p.y - b.y);
   if (d > b.r + p.r + 60) { const a = Math.atan2(p.y - b.y, p.x - b.x); const sp = 55; b.x += Math.cos(a) * sp * dt; b.y += Math.sin(a) * sp * dt; b.angle = a; b.walking = true } else b.walking = false
+  b.x = Math.max(b.r, Math.min(s.arena.w - b.r, b.x)); b.y = Math.max(b.r, Math.min(s.arena.h - b.r, b.y)); /* nie aus der Arena laufen */
  }
  if (b.mode === 'windup') {
   b.windup -= dt;

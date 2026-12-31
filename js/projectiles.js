@@ -1,10 +1,10 @@
-import { state } from "./state.js?v=154";
-import { damageBoss, damagePlayer, damageTower, particle, shatterBurst } from "./entities.js?v=154";
-import { damageGSlime, landGSlime } from "./general.js?v=154";
-import { damageSmallSnake } from "./bosses/snake.js?v=154";
-import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=154";
-import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=154";
-import { sfx } from "./audio.js?v=154";
+import { state } from "./state.js?v=155";
+import { damageBoss, damagePlayer, damageTower, particle, shatterBurst } from "./entities.js?v=155";
+import { damageGSlime, landGSlime } from "./general.js?v=155";
+import { damageSmallSnake } from "./bosses/snake.js?v=155";
+import { createMiniPlant, damageMiniPlant, plantSurviveHit } from "./bosses/plant.js?v=155";
+import { ACID_POOL_LIFE, G_FLING } from "./config.js?v=155";
+import { sfx } from "./audio.js?v=155";
 
 /* HUGO #152: Farbe fuer Scherben-Bursts je Projektil-Typ */
 function shardColor(p){
