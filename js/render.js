@@ -1,9 +1,9 @@
-import { state } from "./state.js?v=155";
-import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=155";
-import { ctx, canvas } from "./canvas.js?v=155";
-import { rayMapLength } from "./utils.js?v=155";
-import { headRadiusOf } from "./bosses/snake.js?v=155";
-import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=155";
+import { state } from "./state.js?v=156";
+import { classes, MAP, ACID_POOL_LIFE, MINI_PLANT_RANGE } from "./config.js?v=156";
+import { ctx, canvas } from "./canvas.js?v=156";
+import { rayMapLength } from "./utils.js?v=156";
+import { headRadiusOf } from "./bosses/snake.js?v=156";
+import { stompSegsOf, crackPathOf } from "./bosses/earthDragon.js?v=156";
 
 /* HUGO #152: Trail-Farbe je Projektil-Typ (Parallele zu shardColor in projectiles.js) */
 function shardColorFor(p){
@@ -1380,7 +1380,8 @@ function drawTankBrother(b){
  const sw=walking?Math.sin(b.wobble*4):0; /* Bein-Schwingphase */
  const lift1=walking?Math.max(0,Math.cos(b.wobble*4))*r*.09:0;
  const lift2=walking?Math.max(0,-Math.cos(b.wobble*4))*r*.09:0;
- const wind=(b.mode==='windup'||b.mode==='comboWindup')?Math.sin(Math.max(0,Math.min(1,1-(b.windup||0)/1.9))*Math.PI)*.7:0;
+ const windP=Math.max(0,Math.min(1,1-(b.windup||0)/1.9)); /* 0=oben 1=unten */
+ const wind=(b.mode==='windup'||b.mode==='comboWindup')?(1-windP)*1.1:0; /* von OBEN nach UNTEN schlagen */
  ctx.save();ctx.translate(b.x,b.y-lift+bob);
  if(side)ctx.scale(view==='sideL'?-0.55:0.55,1); /* Profil-Ansicht: schmaler, nicht gestaucht-rund */
  /* Spin-Nachzieheffekt (Afterimage) */
@@ -1426,6 +1427,11 @@ function drawTankBrother(b){
  /* WAFFE — Windup laedt sie golden auf; weaponOut = Waffe ist unterwegs (nicht in der Hand) */
  if(!b.weaponOut){
  ctx.save();ctx.translate(r*.5,-r*.05);
+ /* ARM + HAND: haelt den Schaft */
+ ctx.strokeStyle='#7c8794';ctx.lineWidth=r*.16;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(-r*.28,-r*.28);ctx.lineTo(6,0);ctx.stroke();
+ ctx.fillStyle='#8a94a0';ctx.strokeStyle='#c9a227';ctx.lineWidth=2;
+ ctx.beginPath();ctx.arc(8,0,r*.1,0,Math.PI*2);ctx.fill();ctx.stroke(); /* Hand an der Waffe */
  if(!side)ctx.rotate(.45+wind); else ctx.rotate(wind*.8);
  if(b.mode==='windup'||b.mode==='comboWindup'){ctx.shadowColor='#ffd23a';ctx.shadowBlur=20}
  if(b.type==='tankHammer'){
@@ -1475,14 +1481,23 @@ function drawTankFX(){
    ctx.restore();continue
   }
   if(f.kind==='crack'){
-   const ex=f.x+Math.cos(f.ang)*f.len,ey=f.y+Math.sin(f.ang)*f.len;
-   ctx.save();ctx.globalAlpha=Math.min(1,f.t*4)*(1-k*.5);
-   ctx.strokeStyle='#120a04';ctx.lineWidth=(f.big?16:9)*(1-k*.3);ctx.lineCap='round';
-   ctx.beginPath();ctx.moveTo(f.x,f.y);
-   const seg=8;
-   for(let i=1;i<=seg;i++){const u=i/seg;ctx.lineTo(f.x+Math.cos(f.ang)*f.len*u+Math.sin(f.ang+f.t*30+i)*(f.big?14:8)*u, f.y+Math.sin(f.ang)*f.len*u-Math.cos(f.ang+f.t*30+i)*(f.big?14:8)*u)}
-   ctx.stroke();
-   ctx.strokeStyle='#ff9a3a';ctx.lineWidth=3;ctx.shadowColor='#ff5a00';ctx.shadowBlur=14;ctx.stroke();ctx.restore()
+   /* RICHTIGER SPALT wie beim Erddrachen: dunkle zackige Kante + gluehender Kern + Seiten-Aeste */
+   const cw=(f.big?22:12)*(0.4+0.6*k);
+   ctx.save();ctx.globalAlpha=Math.min(1,f.t*4)*(1-k*.4);ctx.lineCap='round';ctx.lineJoin='round';
+   const seg=10, pts=[];
+   for(let i=0;i<=seg;i++){const u=i/seg;pts.push([f.x+Math.cos(f.ang)*f.len*u+Math.sin(f.ang+f.t*20+i*1.3)*(f.big?22:12)*u, f.y+Math.sin(f.ang)*f.len*u-Math.cos(f.ang+f.t*20+i*1.3)*(f.big?22:12)*u])}
+   const trace=()=>{for(let q=0;q<pts.length;q++){q?ctx.lineTo(pts[q][0],pts[q][1]):ctx.moveTo(pts[q][0],pts[q][1])}};
+   ctx.strokeStyle='#0d0703';ctx.lineWidth=cw;ctx.beginPath();trace();ctx.stroke(); /* dunkle Spalte */
+   const mg=ctx.createLinearGradient(pts[0][0],pts[0][1],pts[pts.length-1][0],pts[pts.length-1][1]);
+   mg.addColorStop(0,'#7a1602');mg.addColorStop(.5,'#ff6a12');mg.addColorStop(1,'#a32408');
+   ctx.strokeStyle=mg;ctx.lineWidth=cw*.45;ctx.shadowColor='#ff4a10';ctx.shadowBlur=f.big?22:12;ctx.beginPath();trace();ctx.stroke(); /* gluehender Kern */
+   ctx.shadowBlur=0;ctx.strokeStyle='#ffb35a';ctx.lineWidth=2.5;ctx.beginPath();trace();ctx.stroke();
+   for(let i=1;i<seg;i++){ /* Seiten-Aeste */
+    const u=i/seg, px=pts[i][0], py=pts[i][1], a2=f.ang+(i%2?1:-1)*.9;
+    ctx.strokeStyle='#0d0703';ctx.lineWidth=cw*.4;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(a2)*cw*1.6,py+Math.sin(a2)*cw*1.6);ctx.stroke();
+    ctx.strokeStyle='#ff7a2a';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(a2)*cw*1.1,py+Math.sin(a2)*cw*1.1);ctx.stroke()
+   }
+   ctx.restore()
   }else if(f.kind==='shock'){
    /* HUGO #152: fetter + doppelter Puls-Ring — die Welle ist LANGSAMER und besser sichtbar */
    ctx.save();ctx.globalAlpha=1-k;

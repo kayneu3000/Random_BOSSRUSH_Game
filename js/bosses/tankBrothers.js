@@ -1,8 +1,8 @@
-import { state } from "../state.js?v=155";
-import { TANK_BROTHER_HP, TANK_VULN_TIME, TANK_DMG } from "../config.js?v=155";
-import { damagePlayer, particle } from "../entities.js?v=155";
-import { showGameMessage } from "../ui.js?v=155";
-import { sfx } from "../audio.js?v=155";
+import { state } from "../state.js?v=156";
+import { TANK_BROTHER_HP, TANK_VULN_TIME, TANK_DMG } from "../config.js?v=156";
+import { damagePlayer, particle } from "../entities.js?v=156";
+import { showGameMessage } from "../ui.js?v=156";
+import { sfx } from "../audio.js?v=156";
 
 /* TANK BROTHERS — finaler Level-2-Boss im Thronsaal.
    Zwei vollgepanzerte, grosse, langsame Waerchter vor dem leeren Thron.
@@ -47,7 +47,7 @@ function spawnStones(x, y, n, dmg, speed) {
 
 /* HUGO #152: Schockwelle LANGSAMER (dur .7 -> 1.05) und Kegel langsamer
    (.45 -> .7) — man sieht beide jetzt deutlich besser kommen. */
-function shockwave(x, y, maxR, dmg) { state.tankFX.push({ kind: 'shock', x, y, r: 10, maxR, dmg, t: 0, dur: 1.35, hitDone: false }) }
+function shockwave(x, y, maxR, dmg) { state.tankFX.push({ kind: 'shock', x, y, r: 10, maxR, dmg, t: 0, dur: 7.2, hitDone: false }) } /* ALLE Schockwellen gleich langsam (7.2s) */
 function coneWave(x, y, ang, dmg) { state.tankFX.push({ kind: 'cone', x, y, ang, spread: Math.PI / 2.4, r: 10, maxR: Math.hypot(state.arena.w, state.arena.h), dmg, t: 0, dur: 1.0 }) }
 function crackLine(x, y, ang, len, dmg) { state.tankFX.push({ kind: 'crack', x, y, ang, len, dmg, t: 0, dur: .6 }) }
 function dent(x, y, r, dmg) { state.tankFX.push({ kind: 'dent', x, y, r, dmg, t: 0, dur: .5, hitDone: false }) }
